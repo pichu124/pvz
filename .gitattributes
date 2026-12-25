@@ -1,0 +1,4 @@
+# App Android so mã băm từng file với bản trên GitHub, nên mọi máy phải giữ xuống dòng kiểu LF.
+* text=auto eol=lf
+*.apk binary
+*.png binary

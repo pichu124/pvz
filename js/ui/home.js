@@ -7,6 +7,7 @@ import { Puppets } from '../render/board.js';
 import { paintTitle, titleScale, TITLE_SPRITES } from '../render/scenery.js';
 import { nextLevel, endlessOpen, challengeOpen, CHALLENGES } from '../meta.js';
 import { LEVEL, CHALLENGE, ENDLESS } from '../data/levels.js';
+import { news, useNew, installApp } from '../shell.js';
 
 const bank = new Puppets();
 export const battleName = (b) => (b.mode === 'campaign' ? `Màn ${b.id}` : b.mode === 'endless' ? 'Vô tận' : CHALLENGE[b.id]?.name || 'Thử thách');
@@ -33,7 +34,12 @@ export function homeScreen(app) {
     link('Vườn ươm', 'pot', tap('nursery')),
     link('Sổ tay', 'book', tap('almanac')), link('Cài đặt', 'gear', tap('settings')));
 
-  const el = h('main', { class: 'scr home', 'aria-label': 'Trang chủ' }, canvas, h('h1', { class: 'home-logo' }, svg(logoSVG())), menu);
+  // Trong app Android: có bản mới thì hiện một nút nhỏ trên cùng.
+  const flag = h('div', { class: 'home-news', role: 'status' });
+  const showNews = () => flag.replaceChildren(...(news.web ? [button('Có bản mới, chạm để dùng', useNew, { cls: 'hoe', icon: ICON.up })] : news.app && !news.busy ? [button('Có app mới, chạm để cài', () => { installApp(); showNews(); app.toast(news.note, 4000); }, { cls: 'hoe', icon: ICON.up })] : []));
+  showNews();
+
+  const el = h('main', { class: 'scr home', 'aria-label': 'Trang chủ' }, canvas, h('h1', { class: 'home-logo' }, svg(logoSVG())), menu, flag);
 
   let raf = 0, ready = false, dead = false, last = 0, W = 0, H = 0;
   async function prepare() {
@@ -58,6 +64,7 @@ export function homeScreen(app) {
   }
   return {
     el,
+    news(kind) { showNews(); if (kind !== 'ban' && kind !== 'app') app.toast(news.note, 3500); },
     start() { raf = requestAnimationFrame(loop); },
     resize() { W = canvas.clientWidth; H = canvas.clientHeight; paint(performance.now()); prepare(); },
     destroy() { dead = true; cancelAnimationFrame(raf); },

@@ -8,6 +8,7 @@ import { newSave, normalizeSave, applyResult } from './meta.js';
 import { load, store, loadBattle, storeBattle, checkBattle, canStore, changed } from './save.js';
 import { result as battleResult } from './engine/battle.js';
 import { createAudio } from './audio.js';
+import { connect, awake } from './shell.js';
 import { homeScreen } from './ui/home.js';
 import { mapScreen } from './ui/map.js';
 import { loadoutScreen } from './ui/loadout.js';
@@ -75,6 +76,7 @@ export const app = {
     this.screen?.destroy?.();
     root.querySelector('.scr')?.remove();
     this.name = name;
+    awake(name === 'battle');
     this.params = params;
     const scr = SCREENS[name](this, params);
     this.screen = scr;
@@ -119,13 +121,15 @@ function start(saved) {
   app.battle = (s && checkBattle(s.battle)) || loadBattle();
   app.persistent = canStore();
   app.applySettings();
-  root.replaceChildren(host);
+  root.append(host); // dòng "đang mở" (.boot) nằm lại bên dưới tới khi mở xong hẳn, để index.html biết là chưa mở được
   measure();
   new ResizeObserver(measure).observe(root);
   // Vào lại từ ảnh chụp nóng khi đang đánh thì mở thẳng trận đó, đang tạm dừng.
   if (s?.screen === 'battle' && app.battle) app.go('battle', { resume: app.battle });
   else if (s && ['map', 'nursery', 'almanac', 'challenges', 'settings'].includes(s.screen)) app.go(s.screen);
   else app.go('home');
+  connect(app);
+  root.querySelector('.boot')?.remove();
 }
 
 const wake = () => app.audio.unlock();

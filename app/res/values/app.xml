@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ten">Giữ Vườn</string>
+    <!-- Nơi app tải bản mới: nhánh main. Gộp vào main là phát hành. -->
+    <string name="nguon">https://raw.githubusercontent.com/pichu124/pvz/main/</string>
+    <color name="go">#5f3a20</color>
+    <color name="nen_icon">#f4b52e</color>
+    <style name="Game" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/go</item>
+        <item name="android:statusBarColor">@color/go</item>
+        <item name="android:navigationBarColor">@color/go</item>
+    </style>
+</resources>

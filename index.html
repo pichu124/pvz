@@ -26,9 +26,17 @@
     box.innerHTML = '<div class="boot"><div><p>' + text + '</p><button type="button" class="btn son">Tải lại</button></div></div>';
     box.querySelector('button').onclick = function () { location.reload(); };
   }
-  function lost() { stuck('Mạng chập chờn nên chưa tải đủ.'); }
+  function lost() {
+    var app = window.GiuVuonApp;
+    // Trong app Android không cần mạng: lỗi lúc mở là do bản vừa cập nhật hỏng, vỏ app quay về bản cũ.
+    if (app && box.querySelector('.boot') && app.failed()) { location.reload(); return; }
+    // Hết bản để lùi thì vỏ app đi tìm bản sửa; tải xong sẽ báo qua đây.
+    if (app) window.giuVuonTin = function (kind) { if (kind === 'ban') location.reload(); };
+    stuck(app ? 'Game chưa mở được. Vào CH Play cập nhật Chrome và Android System WebView rồi mở lại.' : 'Mạng chập chờn nên chưa tải đủ.');
+  }
   addEventListener('error', function (e) { if (!e.target || !e.target.tagName || e.target.tagName === 'SCRIPT') lost(); }, true);
   addEventListener('unhandledrejection', lost);
+  if (!('noModule' in document.createElement('script'))) lost(); // trình duyệt quá cũ sẽ lờ luôn js/main.js mà không báo gì
   setTimeout(function () { stuck('Tải hơi lâu. Chờ thêm chút, hoặc tải lại.'); }, 25000);
 })();
 </script>

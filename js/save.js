@@ -4,18 +4,21 @@ import { PLANT } from './data/plants.js';
 import { ENEMY } from './data/enemies.js';
 import { CARD } from './data/cards.js';
 import { GARDEN, LEVEL, CHALLENGE } from './data/levels.js';
+import { disk } from './shell.js';
 
 const KEY = 'giu-vuon.save', BATTLE = 'giu-vuon.battle', OLD = 'giu-vuon.save.cu';
 const memory = new Map(), failed = new Set(); // failed: khóa mà lần ghi cuối không vào được máy
 
+const box = () => disk || globalThis.localStorage; // chạm vào localStorage cũng có thể ném lỗi, nên chỉ gọi trong try
+
 function read(key) {
   if (failed.has(key)) return memory.get(key) ?? null;
-  try { return globalThis.localStorage.getItem(key); } catch { return memory.get(key) ?? null; }
+  try { return box().getItem(key); } catch { return memory.get(key) ?? null; }
 }
 function write(key, text) {
   if (text == null) memory.delete(key); else memory.set(key, text);
   try {
-    if (text == null) globalThis.localStorage.removeItem(key); else globalThis.localStorage.setItem(key, text);
+    if (text == null) box().removeItem(key); else box().setItem(key, text);
     failed.delete(key);
     return true;
   } catch { failed.add(key); return false; }
@@ -31,7 +34,7 @@ export function load() {
 }
 /** Máy có cho lưu lâu dài không. */
 export function canStore() {
-  try { const k = `${KEY}.thu`; globalThis.localStorage.setItem(k, '1'); globalThis.localStorage.removeItem(k); return true; } catch { return false; }
+  try { const k = `${KEY}.thu`; box().setItem(k, '1'); box().removeItem(k); return true; } catch { return false; }
 }
 /** Tab khác vừa ghi gì: 'save', 'battle' hoặc null. */
 export const changed = (e) => ({ [KEY]: 'save', [BATTLE]: 'battle' }[e.key] || null);

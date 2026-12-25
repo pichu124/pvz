@@ -4,6 +4,7 @@ import { ICON } from './icons.js';
 import { exportCode, importCode } from '../save.js';
 import { newSave, starTotal } from '../meta.js';
 import { int } from './format.js';
+import { inApp, info, when, news, setAuto, check, useNew, installApp } from '../shell.js';
 
 /** Ba nút chỉnh dùng chung cho màn cài đặt và bảng tạm dừng. */
 export function soundControls(app) {
@@ -17,7 +18,20 @@ export function soundControls(app) {
   return h('div', { class: 'stack' }, slider('music', 'Nhạc'), slider('sfx', 'Tiếng động'), h('div', { class: 'set-row' }, h('span', {}, 'Giảm chuyển động', app.calmBySystem ? h('small', {}, 'Máy đang bật sẵn') : null), h('span', { class: 'grow' }), calm));
 }
 
+/** Mục tự cập nhật, chỉ có trong app Android. */
+function appSection(app) {
+  const { ban, app: shell, auto } = info(), note = h('p', { class: 'note', role: 'status' }), acts = h('div', { class: 'row' });
+  const flip = h('button', { type: 'button', role: 'switch', class: 'switch', 'aria-checked': String(auto), 'aria-label': 'Tự cập nhật', on: { click: () => { const v = flip.getAttribute('aria-checked') !== 'true'; setAuto(v); flip.setAttribute('aria-checked', String(v)); app.audio.ui('tap'); } } }, h('i'));
+  const paint = () => {
+    note.textContent = news.note;
+    acts.replaceChildren(news.web ? button('Dùng bản mới', useNew, { cls: 'son' }) : news.app ? button('Cài app mới', () => { installApp(); paint(); }, { cls: 'son', disabled: news.busy }) : button('Xem có bản mới không', () => { check(); paint(); }, { cls: 'hoe', disabled: news.busy }));
+  };
+  paint();
+  return { paint, el: h('section', { class: 'paper stack' }, h('h2', {}, 'Cập nhật'), h('p', {}, `Đang dùng bản ngày ${when(ban)}, vỏ app ${shell}.`), h('div', { class: 'set-row' }, h('span', {}, 'Tự cập nhật', h('small', {}, 'Có mạng là tự tải bản mới')), h('span', { class: 'grow' }), flip), acts, note) };
+}
+
 export function settingsScreen(app) {
+  const shell = inApp ? appSection(app) : null;
   const back = () => app.go('home');
   const code = h('textarea', { class: 'code', rows: '3', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', 'aria-label': 'Mã lưu', placeholder: 'Dán mã lưu vào đây rồi bấm Nhập mã' });
   const note = h('p', { class: 'note', role: 'status' });
@@ -48,8 +62,9 @@ export function settingsScreen(app) {
 
   const el = h('main', { class: 'scr settings f-tim', 'aria-label': 'Cài đặt' }, app.beam('Cài đặt', back), h('div', { class: 'set-body scroll' },
     h('section', { class: 'paper stack' }, h('h2', {}, 'Âm thanh và chuyển động'), soundControls(app)),
+    shell?.el,
     h('section', { class: 'paper stack' }, h('h2', {}, 'Mã lưu'), h('p', {}, app.persistent ? 'Tiến trình tự lưu trên máy này. Lấy mã để chép sang máy khác.' : 'Trình duyệt đang chặn lưu trên máy. Lấy mã trước khi đóng trang để không mất tiến trình.'), code, h('div', { class: 'row' }, exp, imp), note),
     h('section', { class: 'paper stack' }, h('h2', {}, 'Bắt đầu lại'), zone),
-    h('section', { class: 'paper stack keys' }, h('h2', {}, 'Phím tắt trong trận'), h('dl', {}, [['1 đến 9', 'chọn hạt'], ['Mũi tên', 'đi trên sân, nhặt nắng'], ['Enter', 'trồng, mở bảng nâng cây'], ['U', 'nâng cây đang chọn'], ['S', 'xẻng'], ['N', 'gọi đợt sớm'], ['F', 'đổi tốc độ'], ['Dấu cách', 'tạm dừng'], ['Esc', 'đóng']].flatMap(([a, b]) => [h('dt', {}, a), h('dd', {}, b)])))));
-  return { el, back };
+    !inApp && h('section', { class: 'paper stack keys' }, h('h2', {}, 'Phím tắt trong trận'), h('dl', {}, [['1 đến 9', 'chọn hạt'], ['Mũi tên', 'đi trên sân, nhặt nắng'], ['Enter', 'trồng, mở bảng nâng cây'], ['U', 'nâng cây đang chọn'], ['S', 'xẻng'], ['N', 'gọi đợt sớm'], ['F', 'đổi tốc độ'], ['Dấu cách', 'tạm dừng'], ['Esc', 'đóng']].flatMap(([a, b]) => [h('dt', {}, a), h('dd', {}, b)])))));
+  return { el, back, news: () => shell?.paint() };
 }

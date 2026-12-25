@@ -7,6 +7,12 @@ Game thủ thành theo hàng chạy trên trình duyệt: cây trái Việt Nam 
 - **Thử thách:** sáu luật lạ.
 - **Nâng cấp ba tầng:** ngay trong trận (cấp 3 rẽ hai nhánh), thẻ chọn giữa các đợt, và Vườn ươm nâng vĩnh viễn bằng xu.
 
+## Cài trên Android
+
+[Tải giu-vuon.apk](https://github.com/pichu124/pvz/raw/main/app/giu-vuon.apk) (khoảng 0,5 MB, Android 7.1 trở lên) rồi mở file để cài; máy sẽ hỏi cho phép cài app ngoài CH Play. App chơi được khi không có mạng.
+
+App **tự cập nhật** từ nhánh `main`: mỗi lần mở, nó xem `app/ban.txt`, tải ngầm những file đã đổi, kiểm mã băm rồi dùng luôn, không phải cài lại. Bản mới mà không mở được thì app tự quay về bản trước. Tắt bật ở Cài đặt, mục Cập nhật.
+
 ## Chạy thử
 
 Không cần cài hay đóng gói gì, chỉ cần Node để mở máy chủ tĩnh:
@@ -25,4 +31,11 @@ node tools/balance.mjs # người chơi giả đo độ khó từng màn
 | `js/engine/` | Luật chơi thuần, không đụng tới màn hình |
 | `js/render/`, `js/art/` | Vẽ sân, cảnh vườn, nhân vật |
 | `js/ui/`, `css/` | Các màn hình và giao diện trận |
+| `js/shell.js`, `app/` | Phần nối với app Android, và vỏ app (Java) |
 | `docs/` | Thiết kế, hợp đồng giữa các phần, quy ước vẽ |
+
+## Phát hành cho app Android
+
+Sửa game (`index.html`, `css/`, `js/`): chạy `npm run ban` để ghi lại `app/ban.txt` với số bản mới, rồi gộp vào `main`. Máy đã cài app sẽ tự nhận. `npm test` báo hỏng nếu quên bước này. Gỡ một bản lỗi cũng vậy: `git revert`, `npm run ban`, gộp vào `main`. Nếu `app/ban.txt` bị xung đột khi gộp thì cứ chạy lại `npm run ban`.
+
+Sửa vỏ app (`app/`): tăng `versionCode` và `versionName` trong `app/AndroidManifest.xml`, rồi `ANDROID_HOME=... app/build.sh` để dựng lại `app/giu-vuon.apk`. App đang cài sẽ hiện nút Cài app mới. Bước này cần khóa ký (`app/khoa/`, không có trong repo): mất khóa thì không cài đè lên app cũ được nữa. `app/test.sh` kiểm phần tự cập nhật bằng Java thường.
