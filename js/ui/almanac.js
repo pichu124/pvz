@@ -7,6 +7,7 @@ import { PLANTS, PLANT } from '../data/plants.js';
 import { COMBOS, COMBO_COINS } from '../data/combos.js';
 import { ENEMIES, BOSSES, ENEMY } from '../data/enemies.js';
 import { listStats, int, num, ROLE } from './format.js';
+import { storyPage } from './story.js';
 import { badgePage } from './badges.js';
 import { plantState } from '../meta.js';
 
@@ -22,11 +23,12 @@ export function almanacScreen(app, params = {}) {
   const draw = () => keepFocus(bar, () => keepFocus(shelf, paint));
   function paint() {
     const at = [shelf.scrollLeft, shelf.scrollTop];
-    bar.replaceChildren(tabs([['cay', 'Cây'], ['ghep', 'Ghép cây'], ['quai', 'Quái'], ['huy', 'Huy hiệu']], tab, (t) => { tab = t; app.audio.ui('tap'); shelf.scrollLeft = shelf.scrollTop = 0; draw(); pane.scrollTop = 0; }, 'Sổ tay'));
-    const flat = tab === 'ghep' || tab === 'huy'; // hai trang này trải hết bề ngang, không có kệ
+    bar.replaceChildren(tabs([['cay', 'Cây'], ['ghep', 'Ghép cây'], ['quai', 'Quái'], ['huy', 'Huy hiệu'], ['truyen', 'Truyện']], tab, (t) => { tab = t; app.audio.ui('tap'); shelf.scrollLeft = shelf.scrollTop = 0; draw(); pane.scrollTop = 0; }, 'Sổ tay'));
+    const flat = tab === 'ghep' || tab === 'huy' || tab === 'truyen'; // ba trang này trải hết bề ngang, không có kệ
     body.dataset.tab = flat ? 'ghep' : 'cay';
     shelf.hidden = flat;
     if (tab === 'ghep') paintMix();
+    else if (tab === 'truyen') pane.replaceChildren(...storyPage(app));
     else if (tab === 'huy') pane.replaceChildren(...badgePage(app));
     else if (tab === 'cay') {
       shelf.replaceChildren(...PLANTS.map((p) => item(p.id, p.id === plant, plantFig(p.id, {}), p.name, `c-${plantField(p.id)}`, (id) => { plant = id; })));

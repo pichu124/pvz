@@ -11,6 +11,7 @@ import { newRun, afterBattle, payout, normalizeRun, TOTAL_STOPS } from './run.js
 import { RAID, RAIDS, RAID_BY_ID } from './data/raid.js';
 import { PETS, PET, PET_MAX } from './data/pets.js';
 import { WEAR, WEAR_BY_ID } from './data/wear.js';
+import { STORY_BY_ID } from './data/story.js';
 import { MAKER } from './data/maker.js';
 import { customDef, readMap, mapKey, mapMine, mapWon } from './custom.js';
 import { DAILY, dailyDef, dailyScore, dayNumber } from './data/daily.js';
@@ -36,6 +37,7 @@ export const newSave = () => ({
   duels: { wins: 0, best: {}, done: [] }, // best: điểm cao nhất theo khóa lời thách; done: lời thách đã thắng
   name: '', // tên ký dưới link gửi bạn bè
   pets: { own: {}, pick: '' }, // bạn đồng hành: cấp từng con và con đang dắt theo
+  story: [], // các đoạn truyện đã xem
   wear: { own: [], on: {} }, // trang phục: món đã mua, và mỗi cây đang mặc gì { dau, mat, minh }
   maps: { mine: [], won: [] }, // màn tự chế: mine là id các màn của mình, won là khóa các màn đã qua
   raids: {}, // sao ở chế độ làm quái
@@ -104,6 +106,7 @@ export function normalizeSave(raw) {
     daily: dailyOf(raw.daily),
     pets: petsOf(raw.pets),
     wear: wearOf(raw.wear),
+    story: ids(raw.story, (id) => has(STORY_BY_ID, id)),
     maps: mapsOf(raw.maps),
     raids: table(raw.raids, (id) => (has(RAID_BY_ID, id) ? 3 : 0)),
     duels: duelsOf(raw.duels),

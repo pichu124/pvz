@@ -23,9 +23,11 @@ import { makerScreen, mapScreen as mapViewScreen } from './ui/maker.js';
 import { duelScreen, openLink } from './ui/duel.js';
 import { tripScreen } from './ui/trip.js';
 import { almanacScreen } from './ui/almanac.js';
+import { storyScreen } from './ui/story.js';
+import { storyBefore, storyAfter } from './data/story.js';
 import { settingsScreen } from './ui/settings.js';
 
-const SCREENS = { home: homeScreen, map: mapScreen, loadout: loadoutScreen, battle: battleScreen, result: resultScreen, nursery: nurseryScreen, challenges: challengesScreen, daily: dailyScreen, trip: tripScreen, duel: duelScreen, maker: makerScreen, mapview: mapViewScreen, almanac: almanacScreen, settings: settingsScreen };
+const SCREENS = { story: storyScreen, home: homeScreen, map: mapScreen, loadout: loadoutScreen, battle: battleScreen, result: resultScreen, nursery: nurseryScreen, challenges: challengesScreen, daily: dailyScreen, trip: tripScreen, duel: duelScreen, maker: makerScreen, mapview: mapViewScreen, almanac: almanacScreen, settings: settingsScreen };
 const root = document.getElementById('app');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const SILENT = { unlock() {}, play() {}, ui() {}, music() {}, setLevels() {}, suspend() {}, resume() {} };
@@ -84,6 +86,8 @@ export const app = {
   guardTap(ms = 420) { this.shield = performance.now() + ms; },
 
   go(name, params = {}) {
+    const tale = storyBefore(this.save, name, params) || (this.name === 'result' && (name === 'map' || name === 'home') ? storyAfter(this.save) : null);
+    if (tale) { this.go('story', { id: tale, then: { name, params } }); return; }
     this.guardTap();
     this.screen?.destroy?.();
     root.querySelector('.scr')?.remove();
