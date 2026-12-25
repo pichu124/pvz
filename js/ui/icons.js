@@ -6,6 +6,7 @@ const wrap = (body, v = 40) => `<svg class="ic" viewBox="0 0 ${v} ${v}" fill="no
 
 export const ICON = {
   lantern: wrap(`<path d="M20 3V8" ${K}/><path d="M14 8H26L31 14V24L26 30H14L9 24V14Z" fill="${C.son}" ${K}/><path d="M16 9V29M24 9V29" stroke="${INK}" stroke-width="2.4"/><path d="M10 19H30" stroke="${C.hoeSang}" stroke-width="3"/><path d="M20 30V37M16 31V35M24 31V35" ${K}/>`),
+  cart: wrap(`<path d="M6 11C12 3 28 3 34 11" ${K}/><path d="M6 11V20M34 11V20" ${K}/><path d="M1 20H15L12 34H4Z" fill="${C.hoe}" ${K}/><path d="M25 20H39L36 34H28Z" fill="${C.hoe}" ${K}/><path d="M2 20C4 13 12 13 14 20Z" fill="${C.la}" ${K}/><path d="M26 20C28 13 36 13 38 20Z" fill="${C.son}" ${K}/>`),
   back: wrap(`<path d="M22 6L7 20L22 34V25H34V15H22Z" fill="${C.diep}" ${K}/>`),
   close: wrap(`<path d="M10 4L20 14L30 4L36 10L26 20L36 30L30 36L20 26L10 36L4 30L14 20L4 10Z" fill="${C.diep}" ${K}/>`),
   pause: wrap(`<rect x="8" y="6" width="9" height="28" rx="2.5" fill="${C.diep}" ${K}/><rect x="23" y="6" width="9" height="28" rx="2.5" fill="${C.diep}" ${K}/>`),

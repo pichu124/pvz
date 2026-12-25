@@ -33,13 +33,13 @@ export function createBattle({ mode, def, garden, loadout = [], meta = {}, seed 
   const s = {
     v: 1, mode, defId: def.id, def, garden: sky.id, time: 0, status: 'play', rows, cols: 9,
     sun: 0, lives: 0, slots: [], plants: [], enemies: [], shots: [], suns: [], puddles: [], warns: [],
-    buffalo: rows.map((row) => ({ row, st: rules.noBuffalo ? 'none' : 'ready', x: -0.7, backT: 0, hit: [] })),
+    buffalo: rows.map((row) => ({ row, st: rules.noBuffalo ? 'none' : (rules.tired || []).includes(row) ? 'gone' : 'ready', x: -0.7, backT: 0, hit: [] })),
     wave: { index: 0, total: def.waves || null, timer: firstWait(def), gap: firstWait(def), left: 0, flagNext: false, bossAlive: false, offered: 0, at: 0 },
     river: openRiver(def), // { t, boats: [{ row, cols, off, dir, swing }] }
     tet: openTet(def), // { phao: [{ row, x, on }] }, chỉ có ở màn Tết
     weather: null, // { kind, t, dur, dir, next, bolts: [{ row, col, t, dur }] }
     rage: 0, ram: null, // thanh húc (0..1) và con trâu đang húc
-    cards: { owned: {}, offer: null, rerolls: 0 },
+    cards: { owned: { ...def.deck }, offer: null, rerolls: 0 },
     stats: { kills: 0, plantsLost: 0, buffaloUsed: 0, sunSpent: 0, sunEarned: 0, coins: 0, upgrades: 0, bosses: 0, calls: 0, bestRam: 0, used: [], mixes: [] },
     // Phần dưới là sổ tay của engine, giao diện không cần đọc.
     seed: seed >>> 0, rng: seed >>> 0, nextUid: 1, loadout: ids, meta: { plants: { ...meta.plants }, home: { ...meta.home } },
@@ -108,5 +108,5 @@ export function result(s) {
   const killCoins = Math.floor(s.stats.coins + 1e-6), reward = won ? s.def.reward || 0 : 0;
   const passed = Math.max(0, s.wave.index - openWaves(s).size); // đợt còn sót quái thì chưa qua
   return { won, stars, coins: killCoins + reward, waves: won ? s.wave.index : passed, kills, plantsLost, buffaloUsed, time: s.time, killCoins, reward,
-    upgrades, bosses, calls, bestRam, used, mixes, maxed: s.plants.filter((p) => p.level === 3).length }; // phần này để xét huy hiệu
+    upgrades, bosses, calls, bestRam, used, mixes, gone: s.buffalo.filter((b) => b.st === 'gone' || b.st === 'run').map((b) => b.row), maxed: s.plants.filter((p) => p.level === 3).length }; // phần này để xét huy hiệu
 }

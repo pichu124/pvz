@@ -5,6 +5,7 @@ Game thủ thành theo hàng chạy trên trình duyệt: cây trái Việt Nam 
 - **Chiến dịch:** 25 màn qua năm khu vườn, mỗi khu có một trùm. Khu cuối là Chợ Nổi: cây đặt trên ghe và ghe trôi theo dòng nước.
 - **Vô tận:** chọn khu vườn rồi trụ càng lâu càng tốt.
 - **Thử thách:** bảy luật lạ.
+- **Chuyến Đi Buôn:** ba chặng đường rẽ nhánh, mỗi chuyến một khác. Nhặt cây, thẻ và bùa đổi luật dọc đường; thua một trận là hết chuyến.
 - **Màn Tết:** ba màn có chậu mai, dây pháo và bao lì xì, tự mở trước Tết 45 ngày và đóng sau rằm tháng Giêng.
 - **Nâng cấp ba tầng:** ngay trong trận (cấp 3 rẽ hai nhánh), thẻ chọn giữa các đợt, và Vườn ươm nâng vĩnh viễn bằng xu.
 

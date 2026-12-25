@@ -18,10 +18,11 @@ import { resultScreen } from './ui/result.js';
 import { nurseryScreen } from './ui/nursery.js';
 import { challengesScreen } from './ui/challenges.js';
 import { dailyScreen } from './ui/daily.js';
+import { tripScreen } from './ui/trip.js';
 import { almanacScreen } from './ui/almanac.js';
 import { settingsScreen } from './ui/settings.js';
 
-const SCREENS = { home: homeScreen, map: mapScreen, loadout: loadoutScreen, battle: battleScreen, result: resultScreen, nursery: nurseryScreen, challenges: challengesScreen, daily: dailyScreen, almanac: almanacScreen, settings: settingsScreen };
+const SCREENS = { home: homeScreen, map: mapScreen, loadout: loadoutScreen, battle: battleScreen, result: resultScreen, nursery: nurseryScreen, challenges: challengesScreen, daily: dailyScreen, trip: tripScreen, almanac: almanacScreen, settings: settingsScreen };
 const root = document.getElementById('app');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const SILENT = { unlock() {}, play() {}, ui() {}, music() {}, setLevels() {}, suspend() {}, resume() {} };
@@ -69,7 +70,8 @@ export const app = {
   settle() {
     const b = this.battle;
     if (!b) return;
-    const { save, gained } = applyResult(this.save, { mode: b.mode, id: b.id, result: battleResult(b.state) });
+    if (b.mode === 'run') { this.keepBattle(null); return; } // chuyến đi buôn vẫn còn đó, trận ở bến này đánh lại sau
+    const { save, gained } = applyResult(this.save, { mode: b.mode, id: b.id, result: battleResult(b.state), def: b.state.def });
     this.keepBattle(null);
     this.update(save);
     if (gained.badges.length) badgeToast(this, gained.badges); else if (gained.coins) this.toast(`Trận dở đã khép lại, nhận ${int(gained.coins)} xu`, 2600);
@@ -132,7 +134,7 @@ function start(saved) {
   new ResizeObserver(measure).observe(root);
   // Vào lại từ ảnh chụp nóng khi đang đánh thì mở thẳng trận đó, đang tạm dừng.
   if (s?.screen === 'battle' && app.battle) app.go('battle', { resume: app.battle });
-  else if (s && ['map', 'nursery', 'almanac', 'challenges', 'daily', 'settings'].includes(s.screen)) app.go(s.screen);
+  else if (s && ['map', 'nursery', 'almanac', 'challenges', 'daily', 'trip', 'settings'].includes(s.screen)) app.go(s.screen);
   else app.go('home');
   connect(app);
   if (award(app.save).got.length) app.update(app.save); // huy hiệu mới thêm mà tiến trình cũ đã đủ
@@ -155,7 +157,7 @@ addEventListener('storage', (e) => {
   } else if (what !== 'battle') return;
   if (app.name !== 'battle') app.battle = loadBattle();
   // Trận bên kia lưu vài giây một lần, chỉ nút Chơi tiếp ở trang chủ cần biết.
-  if (app.name === 'home' || (what === 'save' && ['map', 'nursery', 'challenges', 'daily'].includes(app.name))) app.go(app.name, app.params);
+  if (app.name === 'home' || (what === 'save' && ['map', 'nursery', 'challenges', 'daily', 'trip'].includes(app.name))) app.go(app.name, app.params);
 });
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;

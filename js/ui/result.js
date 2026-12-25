@@ -9,6 +9,7 @@ import { ENDLESS } from '../data/levels.js';
 import { levelAfter, isCamp, plantState, PLANTS, HOME } from '../meta.js';
 import { PLANT_META } from '../data/nursery.js';
 import { defOf } from './loadout.js';
+import { TOTAL_STOPS } from '../run.js';
 import { bragButton } from './brag.js';
 import { dailyState } from '../meta.js';
 import { dayText } from '../data/daily.js';
@@ -24,24 +25,25 @@ const TIP = {
   none: 'Trồng Sen sớm ở hai cột đầu để có nhiều nắng, rồi mới dồn cây đánh.',
 };
 
-export function resultScreen(app, { mode, id, garden, result, gained, upgrades = 0, before }) {
-  const def = defOf(mode, id), camp = isCamp(mode), won = result.won, endless = mode === 'endless', daily = mode === 'daily';
+export function resultScreen(app, { mode, id, def: given, garden, result, gained, upgrades = 0, before }) {
+  const def = given || defOf(mode, id), trip = gained.trip, camp = isCamp(mode), won = result.won, endless = mode === 'endless', daily = mode === 'daily';
   const next = camp && won ? levelAfter(id, mode) : null;
-  const again = () => (daily ? app.go('battle', { mode, id, loadout: def.rules.belt ? [] : def.loadout, garden: def.garden }) : app.go(def.rules?.belt ? 'battle' : 'loadout', def.rules?.belt ? { mode, id, loadout: [] } : { mode, id, garden }));
-  const home = () => app.go(camp ? 'map' : mode === 'challenge' ? 'challenges' : daily ? 'daily' : 'home', camp ? { id: next?.id || id, mode } : {});
-  const title = daily && !won && gained.record && gained.streak ? 'Đã điểm danh!' : endless ? (gained.record ? 'Kỷ lục mới!' : 'Hết một phiên') : won ? (def.boss ? `Hạ ${ENEMY[def.boss].name}!` : 'Giữ được vườn!') : 'Vườn thất thủ';
+  const again = () => (trip ? app.go('trip') : daily ? app.go('battle', { mode, id, loadout: def.rules.belt ? [] : def.loadout, garden: def.garden }) : app.go(def.rules?.belt ? 'battle' : 'loadout', def.rules?.belt ? { mode, id, loadout: [] } : { mode, id, garden }));
+  const home = () => app.go(trip ? 'home' : camp ? 'map' : mode === 'challenge' ? 'challenges' : daily ? 'daily' : 'home', camp ? { id: next?.id || id, mode } : {});
+  const title = trip ? (trip.won ? 'Trọn chuyến, về tới nhà!' : 'Chuyến đi dở dang') : daily && !won && gained.record && gained.streak ? 'Đã điểm danh!' : endless ? (gained.record ? 'Kỷ lục mới!' : 'Hết một phiên') : won ? (def.boss ? `Hạ ${ENEMY[def.boss].name}!` : 'Giữ được vườn!') : 'Vườn thất thủ';
 
   const seals = h('div', { class: 'big-seals', role: 'img', 'aria-label': `${result.stars} trên 3 sao` }, [0, 1, 2].map(() => seal(false)));
   const count = h('b', {}, '0');
   const lines = [endless ? ['Đợt qua được', int(result.waves)] : ['Thời gian', clock(result.time)], ['Quái hạ được', int(result.kills)], ['Cây bị mất', int(result.plantsLost)], result.buffaloUsed ? ['Trâu đã chạy', int(result.buffaloUsed)] : null].filter(Boolean);
+  if (trip) lines.splice(0, lines.length, ['Số bến đã qua', `${trip.stops}/${TOTAL_STOPS}`], ['Trận cuối', def.name], ['Quái trận cuối', int(result.kills)]);
   if (gained.streakCoins) lines.push([`Đi chợ ${int(gained.streak)} ngày liền`, `+${gained.streakCoins} xu`]);
   const rule = camp && won && result.stars < 3 ? (result.buffaloUsed > 1 ? 'Dùng không quá 1 trâu để được 2 sao.' : result.buffaloUsed ? 'Không để trâu phải chạy để được 3 sao.' : 'Mất không quá 5 cây để được 3 sao.') : null;
-  const tip = daily && !won ? 'Đề giữ nguyên tới hết ngày, chơi lại bao nhiêu lần cũng được.' : !won && !endless ? (canSpend(app.save) ? TIP.spend : upgrades < 3 ? TIP.few : TIP.none) : null;
+  const tip = trip ? (trip.won ? (trip.tier < app.save.trip.tier ? `Đã mở chuyến cấp ${app.save.trip.tier}.` : null) : 'Chuyến sau đường khác, đồ khác. Để dành trâu và ghé quán nước trước khi gặp trùm.') : daily && !won ? 'Đề giữ nguyên tới hết ngày, chơi lại bao nhiêu lần cũng được.' : !won && !endless ? (canSpend(app.save) ? TIP.spend : upgrades < 3 ? TIP.few : TIP.none) : null;
 
   const unlock = h('div', { class: 'unlock' });
   const acts = h('div', { class: 'acts' },
     next ? button('Màn tiếp', () => { app.audio.ui('open'); app.go('loadout', { mode, id: next.id }); }, { cls: 'son big' }) : null,
-    button(won || endless ? 'Chơi lại' : 'Thử lại', () => { app.audio.ui('open'); again(); }, { cls: next ? 'hoe' : 'son big' }),
+    button(trip ? 'Chuyến mới' : won || endless ? 'Chơi lại' : 'Thử lại', () => { app.audio.ui('open'); again(); }, { cls: next ? 'hoe' : 'son big' }),
     daily ? bragButton(app, () => el, def, { score: gained.score, stars: result.stars, streak: dailyState(app.save, id).streak }) : null,
     daily ? null : button('Vườn ươm', () => { app.audio.ui('open'); app.go('nursery', { from: camp ? 'map' : 'home' }); }, { cls: 'hoe', icon: canSpend(app.save) ? ICON.up : null }),
     button(camp ? 'Bản đồ' : mode === 'challenge' ? 'Thử thách' : daily ? 'Phiên chợ' : 'Trang chủ', () => { app.audio.ui('tap'); home(); }));
@@ -51,7 +53,7 @@ export function resultScreen(app, { mode, id, garden, result, gained, upgrades =
     h('div', { class: 'rays', 'aria-hidden': 'true', html: rays() }),
     h('div', { class: 'res-body scroll' },
       h('div', { class: 'res-hero' }, hero),
-      h('section', { class: 'res-card paper' }, h('p', { class: 'res-sub' }, camp ? `Màn ${id}${def.hard ? ' Dữ' : ''}. ${def.name}` : daily ? `Phiên chợ ${dayText(id)}. ${def.name}` : def.name), h('h1', {}, title), won && (camp || daily) ? seals : null,
+      h('section', { class: 'res-card paper' }, h('p', { class: 'res-sub' }, camp ? `Màn ${id}${def.hard ? ' Dữ' : ''}. ${def.name}` : daily ? `Phiên chợ ${dayText(id)}. ${def.name}` : trip ? `Đi buôn${trip.tier ? `, cấp ${trip.tier}` : ''}` : def.name), h('h1', {}, title), won && !trip && (camp || daily) ? seals : null,
         daily ? h('p', { class: 'score' }, h('b', { class: 'd' }, int(gained.score)), h('small', {}, gained.record && app.save.daily.top <= gained.score ? 'điểm, cao nhất từ trước tới giờ' : gained.record ? 'điểm, cao nhất hôm nay' : `điểm, cao nhất hôm nay ${int(app.save.daily.score)}`)) : null,
         h('ul', { class: 'facts' }, lines.map(([a, b]) => h('li', {}, a, h('b', {}, b)))),
         h('p', { class: 'coins' }, itemFig('coin'), h('span', { class: 'd' }, '+', count), h('small', {}, 'xu')),

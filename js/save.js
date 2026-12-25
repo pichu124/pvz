@@ -5,6 +5,7 @@ import { ENEMY } from './data/enemies.js';
 import { CARD } from './data/cards.js';
 import { GARDEN, LEVEL, CHALLENGE } from './data/levels.js';
 import { HARD_LEVEL } from './data/hard.js';
+import { CHARM } from './data/run.js';
 import { WEATHER } from './data/weather.js';
 import { dailyDef } from './data/daily.js';
 import { disk } from './shell.js';
@@ -54,8 +55,8 @@ const all = (list, table, id = (x) => x.id) => Array.isArray(list) && list.every
 export function checkBattle(b) {
   const s = b && b.state;
   const ok = s && s.v === 1 && s.status === 'play' && s.wave && s.def && s.cards && GARDEN[s.garden]
-    && (b.mode === 'endless' || (b.mode === 'campaign' && LEVEL[b.id]) || (b.mode === 'hard' && HARD_LEVEL[b.id]) || (b.mode === 'challenge' && CHALLENGE[b.id]) || (b.mode === 'daily' && typeof b.id === 'string' && dailyDef(b.id)))
-    && (!s.weather || WEATHER[s.weather.kind]) && all(s.plants, PLANT) && all(s.slots, PLANT) && all(s.enemies, ENEMY) && all(s.queue, ENEMY)
+    && (b.mode === 'endless' || b.mode === 'run' || (b.mode === 'campaign' && LEVEL[b.id]) || (b.mode === 'hard' && HARD_LEVEL[b.id]) || (b.mode === 'challenge' && CHALLENGE[b.id]) || (b.mode === 'daily' && typeof b.id === 'string' && dailyDef(b.id)))
+    && all(s.def.charms || [], CHARM, (x) => x) && (!s.weather || WEATHER[s.weather.kind]) && all(s.plants, PLANT) && all(s.slots, PLANT) && all(s.enemies, ENEMY) && all(s.queue, ENEMY)
     && all(Object.keys(s.cards.owned || {}), CARD, (x) => x) && all(s.cards.offer || [], CARD, (x) => x);
   return ok ? b : null;
 }

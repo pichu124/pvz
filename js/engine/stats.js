@@ -3,6 +3,7 @@
 import { PLANT } from '../data/plants.js';
 import { COMBO } from '../data/combos.js';
 import { CARD } from '../data/cards.js';
+import { CHARM } from '../data/run.js';
 import { PLANT_META, HOME_BY_ID } from '../data/nursery.js';
 
 export function applyMods(st, m) {
@@ -30,6 +31,7 @@ function build(s, id, level, branch, mix) {
       if (matches(m, def, level)) for (let i = 0; i < s.cards.owned[cid]; i++) applyMods(st, m);
     }
   }
+  for (const id of s.def.charms || []) for (const m of CHARM[id].mods || []) if (matches(m, def, level)) applyMods(st, m); // bùa của chuyến đi buôn
   const r = s.def.rules || {};
   if (r.plantHp && 'hp' in st) st.hp *= r.plantHp;
   if (r.plantDmg && 'dmg' in st) st.dmg *= r.plantDmg;
@@ -37,10 +39,11 @@ function build(s, id, level, branch, mix) {
 }
 const ruleOf = (s, k) => (s.def.rules && s.def.rules[k]) || 1;
 
-const SPECIAL0 = { crit: 0, boomChance: 0, boomDmg: 0, sunOnKill: 0, coinMul: 0, bossDmg: 0, doubleShot: 0, revive: 0, upgradeMul: 1, seedCdMul: 1, enemySpeedMul: 1 };
+const SPECIAL0 = { crit: 0, boomChance: 0, boomDmg: 0, sunOnKill: 0, coinMul: 0, bossDmg: 0, doubleShot: 0, revive: 0, rageMul: 0, upgradeMul: 1, seedCdMul: 1, enemySpeedMul: 1 };
 
 function specialsOf(s) {
   const out = { ...SPECIAL0 };
+  for (const id of s.def.charms || []) for (const [k, v] of Object.entries(CHARM[id].special || {})) out[k] = SPECIAL0[k] === 1 ? out[k] * v : out[k] + v;
   for (const cid in s.cards.owned) {
     const sp = CARD[cid].special, n = s.cards.owned[cid];
     // Khóa khởi đầu bằng 1 thì nhân dồn, còn lại cộng dồn.

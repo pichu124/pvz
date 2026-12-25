@@ -26,10 +26,11 @@ const DRAG = 9;
 export function battleScreen(app, params) {
   if (!params.resume) app.settle();
   const saved = params.resume, mode = saved?.mode || params.mode, id = saved?.id || params.id;
+  const base = params.def || defOf(mode, id);
   const state = saved ? JSON.parse(JSON.stringify(saved.state)) : E.createBattle({
-    mode, def: defOf(mode, id), garden: params.garden || defOf(mode, id).garden || 'vuon', loadout: params.loadout || app.save.loadout,
+    mode, def: base, garden: params.garden || base.garden || 'vuon', loadout: params.loadout || app.save.loadout,
     // Phiên chợ: ai cũng cây gốc, cùng một đề, thì điểm mới so được với nhau.
-    meta: mode === 'daily' ? DAILY.meta : { plants: app.save.plants, home: app.save.home }, seed: defOf(mode, id).seed ?? (Math.random() * 2 ** 32) >>> 0,
+    meta: params.meta ? params.meta : mode === 'daily' ? DAILY.meta : { plants: app.save.plants, home: app.save.home }, seed: params.seed ?? base.seed ?? (Math.random() * 2 ** 32) >>> 0,
   });
   const def = state.def, ui = { slot: null, hover: null, shovel: false, ram: false, focus: null, calm: app.calm, speed: app.save.settings.speed, noCall: false };
   let ready = false, paused = !!saved, over = false, dead = false, raf = 0, last = 0, acc = 0, pend = [], lastSave = 0, dealt = null, menu = null, cursor = null, noTapUntil = 0, killer = null;
@@ -307,7 +308,7 @@ export function battleScreen(app, params) {
     const quit = h('div', { class: 'row quit' });
     const endless = mode === 'endless';
     const quitRow = () => quit.replaceChildren(button('Lưu rồi thoát', leave, { cls: 'hoe' }), button(endless ? 'Kết thúc, nhận thưởng' : 'Bỏ trận', sure));
-    const sure = () => { app.guardTap(700); quit.replaceChildren(h('p', { class: 'grow' }, endless ? 'Dừng ở đây và tính thưởng theo số đợt đã qua?' : 'Bỏ trận này? Xu nhặt được vẫn giữ.'), button(endless ? 'Kết thúc' : 'Bỏ', () => { menu.close(); menu = null; finish(true); }, { cls: 'son' }), button('Thôi', () => { quitRow(); quit.querySelector('button').focus(); }, { cls: 'hoe' })); quit.querySelectorAll('button')[1].focus(); };
+    const sure = () => { app.guardTap(700); quit.replaceChildren(h('p', { class: 'grow' }, endless ? 'Dừng ở đây và tính thưởng theo số đợt đã qua?' : mode === 'run' ? 'Bỏ trận là hết chuyến đi. Muốn nghỉ thì chọn Lưu rồi thoát.' : 'Bỏ trận này? Xu nhặt được vẫn giữ.'), button(endless ? 'Kết thúc' : 'Bỏ', () => { menu.close(); menu = null; finish(true); }, { cls: 'son' }), button('Thôi', () => { quitRow(); quit.querySelector('button').focus(); }, { cls: 'hoe' })); quit.querySelectorAll('button')[1].focus(); };
     quitRow();
     menu = modal(el, h('div', { class: 'sheet stack pause' },
       h('div', { class: 'row' }, h('div', { class: 'grow' }, h('h2', {}, 'Tạm dừng'), h('p', {}, `${isCamp(mode) ? `Màn ${id}${def.hard ? ' Dữ' : ''}. ` : ''}${def.name}, ${state.wave.index ? `đợt ${state.wave.index}${state.wave.total ? `/${state.wave.total}` : ''}` : 'chưa vào đợt'}`)), button('Chơi tiếp', () => setPause(false), { cls: 'son big', icon: ICON.play })),
@@ -327,10 +328,10 @@ export function battleScreen(app, params) {
     const hero = Object.entries(tally).sort((a, b) => b[1] - a[1])[0]?.[0];
     const near = state.enemies.reduce((a, e) => (!a || e.x < a.x ? e : a), null);
     // Ghi thưởng ngay, phòng khi người chơi đóng trang trong lúc xem đoạn kết.
-    const { save: next, gained } = applyResult(app.save, { mode, id, result });
+    const { save: next, gained } = applyResult(app.save, { mode, id, result, def });
     app.keepBattle(null);
     app.update(next);
-    const go = () => { if (dead) return; app.go('result', { mode, id, garden: state.garden, result, gained, upgrades: state.stats.upgrades, before: { hero, killer: near?.id || killer } }); app.guardTap(900); }; // đang chạm dở trên sân thì không lỡ tay bấm Màn tiếp
+    const go = () => { if (dead) return; app.go(gained.trip && !gained.trip.over ? 'trip' : 'result', { mode, id, def, garden: state.garden, result, gained, upgrades: state.stats.upgrades, before: { hero, killer: near?.id || killer } }); app.guardTap(900); }; // đang chạm dở trên sân thì không lỡ tay bấm Màn tiếp
     if (gaveUp) go(); else setTimeout(go, app.calm ? 900 : 2300);
   }
 

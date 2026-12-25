@@ -62,7 +62,7 @@ export function kill(c, e, fx, kind) {
 function addRage(c, e, def) {
   const { s } = c, was = s.rage || 0;
   if (was >= 1 || s.def.rules?.noBuffalo) return;
-  s.rage = Math.min(1, was + (e.boss ? RAM.boss : (RAM.perWave * def.cost) / (def.group || 1) / waveBudget(s, Math.max(1, e.w || 1))));
+  s.rage = Math.min(1, was + (1 + c.d.sp.rageMul) * (e.boss ? RAM.boss : (RAM.perWave * def.cost) / (def.group || 1) / waveBudget(s, Math.max(1, e.w || 1))));
   if (s.rage >= 1) c.ev.push({ t: 'ramReady' });
 }
 

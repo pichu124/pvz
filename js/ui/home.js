@@ -5,16 +5,17 @@ import { logoSVG } from './logo.js';
 import { PLANT_ART, ENEMY_ART, ITEM_ART, itemFig } from './art.js';
 import { Puppets } from '../render/board.js';
 import { paintTitle, titleScale, TITLE_SPRITES } from '../render/scenery.js';
-import { nextLevel, endlessOpen, dailyOpen, dailyState, challengeOpen, CHALLENGES } from '../meta.js';
+import { nextLevel, tripOpen, endlessOpen, dailyOpen, dailyState, challengeOpen, CHALLENGES } from '../meta.js';
 import { LEVEL, CHALLENGE, ENDLESS } from '../data/levels.js';
 import { dailyDef, dayText } from '../data/daily.js';
+import { RUN } from '../data/run.js';
 import { decorOf } from '../data/badges.js';
 import { tetSeason } from '../data/tet.js';
 import { today } from './daily.js';
 import { news, useNew, installApp } from '../shell.js';
 
 const bank = new Puppets();
-export const battleName = (b) => (b.mode === 'campaign' ? `Màn ${b.id}` : b.mode === 'hard' ? `Màn ${b.id} Dữ` : b.mode === 'endless' ? 'Vô tận' : b.mode === 'daily' ? `Phiên chợ ${dayText(b.id)}` : CHALLENGE[b.id]?.name || 'Thử thách');
+export const battleName = (b) => (b.mode === 'campaign' ? `Màn ${b.id}` : b.mode === 'hard' ? `Màn ${b.id} Dữ` : b.mode === 'endless' ? 'Vô tận' : b.mode === 'daily' ? `Phiên chợ ${dayText(b.id)}` : b.mode === 'run' ? 'Đi buôn' : CHALLENGE[b.id]?.name || 'Thử thách');
 
 export function homeScreen(app) {
   const canvas = h('canvas', { class: 'poster', 'aria-hidden': 'true' });
@@ -38,17 +39,19 @@ export function homeScreen(app) {
     h('button', { type: 'button', class: 'btn son big go', on: { click: main.go } }, h('span', { class: 'btn-t' }, main.t), h('small', {}, main.sub)),
     market,
     link('Chiến dịch', 'map', tap('map')),
+    link('Đi buôn', tripOpen(app.save) ? 'cart' : 'lock', () => { if (tripOpen(app.save)) tap('trip')(); else { app.audio.ui('deny'); app.toast(`Qua màn ${RUN.after} để mở Đi buôn`); } }, app.save.run ? `bến ${app.save.run.stops + 1}` : null),
     link('Vô tận', eo ? 'loop' : 'lock', () => { if (eo) tap('loadout', { mode: 'endless', id: ENDLESS.id })(); else { app.audio.ui('deny'); app.toast(`Qua màn ${ENDLESS.unlockAfter} để mở Vô tận`); } }, eo && best ? `${best} đợt` : null),
     link('Thử thách', co ? 'bolt' : 'lock', tap('challenges'), tetSeason(today()) ? 'Tết!' : null),
     link('Vườn ươm', 'pot', tap('nursery')),
-    link('Sổ tay', 'book', tap('almanac')), link('Cài đặt', 'gear', tap('settings')));
+    link('Sổ tay', 'book', tap('almanac')));
+  const gear = button(null, tap('settings'), { cls: 'sq home-gear', icon: ICON.gear, aria: 'Cài đặt', title: 'Cài đặt' });
 
   // Trong app Android: có bản mới thì hiện một nút nhỏ trên cùng.
   const flag = h('div', { class: 'home-news', role: 'status' });
   const showNews = () => flag.replaceChildren(...(news.web ? [button('Có bản mới, chạm để dùng', useNew, { cls: 'hoe', icon: ICON.up })] : news.app && !news.busy ? [button('Có app mới, chạm để cài', () => { installApp(); showNews(); app.toast(news.note, 4000); }, { cls: 'hoe', icon: ICON.up })] : []));
   showNews();
 
-  const el = h('main', { class: 'scr home', 'aria-label': 'Trang chủ' }, canvas, h('h1', { class: 'home-logo' }, svg(logoSVG())), menu, flag);
+  const el = h('main', { class: 'scr home', 'aria-label': 'Trang chủ' }, canvas, h('h1', { class: 'home-logo' }, svg(logoSVG())), menu, flag, gear);
 
   let raf = 0, ready = false, dead = false, last = 0, W = 0, H = 0;
   async function prepare() {

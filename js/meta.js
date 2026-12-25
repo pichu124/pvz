@@ -6,6 +6,8 @@ import { PLANT_META, HOME, HOME_BY_ID, BASE_SLOTS } from './data/nursery.js';
 import { ENEMY } from './data/enemies.js';
 import { COMBO, COMBO_COINS } from './data/combos.js';
 import { BADGES, BADGE } from './data/badges.js';
+import { RUN } from './data/run.js';
+import { newRun, afterBattle, payout, normalizeRun, TOTAL_STOPS } from './run.js';
 import { DAILY, dailyDef, dailyScore, dayNumber } from './data/daily.js';
 
 export const REPLAY_RATE = 0.4; // thắng lại màn cũ được 40% thưởng
@@ -23,6 +25,8 @@ export const newSave = () => ({
   endless: { best: 0, kills: 0 },
   challenges: {},
   daily: { day: '', streak: 0, days: 0, went: false, won: false, score: 0, stars: 0, top: 0 },
+  run: null, // chuyến đi buôn đang dở (js/run.js)
+  trip: { runs: 0, wins: 0, best: 0, tier: 0 }, // tier: cấp chuyến cao nhất đã mở
   combos: [],
   badges: [],
   tally: { kills: 0, bosses: 0 },
@@ -65,6 +69,8 @@ export function normalizeSave(raw) {
     endless: { best: int(en.best, 0, 1e6), kills: int(en.kills, 0, 1e9) },
     challenges: Object.fromEntries(Object.entries(isObj(raw.challenges) ? raw.challenges : {}).filter(([k, v]) => v === true && has(CHALLENGE, k))),
     daily: dailyOf(raw.daily),
+    run: normalizeRun(raw.run),
+    trip: { runs: int(raw.trip?.runs, 0, 1e6), wins: int(raw.trip?.wins, 0, 1e6), best: int(raw.trip?.best, 0, TOTAL_STOPS), tier: int(raw.trip?.tier, 0, RUN.maxTier) },
     combos: ids(raw.combos, (id) => has(COMBO, id)),
     badges: ids(raw.badges, (id) => has(BADGE, id)),
     tally: { kills: int(ta.kills, 0, 1e9), bosses: int(ta.bosses, 0, 1e9) },
@@ -103,6 +109,7 @@ export function levelOpen(save, id, mode) {
 }
 export const challengeOpen = (save, id) => has(CHALLENGE, id) && (!CHALLENGE[id].after || won(save, CHALLENGE[id].after));
 export const dailyOpen = (save) => won(save, DAILY.after);
+export const tripOpen = (save) => won(save, RUN.after);
 export const endlessOpen = (save) => won(save, ENDLESS.unlockAfter);
 
 /** Màn nên chơi tiếp: màn đầu tiên đã mở mà chưa thắng; xong hết thì null. */
@@ -170,11 +177,18 @@ function applyDaily(save, key, result, next, gained) {
   next.daily = { day: key, streak, days: d.days + (go ? 1 : 0), went: st.went || go, won: st.won || result.won, score: Math.max(st.score, score), stars: Math.max(st.stars, result.stars || 0), top: Math.max(d.top, score) };
 }
 
+export const startRun = (save, seed, tier = 0) => ({ ...save, run: newRun(seed, Math.min(tier, save.trip.tier)) });
+/** Khép chuyến đi buôn: trả xu, ghi sổ, đi trọn thì mở cấp kế. */
+export function closeRun(save, run, won) {
+  const coins = payout(run, won), t = save.trip, best = Math.max(t.best, run.stops), record = best > t.best;
+  return { save: { ...save, coins: save.coins + coins, run: null, trip: { runs: t.runs + 1, wins: t.wins + (won ? 1 : 0), best, tier: won ? Math.min(RUN.maxTier, Math.max(t.tier, run.tier + 1)) : t.tier } }, gained: { coins, record } };
+}
+
 /**
- * Cộng kết quả trận vào bản lưu.
+ * Cộng kết quả trận vào bản lưu. def: đề của trận không tra được theo id (chuyến đi buôn...).
  * result.coins của engine đã gồm xu từ quái và đủ thưởng màn khi thắng, nên thắng lại thì trừ bớt phần thưởng.
  */
-export function applyResult(save, { mode, id, result }) {
+export function applyResult(save, { mode, id, result, def = defAt(mode, id) }) {
   const before = unlocked(save);
   const next = { ...save, endless: { ...save.endless } };
   const gained = { coins: Math.max(0, Math.round(result.coins || 0)), stars: 0, plants: [], first: false, record: false };
@@ -190,6 +204,12 @@ export function applyResult(save, { mode, id, result }) {
     gained.first = !save.challenges[id];
     if (!gained.first) gained.coins -= Math.round(CHALLENGE[id].reward * (1 - REPLAY_RATE));
     next.challenges = { ...save.challenges, [id]: true };
+  } else if (mode === 'run') {
+    if (save.run?.stage === 'tran') {
+      const x = afterBattle(save.run, result);
+      gained.trip = { over: x.over, won: x.won, stops: x.run.stops, tier: x.run.tier };
+      if (x.over) { const end = closeRun(save, x.run, x.won); next.run = null; next.trip = end.save.trip; gained.coins += end.gained.coins; gained.record = end.gained.record; } else next.run = x.run;
+    }
   } else if (mode === 'daily') applyDaily(save, id, result, next, gained);
   else if (mode === 'endless') {
     const waves = Math.max(0, Math.floor(result.waves || 0));
@@ -204,13 +224,13 @@ export function applyResult(save, { mode, id, result }) {
   gained.plants = unlocked(next).filter((p) => !before.includes(p));
   // Cây vừa nhận tự vào ô trống của bộ đang dùng, khỏi quên mang đi thử.
   if (save.loadout.length) next.loadout = [...new Set([...save.loadout, ...gained.plants])].slice(0, Math.max(save.loadout.length, slotCount(next)));
-  const { save: done, got } = award(next, { r: result, mode, def: defAt(mode, id) });
+  const { save: done, got } = award(next, { r: result, mode, def });
   gained.badges = got;
   return { save: done, gained };
 }
 
 /** Đề của một trận theo chế độ. */
-export const defAt = (mode, id) => (mode === 'campaign' ? LEVEL[id] : mode === 'hard' ? HARD_LEVEL[id] : mode === 'challenge' ? CHALLENGE[id] : mode === 'daily' ? dailyDef(id) : ENDLESS);
+export const defAt = (mode, id) => (mode === 'campaign' ? LEVEL[id] : mode === 'hard' ? HARD_LEVEL[id] : mode === 'challenge' ? CHALLENGE[id] : mode === 'daily' ? dailyDef(id) : mode === 'endless' ? ENDLESS : null);
 
 /** Trao mọi huy hiệu vừa đủ điều kiện, kèm xu. battle: { r, mode, def } khi vừa xong trận; không có thì chỉ xét loại đếm dần. */
 export function award(save, battle = null) {
