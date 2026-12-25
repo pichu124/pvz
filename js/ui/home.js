@@ -8,6 +8,7 @@ import { paintTitle, titleScale, TITLE_SPRITES } from '../render/scenery.js';
 import { nextLevel, endlessOpen, dailyOpen, dailyState, challengeOpen, CHALLENGES } from '../meta.js';
 import { LEVEL, CHALLENGE, ENDLESS } from '../data/levels.js';
 import { dailyDef, dayText } from '../data/daily.js';
+import { decorOf } from '../data/badges.js';
 import { today } from './daily.js';
 import { news, useNew, installApp } from '../shell.js';
 
@@ -16,6 +17,7 @@ export const battleName = (b) => (b.mode === 'campaign' ? `Màn ${b.id}` : b.mod
 
 export function homeScreen(app) {
   const canvas = h('canvas', { class: 'poster', 'aria-hidden': 'true' });
+  const own = decorOf(app.save.badges);
   const saved = app.battle, next = nextLevel(app.save), fresh = !Object.keys(app.save.levels).length;
   const tap = (name, params) => () => { app.audio.ui('open'); app.go(name, params); };
 
@@ -59,7 +61,7 @@ export function homeScreen(app) {
     const dpr = Math.min(2, devicePixelRatio || 1), g = canvas.getContext('2d');
     if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    paintTitle(g, W, H, app.calm ? 0.4 : now / 1000, bank, app.calm);
+    paintTitle(g, W, H, app.calm ? 0.4 : now / 1000, bank, app.calm, own);
   }
   function loop(now) {
     raf = requestAnimationFrame(loop);

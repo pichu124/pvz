@@ -12,6 +12,7 @@ import { defOf } from './loadout.js';
 import { bragButton } from './brag.js';
 import { dailyState } from '../meta.js';
 import { dayText } from '../data/daily.js';
+import { medalStrip } from './badges.js';
 import { int, clock, ROLE } from './format.js';
 
 /** Có thứ gì ở vườn ươm vừa túi tiền không. */
@@ -56,6 +57,8 @@ export function resultScreen(app, { mode, id, garden, result, gained, upgrades =
         h('p', { class: 'coins' }, itemFig('coin'), h('span', { class: 'd' }, '+', count), h('small', {}, 'xu')),
         rule ? h('p', { class: 'hint' }, rule) : null, tip ? h('p', { class: 'hint' }, tip) : null),
       unlock, acts));
+
+  if (gained.badges?.length) unlock.append(medalStrip(gained.badges));
 
   let dead = false;
   async function show() {

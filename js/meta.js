@@ -4,6 +4,7 @@ import { LEVELS, LEVEL, ENDLESS, CHALLENGES, CHALLENGE } from './data/levels.js'
 import { PLANT_META, HOME, HOME_BY_ID, BASE_SLOTS } from './data/nursery.js';
 import { ENEMY } from './data/enemies.js';
 import { COMBO, COMBO_COINS } from './data/combos.js';
+import { BADGES, BADGE } from './data/badges.js';
 import { DAILY, dailyDef, dailyScore, dayNumber } from './data/daily.js';
 
 export const REPLAY_RATE = 0.4; // thắng lại màn cũ được 40% thưởng
@@ -21,6 +22,8 @@ export const newSave = () => ({
   challenges: {},
   daily: { day: '', streak: 0, days: 0, went: false, won: false, score: 0, stars: 0, top: 0 },
   combos: [],
+  badges: [],
+  tally: { kills: 0, bosses: 0 },
   seen: { enemies: [], tips: [] },
   loadout: [],
   settings: { music: 0.6, sfx: 0.8, calm: false, speed: 1 },
@@ -47,7 +50,7 @@ function dailyOf(x) {
 /** Nắn dữ liệu lạ (bản cũ, mã lưu bị sửa) về bản lưu hợp lệ. Không cứu được thì trả null. */
 export function normalizeSave(raw) {
   if (!isObj(raw) || raw.v !== 1) return null;
-  const d = newSave(), st = isObj(raw.settings) ? raw.settings : {}, seen = isObj(raw.seen) ? raw.seen : {}, en = isObj(raw.endless) ? raw.endless : {};
+  const d = newSave(), st = isObj(raw.settings) ? raw.settings : {}, seen = isObj(raw.seen) ? raw.seen : {}, en = isObj(raw.endless) ? raw.endless : {}, ta = isObj(raw.tally) ? raw.tally : {};
   const known = (id) => has(PLANT, id);
   return {
     v: 1,
@@ -60,6 +63,8 @@ export function normalizeSave(raw) {
     challenges: Object.fromEntries(Object.entries(isObj(raw.challenges) ? raw.challenges : {}).filter(([k, v]) => v === true && has(CHALLENGE, k))),
     daily: dailyOf(raw.daily),
     combos: ids(raw.combos, (id) => has(COMBO, id)),
+    badges: ids(raw.badges, (id) => has(BADGE, id)),
+    tally: { kills: int(ta.kills, 0, 1e9), bosses: int(ta.bosses, 0, 1e9) },
     seen: { enemies: ids(seen.enemies, (id) => has(ENEMY, id)), tips: ids(seen.tips, () => true).slice(0, 200) },
     loadout: ids(raw.loadout, known),
     settings: {
@@ -184,13 +189,28 @@ export function applyResult(save, { mode, id, result }) {
     next.endless = { best: Math.max(save.endless.best, waves), kills: Math.max(save.endless.kills, result.kills || 0) };
   }
 
+  next.tally = { kills: save.tally.kills + (result.kills || 0), bosses: save.tally.bosses + (result.bosses || 0) };
   gained.coins = Math.max(0, gained.coins);
   next.coins = save.coins + gained.coins;
   gained.plants = unlocked(next).filter((p) => !before.includes(p));
   // Cây vừa nhận tự vào ô trống của bộ đang dùng, khỏi quên mang đi thử.
   if (save.loadout.length) next.loadout = [...new Set([...save.loadout, ...gained.plants])].slice(0, Math.max(save.loadout.length, slotCount(next)));
-  return { save: next, gained };
+  const { save: done, got } = award(next, { r: result, mode, def: defAt(mode, id) });
+  gained.badges = got;
+  return { save: done, gained };
 }
+
+const defAt = (mode, id) => (mode === 'campaign' ? LEVEL[id] : mode === 'challenge' ? CHALLENGE[id] : mode === 'daily' ? dailyDef(id) : ENDLESS);
+
+/** Trao mọi huy hiệu vừa đủ điều kiện, kèm xu. battle: { r, mode, def } khi vừa xong trận; không có thì chỉ xét loại đếm dần. */
+export function award(save, battle = null) {
+  const c = { s: save, open: unlocked(save).length, ...battle };
+  const got = BADGES.filter((b) => !save.badges.includes(b.id) && (b.of ? b.of(c)[0] >= b.of(c)[1] : !!battle && b.when(c)));
+  if (!got.length) return { save, got: [] };
+  return { save: { ...save, coins: save.coins + got.reduce((a, b) => a + b.coins, 0), badges: [...save.badges, ...got.map((b) => b.id)] }, got: got.map((b) => b.id) };
+}
+/** Tiến độ [đã có, cần có] của huy hiệu đếm dần; loại một trận thì null. */
+export const badgeProgress = (save, b) => { if (!b.of) return null; const [n, goal] = b.of({ s: save, open: unlocked(save).length }); return [Math.min(n, goal), goal]; };
 
 export function markSeen(save, kind, id) {
   if (save.seen[kind].includes(id)) return save;

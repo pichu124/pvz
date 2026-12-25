@@ -43,6 +43,7 @@ export function kill(c, e, fx, kind) {
   const { s } = c, def = ENEMY[e.id], sp = c.d.sp;
   e.dead = true; c.dirty = true; e.hp = 0;
   s.stats.kills++;
+  if (e.boss) s.stats.bosses = (s.stats.bosses || 0) + 1;
   c.ev.push({ t: 'die', id: e.id, uid: e.uid, boss: !!e.boss, row: e.row, x: e.x });
   const coin = def.coin * coinMul(s);
   s.stats.coins += coin;

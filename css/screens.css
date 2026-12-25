@@ -289,3 +289,21 @@ input[type='range']::-moz-range-thumb { width: 25px; height: 29px; background: v
 .mix-t { flex: 1; min-width: 0; padding-left: 5px; } .mix-t h3 { font-size: 21px; } .mix-t p { font-size: 14.5px; line-height: 1.35; } .mix.off .mix-t { opacity: .72; }
 .mix.off .portrait:not(.ask) { background: var(--giay-s, var(--giay)); }
 [data-mode='tall'] .almanac .mix .portrait, [data-mode='rail'] .almanac .mix .portrait { width: 60px; height: 60px; padding: 3px; } [data-mode='tall'] .mix-t h3, [data-mode='rail'] .mix-t h3 { font-size: 19px; } [data-mode='tall'] .mix .ask, [data-mode='rail'] .mix .ask { font-size: 32px; }
+
+/* ================= Huy hiệu ================= */
+.medal { flex: none; position: relative; display: grid; place-items: center; width: 78px; height: 78px; border-radius: 50%; border: 4px solid var(--ink); background: var(--rim); box-shadow: inset 0 0 0 5px var(--rim), inset 0 0 0 7px var(--ink); --rim: var(--dat-s, #b77a45); overflow: hidden; }
+.medal::before { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: var(--diep); }
+.medal.t-dong { --rim: #c98a4c; } .medal.t-bac { --rim: #a9c6d3; } .medal.t-vang { --rim: var(--hoe); } .medal.t-vang::before { background: var(--son); } .medal.t-bac::before { background: var(--cham-s, #9fcbdc); } .medal.t-off { --rim: transparent; border-style: dashed; box-shadow: none; } .medal.t-off::before { background: transparent; }
+.medal > * { position: relative; width: 48px; height: 48px; } .medal.p-icon > * { width: 38px; height: 38px; } .medal.t-off > .ic { filter: grayscale(1); opacity: .45; }
+.badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 14px 24px; }
+.badge { display: flex; align-items: center; gap: 9px; min-width: 0; } .badge.off .mix-t h3 { opacity: .75; } .badge .tag { flex: none; }
+.badge .prog { position: relative; height: 20px; margin-top: 4px; font: 400 14px/18px var(--display); text-align: center; border: 2px solid var(--ink); border-radius: var(--cut-s); background: var(--giay); overflow: hidden; } .badge .prog i { position: absolute; inset: 0 auto 0 0; width: var(--k); background: var(--hoe); z-index: 0; } .badge .prog { isolation: isolate; } .badge .prog i { z-index: -1; }
+.badge .gift { font-weight: 700; color: var(--son-d); }
+.medals { display: grid; gap: 10px; padding: 12px 16px; border-width: 4px; }
+.medal-new { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; } .medal-new h2 { font-size: 25px; } .medal-new p { font-size: 15px; line-height: 1.35; } .medal-new .role { font-weight: 700; color: var(--son-d); font-size: 14px; }
+.medal-new .medal { animation: thump .4s cubic-bezier(.2, .9, .3, 1.1) backwards; }
+[data-mode='tall'] .medal, [data-mode='rail'] .medal { width: 64px; height: 64px; } [data-mode='tall'] .medal > *, [data-mode='rail'] .medal > * { width: 38px; height: 38px; } [data-mode='tall'] .medal.p-icon > *, [data-mode='rail'] .medal.p-icon > * { width: 30px; height: 30px; }
+[data-mode='tall'] .medal-new, [data-mode='rail'] .medal-new { gap: 10px; } [data-mode='tall'] .medal-new h2, [data-mode='rail'] .medal-new h2 { font-size: 21px; } [data-mode='tall'] .medals, [data-mode='rail'] .medals { padding: 9px 11px; }
+[data-mode='tall'] .almanac .tab { padding-inline: 11px; font-size: 18px; } [data-size='xs'] .almanac .tab { padding-inline: 8px; font-size: 16.5px; } [data-size='xs'] .almanac .tabs { gap: 4px; }
+[data-mode='rail'] .almanac .tab { padding-inline: 12px; font-size: 18px; }
+[data-mode='wide'] .medals { grid-template-columns: repeat(auto-fit, minmax(370px, 1fr)); gap: 12px 26px; }

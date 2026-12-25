@@ -27,6 +27,7 @@ export function link(c) {
   for (const { combo, a, b } of links) {
     if (![a, b].every((p) => (p.mix || '').split(',').includes(combo.id))) c.ev.push({ t: 'combo', id: combo.id, uid: a.uid, uid2: b.uid, row: (a.row + b.row) / 2, x: (a.col + b.col) / 2 + 0.5 });
   }
+  if (s.stats.mixes) for (const { combo } of links) if (!s.stats.mixes.includes(combo.id)) s.stats.mixes.push(combo.id);
   for (const p of s.plants) p.mix = next.has(p) ? [...next.get(p)].sort((x, y) => ORDER.get(x) - ORDER.get(y)).join(',') : '';
 }
 

@@ -7,11 +7,12 @@ import { PLANTS, PLANT } from '../data/plants.js';
 import { COMBOS, COMBO_COINS } from '../data/combos.js';
 import { ENEMIES, BOSSES, ENEMY } from '../data/enemies.js';
 import { listStats, int, num, ROLE } from './format.js';
+import { badgePage } from './badges.js';
 import { plantState } from '../meta.js';
 
-export function almanacScreen(app) {
+export function almanacScreen(app, params = {}) {
   const back = () => app.go('home');
-  let tab = 'cay', plant = 'sen', foe = app.save.seen.enemies[0] || 'sau';
+  let tab = params.tab || 'cay', plant = 'sen', foe = app.save.seen.enemies[0] || 'sau';
   const bar = h('div', { class: 'nur-tabs' }), shelf = h('div', { class: 'shelf scroll', role: 'listbox', 'aria-label': 'Danh sách' }), pane = h('section', { class: 'pane paper scroll', 'aria-live': 'polite' }), body = h('div', { class: 'nur-body', data: { tab } }, shelf, pane);
   const cost = (n) => h('span', { class: 'tag' }, itemFig('sun'), int(n));
 
@@ -21,10 +22,12 @@ export function almanacScreen(app) {
   const draw = () => keepFocus(bar, () => keepFocus(shelf, paint));
   function paint() {
     const at = [shelf.scrollLeft, shelf.scrollTop];
-    bar.replaceChildren(tabs([['cay', 'Cây'], ['ghep', 'Ghép cây'], ['quai', 'Quái']], tab, (t) => { tab = t; app.audio.ui('tap'); shelf.scrollLeft = shelf.scrollTop = 0; draw(); pane.scrollTop = 0; }, 'Sổ tay'));
-    body.dataset.tab = tab === 'ghep' ? 'ghep' : 'cay';
-    shelf.hidden = tab === 'ghep';
+    bar.replaceChildren(tabs([['cay', 'Cây'], ['ghep', 'Ghép cây'], ['quai', 'Quái'], ['huy', 'Huy hiệu']], tab, (t) => { tab = t; app.audio.ui('tap'); shelf.scrollLeft = shelf.scrollTop = 0; draw(); pane.scrollTop = 0; }, 'Sổ tay'));
+    const flat = tab === 'ghep' || tab === 'huy'; // hai trang này trải hết bề ngang, không có kệ
+    body.dataset.tab = flat ? 'ghep' : 'cay';
+    shelf.hidden = flat;
     if (tab === 'ghep') paintMix();
+    else if (tab === 'huy') pane.replaceChildren(...badgePage(app));
     else if (tab === 'cay') {
       shelf.replaceChildren(...PLANTS.map((p) => item(p.id, p.id === plant, plantFig(p.id, {}), p.name, `c-${plantField(p.id)}`, (id) => { plant = id; })));
       paintPlant(PLANT[plant]);

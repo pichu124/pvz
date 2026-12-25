@@ -2,6 +2,7 @@
 import { C, INK, TAU, clamp, inkLine, lerp, mounds, rng, shadow, sheet, show, sprite, stamp } from './kit.js';
 import { grain, put, toward, woodgrain } from './print.js';
 import * as P from './props.js';
+import { buildDecor, decorBack, decorFront } from './decor.js';
 
 export const TITLE_SPRITES = ['sen', 'ot', 'saurieng', 'tre', 'mit', 'bacha', 'trau', 'sau', 'kien', 'chuot', 'cua', 'heo', 'qua'];
 
@@ -127,11 +128,11 @@ function build(w, h, scale) {
   const puff = sprite(P.cloud(1, C.diep, '#f0b57c', '#c98a4c', 4), u * 0.42, scale, [-80, -50, 64, 4]);
   const petal = sprite([['M-8 0C-4 -8 6 -7 9 0C4 6 -4 7 -8 0Z', C.hongSang, C.hongDam, 1.8]], u * 0.9, scale, [-10, -9, 11, 9]);
   const hen = [P.hen(C.hoe, C.hoeDam, C.cham), P.hen(C.diep, C.giay, C.son)].map((k) => ({ body: sprite(k.body, u * 0.62, scale, [-44, -74, 40, 3]), legs: sprite(k.legs, u * 0.62, scale, [-10, -18, 14, 3]) }));
-  return { key: `${w}x${h}@${scale}`, M, mid, crown, clouds, left: corner(false), right: corner(true), petal, puff, hen, scale };
+  return { key: `${w}x${h}@${scale}`, M, mid, crown, clouds, left: corner(false), right: corner(true), petal, puff, hen, scale, deco: null };
 }
 
 /** g dùng đơn vị px CSS (đã scale theo dpr). bank thiếu nhân vật nào thì bỏ qua nhân vật đó. */
-export function paintTitle(g, w, h, t, bank, calm = false) {
+export function paintTitle(g, w, h, t, bank, calm = false, own = []) {
   const scale = clamp(g.getTransform().a || 1, 1, 2.5), key = `${w}x${h}@${scale}`;
   if (!last || last.key !== key) last = build(w, h, scale);
   const { M, mid, crown, clouds, petal } = last, { u, hz, disc: D, foot, tall } = M, T = calm ? 0 : t;
@@ -152,8 +153,12 @@ export function paintTitle(g, w, h, t, bank, calm = false) {
   g.strokeStyle = C.son; g.lineWidth = Math.max(1.5, 3 * u); g.stroke();
   for (const [sp, x, y, amp, ph] of clouds) show(g, sp, x + Math.sin(T * 0.12 + ph) * amp * 2 * u, y);
 
+  const spot = own.length && { house: [(tall ? 84 : 142) * u, hz + (tall ? 22 : 26) * u, u * (tall ? 0.78 : 0.98)], palm: [M.palms[2][0], hz + 14 * u - 206 * M.palms[2][1]] };
+  if (spot) decorBack(g, M, last.deco ||= buildDecor(u, scale), spot, own, T);
   put(g, mid, 0, 0);
   M.palms.forEach(([x, k], i) => show(g, crown, x, hz + 14 * u - 206 * k, 0.05 * Math.sin(T * 1.05 + i * 2), k / u, k / u));
+
+  if (spot) decorFront(g, M, last.deco, spot, own, T);
 
   // khói bếp cuộn lên từ mái nhà
   const sx = (tall ? 30 : 78) * u, sy = hz - (tall ? 108 : 138) * u;

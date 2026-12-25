@@ -33,7 +33,7 @@ export function createBattle({ mode, def, garden, loadout = [], meta = {}, seed 
     buffalo: rows.map((row) => ({ row, st: rules.noBuffalo ? 'none' : 'ready', x: -0.7, backT: 0, hit: [] })),
     wave: { index: 0, total: def.waves || null, timer: firstWait(def), gap: firstWait(def), left: 0, flagNext: false, bossAlive: false, offered: 0, at: 0 },
     cards: { owned: {}, offer: null, rerolls: 0 },
-    stats: { kills: 0, plantsLost: 0, buffaloUsed: 0, sunSpent: 0, sunEarned: 0, coins: 0, upgrades: 0 },
+    stats: { kills: 0, plantsLost: 0, buffaloUsed: 0, sunSpent: 0, sunEarned: 0, coins: 0, upgrades: 0, bosses: 0, calls: 0, used: [], mixes: [] },
     // Phần dưới là sổ tay của engine, giao diện không cần đọc.
     seed: seed >>> 0, rng: seed >>> 0, nextUid: 1, loadout: ids, meta: { plants: { ...meta.plants }, home: { ...meta.home } },
     queue: [], skyT: sky.skyEvery * 0.5, beltT: 0,
@@ -92,9 +92,10 @@ export function step(s, dt) {
 
 /** coins gồm xu nhặt từ quái và phần thưởng khi thắng; kill và reward tách sẵn cho phần tiến trình. */
 export function result(s) {
-  const won = s.status === 'won', { kills, plantsLost, buffaloUsed } = s.stats;
+  const won = s.status === 'won', { kills, plantsLost, buffaloUsed, upgrades, bosses, calls, used, mixes } = s.stats;
   const stars = !won ? 0 : buffaloUsed === 0 && plantsLost <= 5 ? 3 : buffaloUsed <= 1 ? 2 : 1;
   const killCoins = Math.floor(s.stats.coins + 1e-6), reward = won ? s.def.reward || 0 : 0;
   const passed = Math.max(0, s.wave.index - openWaves(s).size); // đợt còn sót quái thì chưa qua
-  return { won, stars, coins: killCoins + reward, waves: won ? s.wave.index : passed, kills, plantsLost, buffaloUsed, time: s.time, killCoins, reward };
+  return { won, stars, coins: killCoins + reward, waves: won ? s.wave.index : passed, kills, plantsLost, buffaloUsed, time: s.time, killCoins, reward,
+    upgrades, bosses, calls, used, mixes, maxed: s.plants.filter((p) => p.level === 3).length }; // phần này để xét huy hiệu
 }

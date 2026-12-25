@@ -46,7 +46,7 @@ state = {
   buffalo: [{ row, st: 'ready'|'run'|'gone'|'none', x, backT }],
   wave: { index, total, timer, gap, left, flagNext, bossAlive },   // index: đợt hiện tại đếm từ 1, 0 là chưa bắt đầu; total null khi vô tận
   cards: { owned: {id: n}, offer: null | [id, id, id], rerolls },
-  stats: { kills, plantsLost, buffaloUsed, sunSpent, sunEarned, coins, upgrades },
+  stats: { kills, plantsLost, buffaloUsed, sunSpent, sunEarned, coins, upgrades, bosses, calls, used: [plantId], mixes: [id] },
 }
 ```
 
@@ -92,7 +92,7 @@ makeLayout(w, h, dpr) -> { w, h, dpr, portrait, x0, y0, cellW, cellH, unit, hori
 // js/render/scenery.js
 paintGround(g, layout, gardenId, def)            // tĩnh, bảng gọi một lần rồi lưu ảnh
 paintAmbient(g, layout, gardenId, t, layer, calm) // layer 'back' (dưới nhân vật) | 'front' (mưa, đom đóm, sương che từ cột fogFrom); calm = giảm chuyển động
-paintTitle(g, w, h, t, bank, calm)               // tranh bìa trang chủ, dùng nhân vật trong bank
+paintTitle(g, w, h, t, bank, calm, decor)             // tranh bìa trang chủ, dùng nhân vật trong bank
 TITLE_SPRITES                                    // id cần nạp cho tranh bìa
 
 // js/render/board.js
@@ -107,15 +107,18 @@ createBoard(canvas) -> {
 ## 5. Tiến trình: `js/meta.js` (thuần) và `js/save.js`
 
 ```js
-newSave() -> { v: 1, coins, levels: {id: số sao}, plants: {id: cấp}, bought: [id], home: {id: cấp}, endless: { best, kills }, challenges: {id: true}, daily: { day, streak, days, went, won, score, stars, top }, combos: [id], seen: { enemies: [id], tips: [id] }, loadout: [id], settings: { music, sfx, calm, speed } }
+newSave() -> { v: 1, coins, levels: {id: số sao}, plants: {id: cấp}, bought: [id], home: {id: cấp}, endless: { best, kills }, challenges: {id: true}, daily: { day, streak, days, went, won, score, stars, top }, combos: [id], badges: [id], tally: { kills, bosses }, seen: { enemies: [id], tips: [id] }, loadout: [id], settings: { music, sfx, calm, speed } }
 unlocked(save) -> [plantId]       plantState(save, id) -> 'open' | { need: 'level', level } | { need: 'coins', coins, ready }
 slotCount(save)                   levelOpen(save, id)      challengeOpen(save, id)      endlessOpen(save)
 buyPlant(save, id) / upPlant(save, id) / upHome(save, id) -> { ok, reason?, save }
-applyResult(save, { mode, id, result }) -> { save, gained: { coins, stars, plants: [id], first: bool, record: bool } }
+applyResult(save, { mode, id, result }) -> { save, gained: { coins, stars, plants: [id], first: bool, record: bool, badges: [id] } }
+award(save, battle?) -> { save, got: [id] }   // trao huy hiệu vừa đủ điều kiện; app.update tự gọi khi không ở trong trận
 load() / store(save) / exportCode(save) / importCode(text)   // save.js; localStorage bọc try/catch, mã lỗi thì trả null
 ```
 
 Phiên chợ (`js/data/daily.js`): `dailyDef('2026-12-25')` sinh đề từ ngày trên máy người chơi, ai cũng như ai; trận dùng `DAILY.meta` thay cho Vườn ươm. `dailyState(save, ngày)` cho biết hôm nay đã đi, đã thắng, chuỗi ngày và thưởng kế tiếp. Đo độ khó: `node tools/daily.mjs`.
+
+Huy hiệu (`js/data/badges.js`): `of` là loại đếm dần theo bản lưu, `when` xét đúng một trận vừa xong bằng `result()` (`used` cây đã trồng, `mixes` cách ghép, `upgrades`, `calls` lần gọi sớm, `bosses`, `maxed` cây cấp 3 lúc kết thúc). `decor` là đồ trang trí, vẽ ở `js/render/scenery/decor.js`. Xu huy hiệu cộng riêng, không nằm trong `gained.coins`.
 
 Thưởng: lần thắng đầu của màn được đủ `reward`, thắng lại được 40%; mỗi sao mới thêm 20 xu. Vô tận: `coinPerWave` × số đợt qua được. Thua vẫn giữ xu nhặt từ quái.
 

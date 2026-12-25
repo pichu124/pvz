@@ -35,6 +35,7 @@ export function place(s, slotIndex, row, col) {
     atkT: st.sunFirst || FIRST_SHOT, atkAnim: 0, stunT: 0, age: 0, flash: 0, haste: 0, spent: slot.cost, load: false,
   };
   s.plants.push(p);
+  if (s.stats.used && !s.stats.used.includes(id)) s.stats.used.push(id); // trận dở từ bản cũ không có sổ này
   if (slot.uid) s.slots.splice(slotIndex, 1); else slot.cd = slot.cdMax;
   const c = context(s);
   c.ev.push({ t: 'place', plant: id, uid: p.uid, row, col, x: col + 0.5 });

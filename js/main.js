@@ -4,7 +4,8 @@ import { h, svg, button, clamp } from './ui/dom.js';
 import { ICON } from './ui/icons.js';
 import { itemFig, setCalm } from './ui/art.js';
 import { int } from './ui/format.js';
-import { newSave, normalizeSave, applyResult } from './meta.js';
+import { newSave, normalizeSave, applyResult, award } from './meta.js';
+import { badgeToast } from './ui/badges.js';
 import { load, store, loadBattle, storeBattle, checkBattle, canStore, changed } from './save.js';
 import { result as battleResult } from './engine/battle.js';
 import { createAudio } from './audio.js';
@@ -49,6 +50,10 @@ export const app = {
   get calmBySystem() { return reduce.matches; },
 
   update(next) {
+    // Đang trong trận thì để dành tới lúc tính kết quả, khỏi chen vào giữa trận.
+    const { save, got } = this.name === 'battle' ? { save: next, got: [] } : award(next);
+    next = save;
+    if (got.length) badgeToast(this, got);
     this.save = next;
     this.persistent = store(next);
     this.applySettings();
@@ -67,7 +72,7 @@ export const app = {
     const { save, gained } = applyResult(this.save, { mode: b.mode, id: b.id, result: battleResult(b.state) });
     this.keepBattle(null);
     this.update(save);
-    if (gained.coins) this.toast(`Trận dở đã khép lại, nhận ${int(gained.coins)} xu`, 2600);
+    if (gained.badges.length) badgeToast(this, gained.badges); else if (gained.coins) this.toast(`Trận dở đã khép lại, nhận ${int(gained.coins)} xu`, 2600);
   },
   /** Nút vừa đổi chỗ dưới ngón tay: bỏ qua lần chạm thứ hai của một cú chạm đúp. */
   guardTap(ms = 420) { this.shield = performance.now() + ms; },
@@ -130,6 +135,7 @@ function start(saved) {
   else if (s && ['map', 'nursery', 'almanac', 'challenges', 'daily', 'settings'].includes(s.screen)) app.go(s.screen);
   else app.go('home');
   connect(app);
+  if (award(app.save).got.length) app.update(app.save); // huy hiệu mới thêm mà tiến trình cũ đã đủ
   root.querySelector('.boot')?.remove();
 }
 

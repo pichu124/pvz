@@ -158,6 +158,7 @@ export function callEarly(c) {
   s.sun += bonus;
   s.stats.sunEarned += bonus;
   w.timer = 0;
+  s.stats.calls = (s.stats.calls || 0) + 1;
   beginNext(c);
   return { ok: true, bonus };
 }

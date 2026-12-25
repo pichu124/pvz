@@ -81,8 +81,8 @@ test('chỉ số vườn ươm: mỗi cấp 6%, mốc 5 rẻ hơn, mốc 10 hồ
 test('thắng lần đầu: đủ thưởng, 20 xu mỗi sao mới, mở cây mới', () => {
   const s = freeze(M.newSave()), lv = LEVEL['1-1'];
   const { save, gained } = M.applyResult(s, { mode: 'campaign', id: '1-1', result: win(2, 14 + lv.reward) });
-  assert.deepEqual(gained, { coins: 14 + lv.reward + 40, stars: 2, plants: ['saurieng'], first: true, record: false });
-  assert.equal(save.coins, gained.coins); assert.equal(save.levels['1-1'], 2);
+  assert.deepEqual(gained, { coins: 14 + lv.reward + 40, stars: 2, plants: ['saurieng'], first: true, record: false, badges: ['mo-hang'] });
+  assert.equal(save.coins, gained.coins + 30); assert.equal(save.levels['1-1'], 2);
 });
 
 test('thắng lại: 40% thưởng, chỉ tính sao mới, không hạ sao cũ', () => {
