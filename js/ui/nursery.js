@@ -1,12 +1,13 @@
 // Vườn ươm: nâng cây vĩnh viễn, mua cây mới, nâng nhà vườn.
 import { h, svg, button, once, tabs, keepFocus } from './dom.js';
 import { ICON } from './icons.js';
-import { plantFig, itemFig, printPlates } from './art.js';
+import { plantFig, petFig, itemFig, printPlates } from './art.js';
 import { homePic, plantField } from './bits.js';
 import { PLANTS, PLANT } from '../data/plants.js';
 import { HOME, PLANT_META } from '../data/nursery.js';
+import { PETS, PET_MAX } from '../data/pets.js';
 import { LEVEL } from '../data/levels.js';
-import { plantState, upPlant, upHome, buyPlant, nurseryStats } from '../meta.js';
+import { plantState, upPlant, upHome, upPet, pickPet, petOpen, buyPlant, nurseryStats } from '../meta.js';
 import { diffStats, listStats, int, ROLE } from './format.js';
 
 const price = (n, poor) => h('span', { class: `cost ${poor ? 'poor' : ''}` }, itemFig('coin'), int(n));
@@ -29,8 +30,8 @@ export function nurseryScreen(app, params) {
   }
 
   function draw() {
-    bar.replaceChildren(tabs([['cay', 'Cây'], ['nha', 'Nhà vườn']], tab, setTab, 'Vườn ươm'));
-    body.replaceChildren(...(tab === 'cay' ? plants() : [homes()]));
+    bar.replaceChildren(tabs([['cay', 'Cây'], ['ban', 'Bạn nhỏ'], ['nha', 'Nhà vườn']], tab, setTab, 'Vườn ươm'));
+    body.replaceChildren(...(tab === 'cay' ? plants() : tab === 'ban' ? [pets()] : [homes()]));
     body.dataset.tab = tab;
     if (tab === 'cay') detail();
   }
@@ -90,6 +91,25 @@ export function nurseryScreen(app, params) {
       return h('article', { class: 'home-u paper', data: { id: u.id } }, h('div', { class: 'home-pic' }, homePic(u.id)), h('div', { class: 'home-t' }, h('h3', {}, u.name), h('p', {}, u.desc), h('ol', { class: 'pips', 'aria-label': `Cấp ${lv} trên ${u.max}` }, Array.from({ length: u.max }, (_, i) => h('li', { class: i < lv ? 'on' : '' })))),
         max ? h('p', { class: 'maxed d' }, 'Đủ cấp') : h('button', { type: 'button', class: `btn ${app.save.coins >= cost ? 'son' : 'paper'}`, 'aria-label': `Nâng ${u.name}, giá ${cost} xu`, on: { click: once(() => spend(upHome(app.save, u.id), () => { const at = list.scrollTop; paint(); list.scrollTop = at; }), 'uom', 450) } }, h('span', { class: 'btn-t' }, 'Nâng'), price(cost, app.save.coins < cost)));
     })));
+    paint();
+    return list;
+  }
+
+  function pets() {
+    const list = h('div', { class: 'pets scroll' });
+    const paint = (fresh) => keepFocus(list, () => {
+      list.replaceChildren(...PETS.map((p) => {
+        const ok = petOpen(app.save, p.id), lv = app.save.pets.own[p.id] || 0, max = lv >= PET_MAX, cost = p.cost[lv], on = app.save.pets.pick === p.id, i = Math.max(0, lv - 1);
+        const again = (r, tell) => { const at = list.scrollTop; paint(tell); list.scrollTop = at; };
+        return h('article', { class: `pet paper ${on ? 'on' : ''} ${ok ? '' : 'shut'}`, data: { id: p.id } },
+          h('div', { class: 'pet-pic' }, petFig(p.id, { state: 'idle' }, { live: ok && !!lv, line: !ok, act: lv ? { state: 'attack', every: 3.4, dur: 0.6 } : null })), on ? h('span', { class: 'tag pet-on' }, 'Đi cùng') : null,
+          h('div', { class: 'pet-t' }, h('h3', {}, p.name), h('p', {}, p.desc), h('p', { class: 'pet-now' }, p.tell(p, i)), lv && !max ? h('p', { class: 'pet-next' }, `Cấp ${lv + 1}: ${p.tell(p, lv)}`) : null,
+            h('ol', { class: 'pips', 'aria-label': `Cấp ${lv} trên ${PET_MAX}` }, Array.from({ length: PET_MAX }, (_, k) => h('li', { class: k < lv ? 'on' : '' })))),
+          h('div', { class: 'pet-go' }, !ok ? h('p', { class: 'locked' }, svg(ICON.lock), `Qua màn ${p.after}`) : [
+            lv ? button(on ? 'Để ở nhà' : 'Dắt theo', () => { app.audio.ui('tap'); app.update(pickPet(app.save, on ? '' : p.id)); again(); }, { cls: on ? '' : 'hoe' }) : null,
+            max ? h('p', { class: 'maxed d' }, 'Đủ cấp') : h('button', { type: 'button', class: `btn ${app.save.coins >= cost ? 'son' : 'paper'}`, 'aria-label': `${lv ? 'Cho ăn' : 'Đón về'} ${p.name}, giá ${cost} xu`, on: { click: once(() => spend(upPet(app.save, p.id), () => again()), 'uom', 450) } }, h('span', { class: 'btn-t' }, lv ? 'Cho ăn' : 'Đón về'), price(cost, app.save.coins < cost))]));
+      }), h('p', { class: 'pet-note' }, 'Mỗi trận dắt theo một con. Phiên chợ, đi buôn và làm quái thì để con vật ở nhà.'));
+    });
     paint();
     return list;
   }

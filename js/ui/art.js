@@ -1,10 +1,10 @@
 // Nhân vật trong giao diện HTML. Khác spriteSVG ở chỗ áp cả dáng đứng (motion), cử động được,
 // và in được bản "nét trước, màu sau": khóa thì chỉ thấy nét mực, mở rồi mới lên màu.
-import { PLANT_ART, ENEMY_ART, ITEM_ART } from '../art/index.js';
+import { PLANT_ART, ENEMY_ART, ITEM_ART, PET_ART } from '../art/index.js';
 import { layerOn } from '../render/sprites.js';
 import { INK, C } from '../art/ink.js';
 
-export { PLANT_ART, ENEMY_ART, ITEM_ART };
+export { PLANT_ART, ENEMY_ART, ITEM_ART, PET_ART };
 
 let uid = 0, calm = false;
 export const setCalm = (v) => { calm = v; };
@@ -71,6 +71,7 @@ function run(now) {
 
 export const plantFig = (id, s, o) => figure(PLANT_ART[id], s, o);
 export const enemyFig = (id, s, o) => figure(ENEMY_ART[id], { state: 'walk', flags: { shield: true }, ...s }, o);
+export const petFig = (id, s, o) => figure(PET_ART[id], s, o);
 export const itemFig = (id, o) => figure(ITEM_ART[id], {}, { t: 0, ...o }); // t = 0: đồng xu đang quay mặt chính
 
 /* In từng bản màu lên bản nét, theo thứ tự thợ in: vàng, đỏ, xanh lá, xanh chàm, còn lại. */

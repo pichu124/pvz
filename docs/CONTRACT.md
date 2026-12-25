@@ -136,6 +136,8 @@ Làm quái (`js/data/raid.js`, `js/engine/raid.js`): mode `'raid'`, id `quai-N`,
 
 Tự chế màn (`js/data/maker.js` số liệu, `js/custom.js` luật, `js/link.js` gói chữ; đều thuần): mode `'custom'`, **id chính là cả màn đã gói** (`mapId`, đọc lại bằng `readMap`), nên `defAt('custom', id)` dựng được đề ở bất cứ máy nào. Link là `#man=<id>`. `normalizeMap` nắn mọi dữ liệu lạ, `paint(m, bút, hàng, cột)` tô một ô. `mapKey` là khóa không tính tên màn, tên người chế. Bản lưu: `save.maps = { mine: [id], won: [khóa] }`; chỉ gửi được khi khóa nằm trong `won`, sửa màn là đổi khóa. Trận này không tính huy hiệu, sổ quái, xu quái chỉ tính `MAKER.coinRate`. **Đổi `mapDef` hay `MAKER.levels` là đổi mọi màn đã gửi.**
 
+Bạn đồng hành (`js/data/pets.js`, `js/engine/pets.js`, hình ở `js/art/pets/`): `createBattle({ meta: { pet: { id, lv } } })`, không có thì `state.pet` là null; làm quái luôn null. `state.pet = { id, lv, cd, act }`, `act = { t, uid, row, x, done }` khi con vật đang chạy: tới `PET_ACT.hit` thì ra tay, `PET_ACT.end` thì về tới chỗ nằm; phần vẽ suy vị trí từ đúng số đó. Sự kiện: `petGo`, `petBite`. Bản lưu: `save.pets = { own: { id: cấp }, pick }`. Vé thách mang theo con vật ở cuối mảng; link cũ thiếu ô này vẫn đọc được.
+
 Trận không tra được đề theo id (chuyến đi buôn...) thì đưa thẳng `params.def`, `params.meta`, `params.seed` vào màn hình `battle`, và `def` vào `applyResult` lẫn màn hình `result`.
 
 Phiên chợ (`js/data/daily.js`): `dailyDef('2026-12-25')` sinh đề từ ngày trên máy người chơi, ai cũng như ai; trận dùng `DAILY.meta` thay cho Vườn ươm. `dailyState(save, ngày)` cho biết hôm nay đã đi, đã thắng, chuỗi ngày và thưởng kế tiếp. Đo độ khó: `node tools/daily.mjs`.

@@ -31,7 +31,11 @@ import quachua from './enemies/quachua.js';
 import sau from './enemies/sau.js';
 import trau from './enemies/trau.js';
 import vuasau from './enemies/vuasau.js';
+import cho from './pets/cho.js';
+import ga from './pets/ga.js';
+import meo from './pets/meo.js';
 
+export const PET_ART = { cho, ga, meo };
 export const PLANT_ART = { bacha, chanh, dua, gung, khom, macco, mit, ot, saurieng, sen, thanhlong, tre };
 export const ENEMY_ART = { boxit, buom, caloc, caocao, chuot, cua, cuachua, dia, ech, heo, heotinh, kien, oc, qua, quachua, sau, sauchua, trau, vuasau };
 export const ITEM_ART = Object.fromEntries(ITEMS.map((i) => [i.id, i]));

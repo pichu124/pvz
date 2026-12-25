@@ -6,7 +6,7 @@ import { createBattle, place, upgrade, result, callWave, step } from '../js/engi
 import { spawnEnemy } from '../js/engine/waves.js';
 import { LEVELS, LEVEL, ENDLESS } from '../js/data/levels.js';
 import { ICON } from '../js/ui/icons.js';
-import { PLANT_ART, ENEMY_ART, ITEM_ART } from '../js/art/index.js';
+import { PLANT_ART, ENEMY_ART, ITEM_ART, PET_ART } from '../js/art/index.js';
 
 const R = { won: true, stars: 3, coins: 50, waves: 8, kills: 20, plantsLost: 0, buffaloUsed: 0, time: 99, upgrades: 3, bosses: 0, calls: 0, used: ['sen', 'ot', 'tre', 'saurieng'], mixes: [], maxed: 0 };
 const got = (mode, id, r, save = newSave()) => applyResult(save, { mode, id, result: { ...R, ...r } }).gained.badges;
@@ -15,7 +15,7 @@ test('dữ liệu huy hiệu: khoảng 30 cái, id và tên không trùng, hình
   assert.ok(BADGES.length >= 30);
   assert.equal(new Set(BADGES.map((b) => b.id)).size, BADGES.length);
   assert.equal(new Set(BADGES.map((b) => b.name)).size, BADGES.length);
-  const pics = { plant: PLANT_ART, enemy: ENEMY_ART, item: ITEM_ART, icon: ICON };
+  const pics = { plant: PLANT_ART, enemy: ENEMY_ART, item: ITEM_ART, pet: PET_ART, icon: ICON };
   for (const b of BADGES) {
     assert.ok(pics[b.pic[0]][b.pic[1]], b.id);
     assert.ok(!!b.of !== !!b.when && b.coins > 0 && ['dong', 'bac', 'vang'].includes(b.tier), b.id);

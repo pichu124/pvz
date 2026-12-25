@@ -1,4 +1,5 @@
 // Vẽ trận đấu lên canvas. Chỉ đọc state, không sửa; mọi thứ nhớ thêm (độ nhún, xác đang đổ) nằm ở đây.
+import { PET_ACT, PET_HOME } from '../data/pets.js';
 import { RAID } from '../data/raid.js';
 import { C, INK } from '../art/ink.js';
 import { PLANT } from '../data/plants.js';
@@ -7,7 +8,7 @@ import { SpriteBank, layerOn } from './sprites.js';
 import { makeLayout, ROWS, COLS } from './layout.js';
 import { createSky } from './weather.js';
 import { paintGround as paintScene, paintAmbient } from './scenery.js';
-import { PLANT_ART, ENEMY_ART, ITEM_ART } from '../art/index.js';
+import { PLANT_ART, ENEMY_ART, ITEM_ART, PET_ART } from '../art/index.js';
 import { linksOf } from '../engine/combos.js';
 import { boatAt, riverRow } from '../engine/river.js';
 import { comboOf, COMBO } from '../data/combos.js';
@@ -123,7 +124,7 @@ export function createBoard(canvas) {
 
   // ---- nạp ------------------------------------------------------------
   const bossK = () => (L.portrait ? Math.min(1.3, (L.cellH * 2.9) / (290 * u)) : Math.min(1, (L.cellH * 3.1) / (290 * u)));
-  const spriteOf = (id) => PLANT_ART[id] || ENEMY_ART[id] || ITEM_ART[id];
+  const spriteOf = (id) => PLANT_ART[id] || ENEMY_ART[id] || ITEM_ART[id] || PET_ART[id];
 
   async function load(ids) {
     const px = u * L.dpr, small = [], big = [];
@@ -459,6 +460,7 @@ export function createBoard(canvas) {
         case 'molt': molt(ev); break;
         case 'sunPick': pickAt(ev); break;
         case 'loot': { const x = L.px(ev.x), y = L.py(ev.row) - 60 * u; fx.spray('petal', [C.hoeSang, C.hoe], 8, x, y, { c2: C.hoeDam, v: [90, 220], g: 300, sway: 1.4, life: 0.9 }); fx.word(`+${ev.amount}`, x, y - 20 * u, Math.max(20, 38 * u), C.hoeSang, { life: 1.2 }); break; }
+        case 'petBite': { const s = foeSpot(ev); fx.pop(fx.stamp(ev.id === 'meo' ? 'bang' : 'bite', C.diep, C.hoeSang), s.x, s.y - Math.min(s.h * 0.5, 60 * u), { size: 1.1, life: 0.35 }); fx.dust(s.x, s.floor, 3, { v: 1.2 }); break; }
         case 'release': for (let i = 0; i < 2; i++) fx.dust(L.px(ev.x) + i * 20 * u, L.py(ev.row), 4, { v: 1.4, size: 1.2 }); break;
         case 'sunGone': { const s = suns.get(ev.uid); if (s) fx.puff(s.x, s.y, 3, C.hoeSang, { c2: C.hoeDam, size: 0.6 }); break; }
         case 'sunSpawn': if (ev.from === 'plant') { const y = L.py(ev.row) - 84 * u; fx.comb(L.px(ev.x), y, 16, 42, 9, C.hoeSang, { life: 0.3, w: 4 }); } break;
@@ -945,6 +947,23 @@ export function createBoard(canvas) {
       push(b.row * 10 + (b.st === 'run' ? 5 : 1), 4, { x, y, k, run: b.st === 'run' }, r);
     }
   }
+  /** Con vật dắt theo: nằm góc dưới bên trái, tới lượt thì chạy ra rồi chạy về. */
+  let petT = 0;
+  function petAt(state, dt) {
+    const p = state.pet;
+    if (!p) return;
+    petT += dt;
+    const a = p.act, x0 = L.px(PET_HOME.x), y0 = L.y0 + (PET_HOME.row + 0.36) * L.cellH, k = u * (L.portrait ? 0.62 : 0.7);
+    if (!a) { push(PET_HOME.row * 10 + 6, 6, { id: p.id, x: x0, y: y0, k, state: 'idle', q: 0, sx: 1 }, null); return; }
+    const x1 = L.px(a.x) - (p.id === 'ga' ? 20 : 74) * k, y1 = L.py(a.row), go = clamp(a.t / PET_ACT.hit), home = clamp((a.t - PET_ACT.hit - 0.18) / (PET_ACT.end - PET_ACT.hit - 0.18)), w = home > 0 ? 1 - home : go;
+    const e = w * w * (3 - 2 * w), hit = go >= 1 && home <= 0, row = home > 0 || go < 1 ? 9 : a.row;
+    push(row * 10 + 8, 6, { id: p.id, x: x0 + (x1 - x0) * e, y: y0 + (y1 - y0) * e - Math.sin(w * Math.PI) * 26 * u, k, state: hit ? 'attack' : 'walk', q: hit ? (a.t - PET_ACT.hit) / 0.18 : 0, sx: home > 0 ? -1 : 1 }, null);
+  }
+  function drawPet(q) {
+    if (!need(q.id)) return;
+    drawShadow(q.x, q.y, 62 * u, 0.9);
+    bank.draw(g, q.id, q.x, q.y, q.k, petT, { state: q.state, k: q.q, seed: 0.3 }, { base, sx: q.sx, sy: 1 });
+  }
   let ramR = null;
   function ramCow(state, dt) {
     const b = state.ram;
@@ -1010,7 +1029,7 @@ export function createBoard(canvas) {
     if (state.tet) for (const p of state.tet.phao) push(p.row * 10 + 1, 5, p, null);
     for (const q of dying) push(q.row * 10 + (q.plant ? 2 : 4.5), 2, q, null);
     for (const s of flying) push(s.kind === 'lob' ? 90 : s.row * 10 + 6, 3, s, shots.get(s.uid));
-    cows(state, dt); ramCow(state, dt);
+    cows(state, dt); ramCow(state, dt); petAt(state, dt);
     for (const b of state.buffalo) if (b.st === 'ready') drawShadow(L.px(COW_X), L.py(b.row), 78 * u);
     order.sort((a, b) => a.k - b.k);
     for (const q of order) switch (q.f) {
@@ -1020,6 +1039,7 @@ export function createBoard(canvas) {
       case 3: drawShot(q.o, q.r); break;
       case 4: drawCow(q.o, q.r); break;
       case 5: drawPhao(q.o); break;
+      case 6: drawPet(q.o); break;
     }
     drawLinks(state);
     bars(state);

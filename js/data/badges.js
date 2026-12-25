@@ -67,6 +67,8 @@ export const BADGES = [
 
   { id: 'nhap-vai', name: 'Nhập Vai', desc: 'Phá được vườn đầu tiên khi làm quái', coins: 40, tier: 'dong', pic: ['enemy', 'sau'], of: ({ s }) => [Math.min(1, Object.keys(s.raids).length), 1] },
   { id: 'pha-lang', name: 'Phá Làng Phá Xóm', desc: 'Phá hết 10 vườn khi làm quái', coins: 250, tier: 'vang', pic: ['enemy', 'heo'], of: ({ s }) => [Object.keys(s.raids).length, 10] },
+  { id: 'co-ban', name: 'Có Bạn Có Bè', desc: 'Đón cả ba con vật về nuôi', coins: 80, tier: 'bac', pic: ['pet', 'cho'], of: ({ s }) => [Object.keys(s.pets.own).length, 3] },
+  { id: 'be-boi', name: 'Mát Tay Nuôi', desc: 'Nuôi một con vật lên cấp cao nhất', coins: 120, tier: 'vang', pic: ['pet', 'ga'], of: ({ s }) => [Math.max(0, ...Object.values(s.pets.own)), 5] },
   { id: 'tho-ve', name: 'Tay Thợ Vườn', desc: 'Tự chế một màn và tự qua được', coins: 60, tier: 'bac', pic: ['item', 'ghe'], of: ({ s }) => [s.maps.mine.some((id) => mapWon(s, id)) ? 1 : 0, 1] },
   { id: 'du-cay', name: 'Đủ Mặt Cây', desc: 'Mở được mọi loại cây', coins: 120, tier: 'bac', pic: ['plant', 'chanh'], of: ({ open }) => [open, PLANTS.length] },
   { id: 'cay-cap-10', name: 'Cây Quý', desc: `Nâng một cây lên cấp ${PLANT_META.max} ở Vườn ươm`, coins: 150, tier: 'vang', pic: ['icon', 'pot'], of: ({ s }) => [Math.max(0, ...Object.values(s.plants)), PLANT_META.max] },

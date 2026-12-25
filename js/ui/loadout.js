@@ -1,13 +1,14 @@
 // Chọn cây mang vào trận.
 import { h, svg, button } from './dom.js';
 import { ICON } from './icons.js';
-import { plantFig, itemFig } from './art.js';
+import { plantFig, petFig, itemFig } from './art.js';
 import { foeList, gardenText, plantField } from './bits.js';
 import { PLANTS, PLANT } from '../data/plants.js';
 import { GARDENS, GARDEN } from '../data/levels.js';
-import { unlocked, slotCount, suggestLoadout, enemiesOf, defAt, isCamp, plantState, nurseryStats } from '../meta.js';
+import { unlocked, slotCount, suggestLoadout, enemiesOf, defAt, isCamp, plantState, nurseryStats, pickPet } from '../meta.js';
 import { leaveMap } from './maker.js';
 import { FIERCE } from '../data/hard.js';
+import { PETS, PET } from '../data/pets.js';
 import { HOME_BY_ID } from '../data/nursery.js';
 import { WEATHER } from '../data/weather.js';
 import { ROLE, num } from './format.js';
@@ -86,12 +87,16 @@ export function loadoutScreen(app, { mode, id }) {
     : h('section', { class: 'brief paper scroll' }, h('h2', {}, 'Quái sắp tới'), foeList(app, enemies), h('p', {}, facts, warn), mode === 'challenge' ? h('p', { class: 'rule' }, h('b', {}, 'Luật: '), def.desc) : null, def.hard && def.boss ? h('p', { class: 'rule' }, h('b', {}, `Chiêu mới, ${FIERCE[def.boss].name}: `), FIERCE[def.boss].desc) : null, sky, rule);
 
   const belt = !needsLoadout(def);
+  // Dắt theo con nào: chạm để đổi vòng qua các con đã nuôi rồi tới không dắt.
+  const mates = PETS.filter((p) => app.save.pets.own[p.id]).map((p) => p.id), mate = h('button', { type: 'button', class: 'mate', on: { click: () => { const at = mates.indexOf(app.save.pets.pick), id = mates[at + 1] || ''; app.audio.ui('tap'); app.update(pickPet(app.save, id)); drawMate(); say.replaceChildren(id ? h('b', {}, `${PET[id].name}. `) : 'Để con vật ở nhà.', id ? `${PET[id].tell(PET[id], app.save.pets.own[id] - 1)}.` : ''); } } });
+  const drawMate = () => { const id = app.save.pets.pick; mate.replaceChildren(petFig(id || mates[0], {}, { line: !id })); mate.setAttribute('aria-label', id ? `${PET[id].name} đi cùng, chạm để đổi` : 'Không dắt con vật nào, chạm để đổi'); mate.classList.toggle('off', !id); };
+  if (mates.length) drawMate();
   if (belt) { say.textContent = app.battle ? 'Bạn còn một trận đang dở. Vào trận mới là khép trận đó, xu đã nhặt vẫn giữ.' : 'Chợ phát cây liên tục, không cần chọn trước.'; chosen = []; }
   const el = h('main', { class: `scr load f-la ${belt ? 'belt' : ''}`, 'aria-label': 'Chọn cây' }, app.beam(title, back),
     h('div', { class: 'load-body' }, brief,
       belt ? h('section', { class: 'packs-box scroll belt-note' }, itemFig('seedbag'), h('p', {}, 'Mỗi vài giây chợ đưa một hạt. Trồng không tốn nắng, có gì dùng nấy. Nắng rơi để dành nâng cấp.'))
         : h('section', { class: 'packs-box scroll' }, grid),
-      h('footer', { class: 'tray' }, say, belt ? null : tray, h('div', { class: 'tray-go' }, belt ? null : suggest, start))));
+      h('footer', { class: 'tray' }, say, belt ? null : tray, h('div', { class: 'tray-go' }, mates.length ? mate : null, belt ? null : suggest, start))));
   if (belt) { start.disabled = false; start.replaceWith(button('Vào chợ', () => { app.audio.ui('open'); app.go('battle', { mode, id, loadout: [], garden }); }, { cls: 'son big start' })); } else draw();
   return { el, back };
 }

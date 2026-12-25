@@ -4,6 +4,7 @@ import { PLANT } from './data/plants.js';
 import { GARDEN } from './data/levels.js';
 import { PLANT_META, HOME_BY_ID } from './data/nursery.js';
 import { dailyScore } from './data/daily.js';
+import { normalizePet } from './data/pets.js';
 import { defAt } from './meta.js';
 import { SITE, NAME_MAX, sum, pack, unpack, cleanName } from './link.js';
 import { readMap } from './custom.js';
@@ -19,7 +20,7 @@ const levels = (x, table, max) => Object.fromEntries(Object.entries(x && typeof 
 
 /** Vé thách từ trận vừa xong. Trận không gói được (chuyến đi buôn...) thì trả null. */
 export function ticketOf(state, mode, id, result) {
-  const base = mode === 'duel' ? state.def.duel : { mode, id, garden: state.garden, loadout: state.loadout, plants: state.meta.plants, home: state.meta.home, seed: state.seed };
+  const base = mode === 'duel' ? state.def.duel : { mode, id, garden: state.garden, loadout: state.loadout, plants: state.meta.plants, home: state.meta.home, pet: state.meta.pet, seed: state.seed };
   return normalizeTicket({ ...base, score: duelScore(result), stars: result.won ? result.stars : 0, name: '' });
 }
 
@@ -33,12 +34,12 @@ export function normalizeTicket(x) {
   if (!loadout.length) return null;
   return {
     mode: x.mode, id: x.id, garden: x.garden, loadout, plants: levels(x.plants, PLANT, () => PLANT_META.max), home: levels(x.home, HOME_BY_ID, (k) => HOME_BY_ID[k].max),
-    seed: int(x.seed, 0, 2 ** 32 - 1), score: int(x.score, 0, 1e7), stars: int(x.stars, 0, 3), name: cleanName(x.name),
+    pet: normalizePet(x.pet), seed: int(x.seed, 0, 2 ** 32 - 1), score: int(x.score, 0, 1e7), stars: int(x.stars, 0, 3), name: cleanName(x.name),
   };
 }
 
 export const ticketDef = (t) => defAt(t.mode, t.id);
-export const duelLink = (t) => `${SITE}#thach=${pack([1, t.mode, t.id, t.garden, t.loadout, t.plants, t.home, t.seed, t.score, t.stars, t.name])}`;
+export const duelLink = (t) => `${SITE}#thach=${pack([1, t.mode, t.id, t.garden, t.loadout, t.plants, t.home, t.seed, t.score, t.stars, t.name, ...(t.pet ? [[t.pet.id, t.pet.lv]] : [])])}`;
 /** Khóa của vé: cùng một lời thách thì chỉ thưởng một lần. */
 export const duelKey = (t) => sum(JSON.stringify([t.mode, t.id, t.garden, t.seed, t.score]));
 
@@ -50,12 +51,12 @@ export function readLink(text) {
   if (m[1] === 'man') return readMap(body) && { map: body };
   const d = unpack(body);
   if (!Array.isArray(d) || d[0] !== 1) return null;
-  const [, mode, id, garden, loadout, plants, home, seed, score, stars, name] = d, ticket = normalizeTicket({ mode, id, garden, loadout, plants, home, seed, score, stars, name });
+  const [, mode, id, garden, loadout, plants, home, seed, score, stars, name, pet] = d, ticket = normalizeTicket({ mode, id, garden, loadout, plants, home, seed, score, stars, name, pet: Array.isArray(pet) ? { id: pet[0], lv: pet[1] } : null });
   return ticket && { ticket };
 }
 
 /** Tham số mở trận từ vé. */
 export function duelBattle(t) {
   const def = ticketDef(t);
-  return { mode: 'duel', id: duelKey(t), def: { ...def, garden: t.garden, ...def.cells?.[t.garden], tutorial: false, duel: t }, garden: t.garden, loadout: t.loadout, meta: { plants: t.plants, home: t.home }, seed: t.seed };
+  return { mode: 'duel', id: duelKey(t), def: { ...def, garden: t.garden, ...def.cells?.[t.garden], tutorial: false, duel: t }, garden: t.garden, loadout: t.loadout, meta: { plants: t.plants, home: t.home, pet: t.pet }, seed: t.seed };
 }

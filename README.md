@@ -9,6 +9,7 @@ Game thủ thành theo hàng chạy trên trình duyệt: cây trái Việt Nam 
 - **Thách bạn bè:** đánh xong thì gửi link, bạn bè mở ra chơi đúng trận đó, cùng đợt quái và cùng bộ cây, để so điểm.
 - **Làm quái:** đổi vai, thả quái phá mười khu vườn do máy trồng. Mỗi vườn là một câu đố về nắng.
 - **Tự chế màn:** đặt sông, đặt gốc cây, chọn quái, trùm và trời. Tự qua được thì gửi link cho bạn bè chơi, không cần máy chủ.
+- **Bạn đồng hành:** gà nhặt nắng, chó cắn con quái mò tới sát nhà, mèo bắt chuột. Nuôi ở Vườn ươm, mỗi con năm cấp.
 - **Màn Tết:** ba màn có chậu mai, dây pháo và bao lì xì, tự mở trước Tết 45 ngày và đóng sau rằm tháng Giêng.
 - **Nâng cấp ba tầng:** ngay trong trận (cấp 3 rẽ hai nhánh), thẻ chọn giữa các đợt, và Vườn ươm nâng vĩnh viễn bằng xu.
 

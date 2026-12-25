@@ -890,7 +890,7 @@ const SHOOT = { ot: ['ban-ot', 0.63], bacha: ['ban-bacha', 0.6], tre: ['ban-tre'
 /** Sự kiện cố ý để im. */
 export const SILENT = ['sunGone'];
 /** Sự kiện vẫn kêu khi quiet: người chơi cần biết. */
-const KEY_EVENTS = new Set(['release', 'loot', 'place', 'upgrade', 'sell', 'sunPick', 'plantDie', 'waveStart', 'cardOffer', 'cardPick', 'buffalo', 'ram', 'ramReady', 'breach', 'win', 'lose', 'bossSkill', 'revive', 'molt']);
+const KEY_EVENTS = new Set(['petBite', 'release', 'loot', 'place', 'upgrade', 'sell', 'sunPick', 'plantDie', 'waveStart', 'cardOffer', 'cardPick', 'buffalo', 'ram', 'ramReady', 'breach', 'win', 'lose', 'bossSkill', 'revive', 'molt']);
 
 /**
  * Một sự kiện -> danh sách tiếng: { s: mẫu } hoặc { j: câu nhạc ngắn } hoặc { n: nhạc cụ, deg }, kèm g độ to, r tốc độ, d trễ (giây).
@@ -901,6 +901,7 @@ export function cuesFor(e, mem = {}, now = 0) {
   const climb = (k, wait, top) => { const c = mem[k] && now - mem[k].t < wait ? mem[k].n + 1 : 0; mem[k] = { n: c, t: now }; return Math.min(c, top); };
   switch (e.t) {
     case 'release': return [{ s: 'trong', g: 0.7, r: 0.8 }];
+    case 'petBite': return [{ s: 'nhai', g: 0.6, r: e.id === 'meo' ? 1.3 : 1 }];
     case 'loot': return [{ s: 'xu', g: 0.6 }];
     case 'place': return [{ s: 'trong', g: 0.78 }];
     case 'upgrade': return [{ j: (e.level || 0) >= 3 || e.branch ? 'nang-cap-3' : 'nang-cap', g: 0.9 }];

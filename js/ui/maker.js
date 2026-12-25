@@ -73,7 +73,7 @@ export function mapScreen(app, { id }) {
 }
 
 /* ---- Xưởng ---- */
-const BRUSH = [['da', 'Gốc cây'], ['nuoc', 'Nước'], ['song', 'Sông'], ['dat', 'Xóa']];
+const BRUSH = [['da', 'Gốc'], ['nuoc', 'Nước'], ['song', 'Sông'], ['dat', 'Xóa']];
 export function makerScreen(app, { i }) {
   let m = readMap(app.save.maps.mine[i]), brush = 'da';
   const back = () => { leave(); app.go('challenges', { tab: 'che' }); }, f = field('edit');

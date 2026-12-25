@@ -11,7 +11,7 @@ import { PLANT_META } from '../data/nursery.js';
 import { defOf } from './loadout.js';
 import { leaveMap, shareMap } from './maker.js';
 import { readMap } from '../custom.js';
-import { mapMine } from '../meta.js';
+import { mapMine, petReady } from '../meta.js';
 import { dareButton } from './duel.js';
 import { duelBattle } from '../duel.js';
 import { RAIDS } from '../data/raid.js';
@@ -23,7 +23,7 @@ import { medalStrip } from './badges.js';
 import { int, clock, ROLE } from './format.js';
 
 /** Có thứ gì ở vườn ươm vừa túi tiền không. */
-const canSpend = (s) => PLANTS.some((p) => { const st = plantState(s, p.id), lv = s.plants[p.id] || 0; return st === 'open' ? lv < PLANT_META.max && s.coins >= PLANT_META.cost(lv) : st.need === 'coins' && st.ready && s.coins >= st.coins; }) || HOME.some((u) => (s.home[u.id] || 0) < u.max && s.coins >= u.cost[s.home[u.id] || 0]);
+const canSpend = (s) => petReady(s) || PLANTS.some((p) => { const st = plantState(s, p.id), lv = s.plants[p.id] || 0; return st === 'open' ? lv < PLANT_META.max && s.coins >= PLANT_META.cost(lv) : st.need === 'coins' && st.ready && s.coins >= st.coins; }) || HOME.some((u) => (s.home[u.id] || 0) < u.max && s.coins >= u.cost[s.home[u.id] || 0]);
 
 const TIP = {
   spend: 'Bạn còn xu trong túi. Ghé Vườn ươm nâng vài cây rồi quay lại, sẽ dễ thở hơn nhiều.',

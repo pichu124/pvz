@@ -9,6 +9,7 @@ import { BADGES, BADGE } from './data/badges.js';
 import { RUN } from './data/run.js';
 import { newRun, afterBattle, payout, normalizeRun, TOTAL_STOPS } from './run.js';
 import { RAID, RAIDS, RAID_BY_ID } from './data/raid.js';
+import { PETS, PET, PET_MAX } from './data/pets.js';
 import { MAKER } from './data/maker.js';
 import { customDef, readMap, mapKey, mapMine, mapWon } from './custom.js';
 import { DAILY, dailyDef, dailyScore, dayNumber } from './data/daily.js';
@@ -33,6 +34,7 @@ export const newSave = () => ({
   trip: { runs: 0, wins: 0, best: 0, tier: 0 }, // tier: cấp chuyến cao nhất đã mở
   duels: { wins: 0, best: {}, done: [] }, // best: điểm cao nhất theo khóa lời thách; done: lời thách đã thắng
   name: '', // tên ký dưới link gửi bạn bè
+  pets: { own: {}, pick: '' }, // bạn đồng hành: cấp từng con và con đang dắt theo
   maps: { mine: [], won: [] }, // màn tự chế: mine là id các màn của mình, won là khóa các màn đã qua
   raids: {}, // sao ở chế độ làm quái
   combos: [],
@@ -63,6 +65,8 @@ function dailyOf(x) {
 
 const mapsOf = (x) => { const r = isObj(x) ? x : {}; return { mine: ids(r.mine, (id) => !!readMap(id)).slice(0, MAKER.keep), won: ids(r.won, (k) => /^[0-9a-z]{1,8}$/.test(k)).slice(-200) }; };
 
+const petsOf = (x) => { const r = isObj(x) ? x : {}, own = table(r.own, (k) => (has(PET, k) ? PET_MAX : 0)); return { own, pick: own[r.pick] ? r.pick : '' }; };
+
 const DUEL_KEEP = 60; // nhớ chừng này lời thách gần nhất
 function duelsOf(x) {
   const r = isObj(x) ? x : {}, key = (k) => /^[0-9a-z]{1,8}$/.test(k);
@@ -85,6 +89,7 @@ export function normalizeSave(raw) {
     endless: { best: int(en.best, 0, 1e6), kills: int(en.kills, 0, 1e9) },
     challenges: Object.fromEntries(Object.entries(isObj(raw.challenges) ? raw.challenges : {}).filter(([k, v]) => v === true && has(CHALLENGE, k))),
     daily: dailyOf(raw.daily),
+    pets: petsOf(raw.pets),
     maps: mapsOf(raw.maps),
     raids: table(raw.raids, (id) => (has(RAID_BY_ID, id) ? 3 : 0)),
     duels: duelsOf(raw.duels),
@@ -166,6 +171,20 @@ export function upHome(save, id) {
   if (save.coins < h.cost[lv]) return { ok: false, reason: 'xu', save };
   return { ok: true, save: { ...save, coins: save.coins - h.cost[lv], home: { ...save.home, [id]: lv + 1 } } };
 }
+
+export const petOpen = (save, id) => won(save, PET[id].after);
+/** Con vật dắt vào trận, dạng { id, lv }; không dắt con nào thì null. */
+export const petOf = (save) => (save.pets.pick ? { id: save.pets.pick, lv: save.pets.own[save.pets.pick] } : null);
+export const pickPet = (save, id) => ({ ...save, pets: { ...save.pets, pick: save.pets.own[id] ? id : '' } });
+/** Đón về (cấp 0 lên 1, tự dắt theo luôn) hoặc cho ăn lên cấp. */
+export function upPet(save, id) {
+  if (!has(PET, id) || !petOpen(save, id)) return { ok: false, reason: 'khoa', save };
+  const lv = save.pets.own[id] || 0, cost = PET[id].cost[lv];
+  if (lv >= PET_MAX) return { ok: false, reason: 'max', save };
+  if (save.coins < cost) return { ok: false, reason: 'xu', save };
+  return { ok: true, save: { ...save, coins: save.coins - cost, pets: { own: { ...save.pets.own, [id]: lv + 1 }, pick: lv ? save.pets.pick : id } } };
+}
+export const petReady = (save) => PETS.some((p) => petOpen(save, p.id) && (save.pets.own[p.id] || 0) < PET_MAX && save.coins >= p.cost[save.pets.own[p.id] || 0]);
 
 /** Chỉ số gốc của cây sau khi nâng ở vườn ươm, kèm giá trồng và thời gian hồi hạt. Dùng để hiện trước và sau. */
 export function nurseryStats(id, lv) {

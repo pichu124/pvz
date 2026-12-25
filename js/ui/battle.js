@@ -19,7 +19,7 @@ import { DAILY } from '../data/daily.js';
 import { RAID } from '../data/raid.js';
 import { COMBO, COMBO_COINS } from '../data/combos.js';
 import { ticketOf } from '../duel.js';
-import { applyResult, enemiesOf, findCombo, SPEEDS, isCamp } from '../meta.js';
+import { applyResult, enemiesOf, findCombo, SPEEDS, isCamp, petOf } from '../meta.js';
 
 const DT = 1 / 60, MAX_STEPS = 5, SLOW = 0.25;
 const WHY = { vach: 'Chỉ thả được bên phải vạch đỏ', xong: 'Hàng này phá xong rồi', nang: 'Chưa đủ nắng', hoi: 'Hạt đang hồi', day: 'Ô này có cây rồi', nuoc: 'Ô ngập chỉ trồng được Sen', ghe: 'Hàng sông chỉ trồng được trên ghe', chan: 'Gốc cây chắn ô này', hang: 'Hàng này chưa có đất trồng', max: 'Cây đã lên cấp cao nhất', het: 'Hết lượt rồi' };
@@ -32,7 +32,7 @@ export function battleScreen(app, params) {
   const state = saved ? JSON.parse(JSON.stringify(saved.state)) : E.createBattle({
     mode, def: base, garden: params.garden || base.garden || 'vuon', loadout: params.loadout || app.save.loadout,
     // Phiên chợ: ai cũng cây gốc, cùng một đề, thì điểm mới so được với nhau.
-    meta: params.meta ? params.meta : mode === 'raid' ? {} : mode === 'daily' ? DAILY.meta : { plants: app.save.plants, home: app.save.home }, seed: params.seed ?? base.seed ?? (Math.random() * 2 ** 32) >>> 0,
+    meta: params.meta ? params.meta : mode === 'raid' ? {} : mode === 'daily' ? DAILY.meta : { plants: app.save.plants, home: app.save.home, pet: petOf(app.save) }, seed: params.seed ?? base.seed ?? (Math.random() * 2 ** 32) >>> 0,
   });
   const def = state.def, ui = { slot: null, hover: null, shovel: false, ram: false, focus: null, calm: app.calm, speed: app.save.settings.speed, noCall: false };
   let ready = false, paused = !!saved, over = false, dead = false, raf = 0, last = 0, acc = 0, pend = [], lastSave = 0, dealt = null, menu = null, cursor = null, noTapUntil = 0, killer = null;
