@@ -1,0 +1,40 @@
+<!doctype html><meta charset="utf-8"><title>Bảng nhân vật</title>
+<style>body{margin:0;background:#fff;font:14px sans-serif}canvas{display:block}</style><canvas id="c"></canvas>
+<script type="module">
+import { SpriteBank } from '../js/render/sprites.js';
+const GROUND = ['#8fbf4d', '#7fa8a0', '#3d5a78', '#5f8a63'];
+const ids = (location.search.slice(1) || 'sen').split(',');
+const found = [];
+for (const spec of ids) {
+  const [id, dir] = spec.split('@');
+  let mod = null;
+  for (const d of dir ? [dir] : ['plants', 'enemies']) { try { mod = await import(`../js/art/${d}/${id}.js`); mod = { sp: mod.default, d }; break; } catch (e) { if (!/fetch|import/i.test(e.message)) { document.title = 'LỖI ' + id + ': ' + e.message; throw e; } } }
+  if (!mod) { document.title = 'LỖI không thấy ' + id; throw new Error(id); }
+  found.push(mod);
+}
+const bank = new SpriteBank();
+await bank.load(found.map((f) => f.sp), 3);
+const rows = found.map(({ sp, d }) => {
+  const big = sp.w > 200, k = big ? 0.8 : 1.5;
+  const poses = d === 'plants'
+    ? [{ level: 1 }, { level: 2 }, { level: 3, branch: 'a' }, { level: 3, branch: 'b' }, { level: 2, state: 'attack', k: 0.2 }, { level: 3, branch: 'a', state: 'attack', k: 0.45 }, { level: 3, branch: 'b', state: 'attack', k: 0.7 }]
+    : [{ state: 'walk', flags: { shield: true } }, { state: 'walk', t: 0.25, flags: { shield: true } }, { state: 'walk', t: 0.5, flags: {} }, { state: 'eat', t: 0.17, flags: { shield: true } }, ...(sp.poses || []), { state: 'stunned', flags: { hurt: true } }];
+  return { sp, k, poses, h: sp.h * k + 24 };
+});
+const W = 1500, H = rows.reduce((a, r) => a + r.h, 0), c = document.getElementById('c');
+c.width = W; c.height = H; const g = c.getContext('2d');
+let y = 0;
+for (const { sp, k, poses, h } of rows) {
+  const cw = sp.w * k + 10;
+  poses.forEach((p, i) => {
+    if ((i + 1) * cw > W - 170) return;
+    g.fillStyle = GROUND[i % 4]; g.fillRect(i * cw, y, cw, h);
+    g.fillStyle = 'rgba(20,12,8,.25)'; g.beginPath(); g.ellipse(i * cw + cw / 2, y + sp.anchor[1] * k + 14, sp.w * k * 0.34, 8, 0, 0, 7); g.fill();
+    bank.draw(g, sp.id, i * cw + 5 + sp.anchor[0] * k, y + 14 + sp.anchor[1] * k, k, p.t || 0.1, p);
+  });
+  GROUND.forEach((col, i) => { const x = W - 160 + (i % 2) * 80, yy = y + (i >> 1) * 70; g.fillStyle = col; g.fillRect(x, yy, 80, 70); const kk = 44 / sp.h * (sp.w > 200 ? 1.4 : 1); bank.draw(g, sp.id, x + 40, yy + 60, kk, 0.1, { state: 'walk', flags: { shield: true } }); });
+  g.fillStyle = '#000'; g.font = '13px sans-serif'; g.fillText(sp.id, 6, y + 14);
+  y += h;
+}
+document.title = 'XONG';
+</script>

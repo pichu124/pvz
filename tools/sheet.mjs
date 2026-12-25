@@ -1,0 +1,21 @@
+// Chụp bảng nhân vật: node tools/sheet.mjs sen ot sau [--out shots/ten.png]
+import { createRequire } from 'node:module';
+import { mkdir } from 'node:fs/promises';
+import { dirname } from 'node:path';
+import { serve } from './serve.mjs';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const args = process.argv.slice(2), oi = args.indexOf('--out');
+const out = oi >= 0 ? args.splice(oi, 2)[1] : 'shots/sheet.png';
+await mkdir(dirname(out), { recursive: true });
+const { server, url } = await serve();
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1500, height: 800 } });
+page.on('pageerror', (e) => console.error('LỖI TRANG', e.message));
+page.on('console', (m) => m.type() === 'error' && console.error(m.text()));
+await page.goto(`${url}tools/sheet.html?${args.join(',') || 'sen,sau'}`);
+await page.waitForFunction(() => /^(XONG|LỖI)/.test(document.title), null, { timeout: 20000 }).catch(() => {});
+console.log(await page.title());
+await page.locator('#c').screenshot({ path: out });
+await browser.close(); server.close();
+console.log(out);

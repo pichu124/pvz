@@ -1,0 +1,125 @@
+# Hợp đồng giữa các phần
+
+Nguồn số liệu duy nhất: `js/data/*.js`. Không chép số cân bằng vào nơi khác. ES module thuần, không thư viện, không build.
+Chữ hiện cho người chơi: tiếng Việt có dấu, ngắn, thân thiện, xưng hô trung tính, không emoji.
+
+## 1. Tọa độ
+
+Engine tính bằng ô. Cột `c` trải từ `x = c` đến `c + 1`, tâm `c + 0.5`. Hàng `row` nguyên 0..4. Quái ra ở `x = 9.7`, nhà ở `x <= 0`.
+Quái chạm cây khi `-0.2 <= enemy.x - (col + 0.5) <= 0.62`.
+
+## 2. Engine: `js/engine/battle.js` (thuần, không DOM, không Date, không Math.random)
+
+```js
+createBattle(cfg) -> state
+// cfg = { mode: 'campaign'|'endless'|'challenge', def, garden, loadout: [plantId], meta: { plants: {id: cấp}, home: {id: cấp} }, seed }
+// def là phần tử của LEVELS / CHALLENGES hoặc ENDLESS. garden: id, lấy từ def.garden nếu có.
+step(state, dt) -> events[]          // dt tối đa 1/20 giây; người gọi dùng bước 1/60
+place(state, slotIndex, row, col)    -> { ok, reason?, events }
+upgrade(state, plantUid, branch?)    -> { ok, reason?, events }   // lên cấp 3 phải truyền 'a' | 'b'
+sell(state, plantUid)                -> { ok, refund, events }
+pickSun(state, sunUid)               -> { ok, events }
+pickCard(state, cardId)              -> { ok, events }
+rerollCards(state)                   -> { ok, reason?, events }
+callWave(state)                      -> { ok, bonus, events }      // gọi đợt sớm, thưởng nắng = floor(giây còn lại)
+// tra cứu cho giao diện
+canPlace(state, slotIndex, row, col) -> { ok, reason }             // reason: 'nang'|'hoi'|'day'|'nuoc'|'chan'|'hang'|'het'
+upgradeInfo(state, plantUid)         -> null | { level, next: [{ branch: null|'a'|'b', name, desc, cost, afford, now: {chỉ số}, after: {chỉ số} }] , sell }
+effective(state, plant)              -> bảng stats sau mọi nâng cấp
+result(state)                        -> { won, stars, coins, waves, kills, plantsLost, buffaloUsed, time }
+```
+
+`state` phải là JSON thuần (chép bằng `JSON.parse(JSON.stringify(state))` rồi chạy tiếp cho kết quả y hệt; dùng để lưu trận dở). RNG nằm trong `state.rng`.
+
+```js
+state = {
+  v: 1, mode, defId, def, garden, time, status: 'play'|'won'|'lost', rows: [..hàng dùng được], cols: 9,
+  sun, lives,                      // lives: số lần còn chịu được quái lọt vào nhà (0 = lọt là thua)
+  slots: [{ id, cost, cd, cdMax, uid? }],           // thẻ hạt giống; băng chuyền (belt) thì slots thay đổi liên tục
+  plants: [{ uid, id, row, col, level, branch, hp, maxHp, atkT, atkAnim, stunT, age, flash, haste }],
+  enemies: [{ uid, id, row, x, hp, maxHp, shield, maxShield, shell, maxShell, st, stT, stDur, slow, slowT, stunT, burn, burnT, vuln, vulnT, flash, air, boss, face }],
+  shots: [{ uid, kind: 'shot'|'lance'|'lob'|'spit', art: plantId|'boxit', row, x, x0, x1, t, dur, branch, level }],  // lob: x chạy x0->x1, vẽ cung theo t/dur
+  suns: [{ uid, x, row, amount, age, ttl, from: 'sky'|'plant' }],
+  puddles: [{ uid, row, x, r, ttl }],
+  warns: [{ kind: 'swoop'|'charge', row, col?, t, dur }],   // báo trước đòn của trùm
+  buffalo: [{ row, st: 'ready'|'run'|'gone'|'none', x, backT }],
+  wave: { index, total, timer, gap, left, flagNext, bossAlive },   // index: đợt hiện tại đếm từ 1, 0 là chưa bắt đầu; total null khi vô tận
+  cards: { owned: {id: n}, offer: null | [id, id, id], rerolls },
+  stats: { kills, plantsLost, buffaloUsed, sunSpent, sunEarned, coins, upgrades },
+}
+```
+
+- `enemy.st`: `walk eat jump charge spit cast stunned fly`; tiến độ động tác `k = stT / stDur`.
+- `plant.atkAnim`: 0 khi nghỉ, chạy từ 0 lên 1 trong 0,35 giây khi đánh.
+- Khi `cards.offer` khác null hoặc `status` khác `play` thì `step` trả `[]` và không đổi gì.
+
+### Luật
+
+- **Nắng:** nắng trời theo `GARDEN.skyEvery/skyAmount`; nắng tồn tại 10 giây; `gui` tự nhặt sau `autoSun` giây.
+- **Thứ tự sửa chỉ số:** stats gốc → `l2` → nhánh → vườn ươm (`PLANT_META`) → thẻ → hào quang (haste chia `every` và `sunEvery` cho `1 + haste`, dmgAura nhân `dmg`). Hào quang cùng loại lấy cái mạnh nhất, không cộng. Lên cấp thì hồi đầy máu.
+- **Bắn:** cây `shot/lance/lob/spray` chỉ đánh khi có quái hợp lệ trong tầm phía trước (x lớn hơn cây trừ 0,3) và `x <= 9.3`. Đạn `shot` trúng quái đầu tiên chạm phải; `lance` xuyên hết, mỗi con một lần; `lob` ngắm quái đất gần nhà nhất (hoặc nhiều máu nhất nếu `targetStrongest`), đón đầu theo tốc độ; `spray` trúng mọi quái trong tầm mỗi nhịp. `lanes: 1` là thêm hàng trên và hàng dưới.
+- **Quái bay** (`air`) không dính `trap`, không bị `lob` ngắm hay nổ trúng (trừ khi `lobbable`), không ăn cây.
+- **Giáp:** `shield` chỉ đỡ `shot`, `lance`, `spray`; `shell` đỡ mọi đòn. Sát thương lên giáp nhân `armorMul`; phần thừa không tràn qua máu.
+- **Trạng thái:** chậm lấy mức mạnh nhất, ảnh hưởng cả đi lẫn cắn; trùm chịu chậm một nửa và choáng một phần ba thời gian; `vuln` nhân sát thương nhận vào.
+- **Trâu:** quái tới `BUFFALO.triggerX` thì trâu hàng đó chạy, giết mọi quái chạm phải (trùm mất `bossDmg`). Quái tới `loseX` thì trừ `lives`, hết thì thua; con lọt vào biến mất.
+- **Đợt:** engine tự xếp theo `budget/growth/flags/pool/from`, tất định theo seed. Đợt kế bắt đầu khi hết `gap` giây, hoặc sớm hơn khi sân sạch (chờ thêm 3 giây). Đợt đầu bắt đầu sau 14 giây (màn 1-1 là 18). Quái một đợt ra rải trong 60% `gap`, không dồn hết vào một hàng. Trùm ra cùng đợt cuối (hoặc theo `rules.bosses`). Thắng khi hết đợt và sân sạch.
+- **Thẻ:** đưa ra đúng lúc đợt kế chuẩn bị bắt đầu nếu đợt vừa xong nằm trong `cardsAfter` (vô tận: mỗi `cardEvery` đợt). 3 thẻ khác nhau theo trọng số độ hiếm, bỏ thẻ đã đủ `max`, bỏ thẻ chỉ dành cho cây không mang theo.
+- **Sao, xu:** xem `docs/superpowers/specs/2026-12-25-giu-vuon-design.md`. `coins` = xu từ quái × hệ số, cộng `reward` khi thắng (thưởng lần đầu và sao do phần tiến trình tính).
+
+### Sự kiện (mọi sự kiện có `t`, thường kèm `row`, `x`)
+
+`place upgrade sell shoot{plant,uid} hit{dmg,art,crit} block{} armorBreak{uid,id} splash{r,art} spray{plant,uid,range,rows} trap{uid} freeze{uid} burn{uid} heal{uid} bite{uid} plantHit{uid} plantDie{id,col} revive{uid} die{id,uid,boss} jump{uid} charge{uid} spit{uid} bossSkill{id,kind} molt{uid} boom{r} sunSpawn{uid,from} sunPick{uid,amount} sunGone{uid} coin{n} waveStart{index,flag,boss} cardOffer{} cardPick{id} buffalo{} breach{} win{} lose{}`
+
+## 3. Nhân vật: `docs/ART.md`
+
+- `js/art/plants/<id>.js`, `js/art/enemies/<id>.js` (gồm trùm và `trau`), mỗi file `export default` một nhân vật.
+- `js/art/items.js`: `export const ITEMS = [ ... ]` cùng định dạng, id: `shot-ot shot-ot-a shot-ot-b shot-bacha shot-bacha-a lance-tre lance-tre-a lob-mit lob-mit-b lob-dua lob-dua-a spit-boxit sun coin seedbag sap` (khung 60 × 60, tâm 30, 30; `lance-*` khung 120 × 40, tâm 60, 20, mũi hướng sang phải).
+- `js/art/index.js`: `PLANT_ART`, `ENEMY_ART`, `ITEM_ART` là bảng tra theo id.
+
+## 4. Vẽ sân
+
+```js
+// js/render/layout.js
+makeLayout(w, h, dpr) -> { w, h, dpr, portrait, x0, y0, cellW, cellH, unit, horizon, px(x), py(row), cell(px, py) -> {row, col}|null }
+// w, h là px CSS của canvas. px(x): tọa độ ngang của x ô. py(row): đường chân đất của hàng. unit: px CSS trên một đơn vị khung nhân vật.
+// Khổ dọc: ô được cao hơn rộng, nhân vật được tràn ngang nhẹ sang ô bên.
+
+// js/render/scenery.js
+paintGround(g, layout, gardenId, def)            // tĩnh, bảng gọi một lần rồi lưu ảnh
+paintAmbient(g, layout, gardenId, t, layer, calm) // layer 'back' (dưới nhân vật) | 'front' (mưa, đom đóm, sương che từ cột fogFrom); calm = giảm chuyển động
+paintTitle(g, w, h, t, bank, calm)               // tranh bìa trang chủ, dùng nhân vật trong bank
+TITLE_SPRITES                                    // id cần nạp cho tranh bìa
+
+// js/render/board.js
+createBoard(canvas) -> {
+  layout, async prepare({ garden, def, plants: [id], enemies: [id] }), resize(w, h, dpr),
+  draw(state, events, dt, ui),     // ui = { slot: chỉ số thẻ đang chọn|null, hover: {row,col}|null, shovel: bool, focus: plantUid|null, calm: bool }
+  sunAt(px, py, state) -> uid|null, plantAt(px, py, state) -> uid|null,
+  sunFly(px, py, amount)           // nắng bay về đồng hồ nắng, tọa độ canvas
+}
+```
+
+## 5. Tiến trình: `js/meta.js` (thuần) và `js/save.js`
+
+```js
+newSave() -> { v: 1, coins, levels: {id: số sao}, plants: {id: cấp}, bought: [id], home: {id: cấp}, endless: { best, kills }, challenges: {id: true}, seen: { enemies: [id], tips: [id] }, loadout: [id], settings: { music, sfx, calm, speed } }
+unlocked(save) -> [plantId]       plantState(save, id) -> 'open' | { need: 'level', level } | { need: 'coins', coins, ready }
+slotCount(save)                   levelOpen(save, id)      challengeOpen(save, id)      endlessOpen(save)
+buyPlant(save, id) / upPlant(save, id) / upHome(save, id) -> { ok, reason?, save }
+applyResult(save, { mode, id, result }) -> { save, gained: { coins, stars, plants: [id], first: bool, record: bool } }
+load() / store(save) / exportCode(save) / importCode(text)   // save.js; localStorage bọc try/catch, mã lỗi thì trả null
+```
+
+Thưởng: lần thắng đầu của màn được đủ `reward`, thắng lại được 40%; mỗi sao mới thêm 20 xu. Vô tận: `coinPerWave` × số đợt qua được. Thua vẫn giữ xu nhặt từ quái.
+
+## 6. Âm thanh: `js/audio.js`
+
+```js
+createAudio() -> { unlock(), play(events, { quiet }), ui(name), music(track|null), setLevels({ music, sfx }), suspend(), resume() }
+// ui: 'tap' 'open' 'buy' 'deny' 'card' 'star' 'win' 'lose'; track: 'nha' (trang chủ) 'vuon' 'ruong' 'dem' 'rung' 'trum'
+```
+Tổng hợp bằng WebAudio, không file. Gọi `unlock()` trong lần chạm đầu.
+
+## 7. Giao diện
+
+`index.html`, `css/style.css`, `js/main.js`, `js/ui/*.js`. Màn hình: trang chủ, bản đồ chiến dịch, chọn cây, trận đấu, kết quả, vườn ươm, thử thách, sổ tay, cài đặt.
