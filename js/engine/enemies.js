@@ -6,6 +6,7 @@ import { WEATHER } from '../data/weather.js';
 import { blowing } from './weather.js';
 import { fireSpit } from './shots.js';
 import { stepBoss, repel } from './bosses.js';
+import { breakRow } from './raid.js';
 import { riverRow } from './river.js';
 
 const CHARGE_SIGHT = 3.5;  // heo thấy cây trong tầm này thì lấy đà
@@ -175,6 +176,7 @@ function healHerd(c, healers) {
 
 function reachHome(c, e) {
   const { s } = c;
+  if (s.raid) { if (e.x <= BUFFALO.triggerX) breakRow(c, e); return; }
   if (e.x <= BUFFALO.triggerX) {
     const b = s.buffalo.find((q) => q.row === e.row);
     if (b && b.st === 'ready') {

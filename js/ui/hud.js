@@ -16,7 +16,8 @@ export function createHud(app, state, act) {
   const sunN = h('b', {}, '0'), sun = h('div', { class: 'b-sun paper', role: 'img', 'aria-label': 'Nắng' }, itemFig('sun'), sunN);
   const seeds = h('div', { class: 'b-seeds', role: 'toolbar', 'aria-label': 'Hạt giống' });
   const btn = (cls, icon, label, fn, ...kids) => h('button', { type: 'button', class: `btn ${cls}`, 'aria-label': label, title: label, on: { click: fn } }, icon && svg(icon), ...kids);
-  const shovel = btn('sq b-shovel', ICON.shovel, 'Xẻng: chạm vào cây để bán (S)', act.shovel);
+  const shovel = btn('sq b-shovel', ICON.shovel, 'Xẻng: chạm vào cây để bán (S)', act.shovel), raid = state.raid;
+  if (raid) shovel.style.display = 'none';
   const ramFill = h('i', { class: 'ram-fill' }), ram = state.def.rules?.noBuffalo ? null : btn('sq b-ram', null, 'Húc: hạ quái để đầy thanh (R)', act.ram, ramFill, svg(ICON.ram));
   const speedN = h('span', { class: 'btn-t' }, 'x1'), speed = btn('sq b-speed', null, 'Đổi tốc độ (F)', act.speed, speedN);
   const pause = btn('sq b-pause', ICON.pause, 'Tạm dừng (dấu cách)', act.pause);
@@ -36,8 +37,8 @@ export function createHud(app, state, act) {
   const keyOf = (slot) => slot.uid || slot.id;
   function makeSeed(s, slot) {
       const sweep = h('i', { class: 'sweep' }), cost = h('b', {}, String(slot.cost)), num = h('span', { class: 'seed-k', 'aria-hidden': 'true' });
-      const el = h('button', { type: 'button', class: `seed c-${plantField(slot.id)} ${slot.uid ? 'free' : ''}`, 'aria-label': `${PLANT[slot.id].name}, ${slot.uid ? 'không tốn nắng' : `giá ${slot.cost} nắng`}`, 'aria-pressed': 'false' },
-        plantFig(slot.id, {}), sweep, slot.uid ? h('span', { class: 'seed-c name' }, PLANT[slot.id].name) : h('span', { class: 'seed-c' }, itemFig('sun'), cost), num);
+      const el = h('button', { type: 'button', class: `seed ${slot.foe ? 'foe c-dat' : `c-${plantField(slot.id)}`} ${slot.uid ? 'free' : ''}`, 'aria-label': `${(slot.foe ? ENEMY : PLANT)[slot.id].name}, ${slot.uid ? 'không tốn nắng' : `giá ${slot.cost} nắng`}`, 'aria-pressed': 'false' },
+        slot.foe ? enemyFig(slot.id, {}) : plantFig(slot.id, {}), sweep, slot.uid ? h('span', { class: 'seed-c name' }, PLANT[slot.id].name) : h('span', { class: 'seed-c' }, itemFig('sun'), cost), num);
       act.bindSeed(el, () => state.slots.findIndex((x) => keyOf(x) === keyOf(slot)));
       return { el, sweep, cost, num, set: memo() };
   }
@@ -75,8 +76,9 @@ export function createHud(app, state, act) {
     peak = w.left > 0 ? Math.max(peak, w.left) : 1;
     const inWave = w.index === 0 ? 0 : more ? 1 - clamp(w.timer / (w.gap || 1), 0, 1) : 1 - w.left / peak;
     const at = w.index === 0 ? 0 : endless ? ((w.index - 1) % every) + inWave : w.index - 1 + inWave;
-    set('p', Math.round((endless ? (at + (w.index ? 1 : 0)) / span : at / span) * 200), (v) => { const p = clamp(v / 2, 0, 100); fill.style.width = `${p}%`; head.style.left = `${p}%`; });
-    set('wave', w.index === 0 ? 'Chuẩn bị' : w.total == null ? `Đợt ${w.index}` : `Đợt ${w.index}/${w.total}`, (v) => { waveN.textContent = v; wave.setAttribute('aria-label', v); });
+    if (!s.raid) set('p', Math.round((endless ? (at + (w.index ? 1 : 0)) / span : at / span) * 200), (v) => { const p = clamp(v / 2, 0, 100); fill.style.width = `${p}%`; head.style.left = `${p}%`; });
+    if (s.raid) { const n = s.raid.done.length, all = s.rows.length, k = (n / all) * 100; set('p', k, (v) => { fill.style.width = `${v}%`; head.style.left = `${v}%`; }); set('wave', `Phá ${n}/${all} hàng`, (v) => { waveN.textContent = v; wave.setAttribute('aria-label', v); }); }
+    else set('wave', w.index === 0 ? 'Chuẩn bị' : w.total == null ? `Đợt ${w.index}` : `Đợt ${w.index}/${w.total}`, (v) => { waveN.textContent = v; wave.setAttribute('aria-label', v); });
     set('lives', s.lives, (v) => { lives.replaceChildren(...(v > 0 ? [svg(ICON.door), h('b', {}, String(v))] : [])); lives.title = v > 0 ? `Cửa còn chịu được ${v} lần quái lọt` : ''; });
     set('bonus', Math.max(0, Math.floor(w.timer)), (v) => { bonus.lastChild.textContent = `+${v}`; });
     const soon = !canCallWave(s);

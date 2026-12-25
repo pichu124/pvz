@@ -376,3 +376,10 @@ input[type='range']::-moz-range-thumb { width: 25px; height: 29px; background: v
 .paste { grid-column: 1 / -1; display: flex; gap: 10px; max-width: 620px; width: 100%; justify-self: center; padding: 6px 0 12px; } .paste .field-in { flex: 1; min-width: 0; }
 [data-mode='rail'] .dare .d { font-size: 36px; } [data-mode='rail'] .versus .d { font-size: 25px; } [data-mode='rail'] .versus span { padding: 4px 8px 1px; }
 .troi { position: absolute; top: 50%; left: calc(50% - 45px); width: 90px; } .troi .ic { width: 90px; height: 90px; margin-top: -45px; } .troi.t0 { margin-left: -104px; } .troi.t2 { margin-left: 104px; }
+
+/* ================= Làm quái ================= */
+.chal-wrap { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; } .chal-wrap .nur-tabs { padding: 12px var(--pad) 0; }
+.raid { min-height: 0; } .raid .cover { position: relative; } .rf { position: absolute; bottom: 4px; width: 118px; height: 108px; left: 50%; margin-left: -59px; } .rf.i0:not(.n1) { margin-left: -152px; } .rf.n2.i1 { margin-left: 30px; } .rf.n3.i2 { margin-left: 34px; }
+.raid-n { position: absolute; left: 10px; top: 10px; display: grid; place-items: center; width: 40px; height: 40px; padding-top: .1em; font: 400 24px/1 var(--display); color: var(--diep); background: var(--son); border: 3px solid var(--ink); border-radius: 50%; } .raid.shut .raid-n { background: var(--giay); color: var(--ink); }
+.seed.foe { background: var(--dat-s); }
+[data-mode='rail'] .chal-wrap .nur-tabs { padding: 0; }

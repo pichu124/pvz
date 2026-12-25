@@ -1,4 +1,5 @@
 // Sát thương, giáp, trạng thái, cái chết của cây và quái.
+import { loot } from './raid.js';
 import { ENEMY, RAM } from '../data/enemies.js';
 import { waveBudget } from './waves.js';
 import { lootLixi } from './tet.js';
@@ -142,6 +143,7 @@ export function damagePlant(c, p, dmg, by) {
   }
   removePlant(c, p);
   c.s.stats.plantsLost++;
+  if (c.s.raid) loot(c, p);
   c.ev.push({ t: 'plantDie', id: p.id, uid: p.uid, col: p.col, row: p.row, x: p.col + 0.5 });
 }
 

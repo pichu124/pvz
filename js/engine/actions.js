@@ -7,8 +7,11 @@ import { link } from './combos.js';
 import { reroll, choose } from './cards.js';
 import { callEarly } from './waves.js';
 import { riverRow, boatAt } from './river.js';
+import { canRelease, release } from './raid.js';
 import { openLixi } from './tet.js';
 
+/** Vườn của máy trong chế độ làm quái: không nâng, không nhổ được. */
+const mine = (s) => live(s) && !s.raid;
 const live = (s) => s.status === 'play' && !s.cards.offer;
 const find = (s, uid) => s.plants.find((p) => p.uid === uid) || null;
 const same = ([r, c], row, col) => r === row && c === col;
@@ -17,6 +20,7 @@ const FIRST_SHOT = 0.5;
 export function canPlace(s, slotIndex, row, col) {
   const slot = s.slots[slotIndex];
   if (!live(s) || !slot) return { ok: false, reason: 'het' };
+  if (s.raid) return canRelease(s, slot, row, col);
   if (!s.rows.includes(row) || !Number.isInteger(col) || col < 0 || col >= COLS) return { ok: false, reason: 'hang' };
   if ((s.def.blocked || []).some((b) => same(b, row, col))) return { ok: false, reason: 'chan' };
   if (!PLANT[slot.id].waterOk && (s.def.water || []).some((w) => same(w, row, col))) return { ok: false, reason: 'nuoc' };
@@ -30,6 +34,7 @@ export function canPlace(s, slotIndex, row, col) {
 export function place(s, slotIndex, row, col) {
   const can = canPlace(s, slotIndex, row, col);
   if (!can.ok) return { ok: false, reason: can.reason, events: [] };
+  if (s.raid) return { ok: true, events: release(s, s.slots[slotIndex], row, col) };
   const slot = s.slots[slotIndex], { id } = slot, st = baseStats(s, derived(s), id, 1, null);
   s.sun -= slot.cost;
   s.stats.sunSpent += slot.cost;
@@ -54,7 +59,7 @@ const nextSteps = (p) => {
 
 export function upgrade(s, plantUid, branch = null) {
   const fail = (reason) => ({ ok: false, reason, events: [] });
-  if (!live(s)) return fail('het');
+  if (!mine(s)) return fail('het');
   const p = find(s, plantUid);
   if (!p) return fail('khong');
   const steps = nextSteps(p);
@@ -76,7 +81,7 @@ export function upgrade(s, plantUid, branch = null) {
 const refundOf = (p) => Math.floor(p.spent * SELL_RATE);
 
 export function upgradeInfo(s, plantUid) {
-  const p = find(s, plantUid);
+  const p = !s.raid && find(s, plantUid);
   if (!p) return null;
   const tidy = (v) => Math.round(v * 1000) / 1000;
   const cur = effectiveAs(s, p, p.level, p.branch);
@@ -89,7 +94,7 @@ export function upgradeInfo(s, plantUid) {
 }
 
 export function sell(s, plantUid) {
-  const p = live(s) ? find(s, plantUid) : null;
+  const p = mine(s) ? find(s, plantUid) : null;
   if (!p) return { ok: false, refund: 0, events: [] };
   const c = context(s), refund = refundOf(p);
   s.sun += refund;

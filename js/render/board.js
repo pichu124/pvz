@@ -1,4 +1,5 @@
 // Vẽ trận đấu lên canvas. Chỉ đọc state, không sửa; mọi thứ nhớ thêm (độ nhún, xác đang đổ) nằm ở đây.
+import { RAID } from '../data/raid.js';
 import { C, INK } from '../art/ink.js';
 import { PLANT } from '../data/plants.js';
 import { ENEMY } from '../data/enemies.js';
@@ -457,6 +458,8 @@ export function createBoard(canvas) {
         case 'drift': { const y = L.py(ev.row) + 6 * u; for (const b of state.river?.boats || []) if (b.row === ev.row) for (const c of b.cols) fx.ring(L.px(c + 0.5 - ev.dir * 0.8), y, 46 * u, C.diep, { life: 0.8, w: 4, sq: 0.26 }); break; }
         case 'molt': molt(ev); break;
         case 'sunPick': pickAt(ev); break;
+        case 'loot': { const x = L.px(ev.x), y = L.py(ev.row) - 60 * u; fx.spray('petal', [C.hoeSang, C.hoe], 8, x, y, { c2: C.hoeDam, v: [90, 220], g: 300, sway: 1.4, life: 0.9 }); fx.word(`+${ev.amount}`, x, y - 20 * u, Math.max(20, 38 * u), C.hoeSang, { life: 1.2 }); break; }
+        case 'release': for (let i = 0; i < 2; i++) fx.dust(L.px(ev.x) + i * 20 * u, L.py(ev.row), 4, { v: 1.4, size: 1.2 }); break;
         case 'sunGone': { const s = suns.get(ev.uid); if (s) fx.puff(s.x, s.y, 3, C.hoeSang, { c2: C.hoeDam, size: 0.6 }); break; }
         case 'sunSpawn': if (ev.from === 'plant') { const y = L.py(ev.row) - 84 * u; fx.comb(L.px(ev.x), y, 16, 42, 9, C.hoeSang, { life: 0.3, w: 4 }); } break;
         case 'phao': popPhao(ev); break;
@@ -831,6 +834,7 @@ export function createBoard(canvas) {
   function cellOpen(state, slot, row, col) {
     const r = canPlace(state, slot, row, col);
     if (r && (r.ok || (r.reason !== 'nang' && r.reason !== 'hoi'))) return r.ok;
+    if (state.raid) return r.reason === 'nang' || r.reason === 'hoi';
     if (!state.rows.includes(row) || state.plants.some((p) => p.row === row && p.col === col)) return false;
     if ((state.def?.blocked || []).some(([a, b]) => a === row && b === col)) return false;
     if (riverRow(state, row)) return boatAt(state, row, col);
@@ -845,15 +849,25 @@ export function createBoard(canvas) {
     for (let k = x + go; k < x + w - h; k += step) { g.moveTo(k, cy - h); g.lineTo(k + h, cy); g.lineTo(k, cy + h); }
     g.stroke(); g.restore();
   }
+  /** Làm quái: vạch rào để biết thả từ đâu, hàng đã phá thì in dấu chân đi vào nhà. */
+  function paintRaid(state) {
+    const x = L.px(RAID.line), top = L.y0 + state.rows[0] * L.cellH, h = state.rows.length * L.cellH;
+    g.save(); g.lineCap = 'round'; g.setLineDash([L.cellH * 0.2, L.cellH * 0.17]);
+    for (const [c, w] of [[INK, 10 * u], [C.son, 5.5 * u]]) { g.strokeStyle = c; g.lineWidth = Math.max(w, c === INK ? 4 : 2); g.beginPath(); g.moveTo(x, top + 6 * u); g.lineTo(x, top + h - 6 * u); g.stroke(); }
+    g.setLineDash([]); g.globalAlpha = 0.5; g.fillStyle = C.datDam || INK;
+    for (const row of state.raid.done) for (let i = 0; i < 18; i++) { const y = L.y0 + (row + 0.5) * L.cellH + (i % 2 ? 1 : -1) * L.cellH * 0.13; g.beginPath(); g.ellipse(L.px(8.7 - i * 0.5), y, L.cellW * 0.1, L.cellH * 0.055, 0, 0, TAU); g.fill(); }
+    g.restore();
+  }
   function paintHints(state, ui) {
+    if (state.raid) paintRaid(state);
     for (const r of plants.values()) r.wig = false;
     const slot = ui.slot != null ? state.slots[ui.slot] : null, hv = ui.hover;
     if (slot) {
       const a = 0.62 + 0.2 * Math.sin(clock * 3.2);
       for (const row of state.rows) for (let c = 0; c < COLS; c++) if (!(hv && hv.row === row && hv.col === c) && cellOpen(state, ui.slot, row, c)) tile(tiles.ok, row, c, a);
-      if (hv) { const ok = cellOpen(state, ui.slot, hv.row, hv.col); if (ok) paintReach(PLANT[slot.id].attack, PLANT[slot.id].stats, hv.row, hv.col, state.rows, 0.85); tile(ok ? tiles.on : tiles.bad, hv.row, hv.col); }
+      if (hv) { const ok = cellOpen(state, ui.slot, hv.row, hv.col); if (ok && !slot.foe) paintReach(PLANT[slot.id].attack, PLANT[slot.id].stats, hv.row, hv.col, state.rows, 0.85); tile(ok ? tiles.on : tiles.bad, hv.row, hv.col); }
     } else if (ui.ram) { for (const row of state.rows) paintLane(row, hv?.row === row ? 1 : 0); } else if (ui.shovel && hv) { const r = findPlant(hv); if (r) { r.wig = true; tile(tiles.sell, hv.row, hv.col); } }
-    if (slot && ui.known) { // ô nào đặt xuống là ra chiêu ghép đã biết thì cắm dấu
+    if (slot && !slot.foe && ui.known) { // ô nào đặt xuống là ra chiêu ghép đã biết thì cắm dấu
       for (const p of state.plants) if (ui.known.includes(comboOf(slot.id, p.id)?.id)) for (const [r, c] of [[p.row, p.col - 1], [p.row, p.col + 1], [p.row - 1, p.col], [p.row + 1, p.col]]) if (c >= 0 && c < COLS && cellOpen(state, ui.slot, r, c)) knot(L.px(c + 0.5), L.y0 + (r + 0.5) * L.cellH, 1.25 + 0.12 * Math.sin(clock * 5));
     }
     const f = ui.focus != null && plants.get(ui.focus);

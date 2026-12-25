@@ -18,6 +18,7 @@ export function createTutor(env) {
   const note = h('aside', { class: 'note-box paper', role: 'status', hidden: true }), tip = h('p', { class: 'tip', role: 'status', hidden: true }), hand = h('i', { class: 'hand', 'aria-hidden': 'true', hidden: true }, svg(ICON.hand));
 
   /* ---- Hàng đợi giới thiệu: mỗi lần một mẩu ---- */
+  const raid = st.raid;
   const queue = [];
   let left = 0;
   const say = (fig, title, text, ms = 5200) => queue.push({ fig, title, text, ms });
@@ -37,7 +38,8 @@ export function createTutor(env) {
   }, true);
 
   const g = GARDEN[st.garden], rules = st.def.rules || {};
-  if (st.time < 1) {
+  if (raid) { if (st.time < 1) say(enemyFig(st.def.raid.foes[0], {}), st.def.name, st.def.desc, 7000); }
+  else if (st.time < 1) {
     if (st.mode === 'challenge') say(itemFig(st.tet ? 'lixi' : 'seedbag'), st.def.name, st.def.desc, 6000);
     if (st.garden !== 'vuon' && !seen(`g-${st.garden}`)) { learn(`g-${st.garden}`); say(itemFig('sun'), g.name, g.desc, 6000); }
     if (st.def.id === '1-2' && st.slots.some((s) => s.id === 'saurieng') && !seen('tuong')) { learn('tuong'); say(plantFig('saurieng', {}), 'Sầu Riêng đỡ đòn', 'Trồng phía trước, cây sau sẽ được yên.'); }
@@ -69,7 +71,11 @@ export function createTutor(env) {
   ];
   const first = st.def.tutorial && !seen('l-goi');
   let cur = null, held = 0;
-  const todo = [...(first ? LESSON : []), ...LATER].filter((l) => !seen(l.id));
+  const RAID_LESSON = [
+    { id: 'l-tha', on: () => true, text: () => (env.ui.slot == null ? 'Chạm một con quái để cầm lên.' : 'Thả vào hàng muốn phá, bên phải vạch đỏ.'), at: () => (env.ui.slot == null ? env.seedEl(0) : cellOf(2, 6)), done: () => env.state().enemies.length > 0 },
+    { id: 'l-cuop', on: () => env.state().stats.sunSpent > 0 && env.state().enemies.length > 0, text: () => 'Lọt vào nhà là phá xong hàng đó. Ăn được Sen thì cướp thêm nắng.', at: () => null, done: () => false, hold: 6 },
+  ];
+  const todo = (raid ? RAID_LESSON : [...(first ? LESSON : []), ...LATER]).filter((l) => !seen(l.id));
 
   function lesson(dt) {
     if (cur) {
@@ -108,6 +114,7 @@ export function createTutor(env) {
       if (acc < 0.12) return;
       lesson(acc);
       acc = 0;
+      if (raid) return;
       for (const e of env.state().enemies) if (!app.save.seen.enemies.includes(e.id)) {
         app.update(markSeen(app.save, 'enemies', e.id));
         const d = ENEMY[e.id];

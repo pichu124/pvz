@@ -16,12 +16,13 @@ import { WEATHER } from '../data/weather.js';
 import { CARD } from '../data/cards.js';
 import { PLANT } from '../data/plants.js';
 import { DAILY } from '../data/daily.js';
+import { RAID } from '../data/raid.js';
 import { COMBO, COMBO_COINS } from '../data/combos.js';
 import { ticketOf } from '../duel.js';
 import { applyResult, enemiesOf, findCombo, SPEEDS, isCamp } from '../meta.js';
 
 const DT = 1 / 60, MAX_STEPS = 5, SLOW = 0.25;
-const WHY = { nang: 'Chưa đủ nắng', hoi: 'Hạt đang hồi', day: 'Ô này có cây rồi', nuoc: 'Ô ngập chỉ trồng được Sen', ghe: 'Hàng sông chỉ trồng được trên ghe', chan: 'Gốc cây chắn ô này', hang: 'Hàng này chưa có đất trồng', max: 'Cây đã lên cấp cao nhất', het: 'Hết lượt rồi' };
+const WHY = { vach: 'Chỉ thả được bên phải vạch đỏ', xong: 'Hàng này phá xong rồi', nang: 'Chưa đủ nắng', hoi: 'Hạt đang hồi', day: 'Ô này có cây rồi', nuoc: 'Ô ngập chỉ trồng được Sen', ghe: 'Hàng sông chỉ trồng được trên ghe', chan: 'Gốc cây chắn ô này', hang: 'Hàng này chưa có đất trồng', max: 'Cây đã lên cấp cao nhất', het: 'Hết lượt rồi' };
 const DRAG = 9;
 
 export function battleScreen(app, params) {
@@ -31,7 +32,7 @@ export function battleScreen(app, params) {
   const state = saved ? JSON.parse(JSON.stringify(saved.state)) : E.createBattle({
     mode, def: base, garden: params.garden || base.garden || 'vuon', loadout: params.loadout || app.save.loadout,
     // Phiên chợ: ai cũng cây gốc, cùng một đề, thì điểm mới so được với nhau.
-    meta: params.meta ? params.meta : mode === 'daily' ? DAILY.meta : { plants: app.save.plants, home: app.save.home }, seed: params.seed ?? base.seed ?? (Math.random() * 2 ** 32) >>> 0,
+    meta: params.meta ? params.meta : mode === 'raid' ? {} : mode === 'daily' ? DAILY.meta : { plants: app.save.plants, home: app.save.home }, seed: params.seed ?? base.seed ?? (Math.random() * 2 ** 32) >>> 0,
   });
   const def = state.def, ui = { slot: null, hover: null, shovel: false, ram: false, focus: null, calm: app.calm, speed: app.save.settings.speed, noCall: false };
   let ready = false, paused = !!saved, over = false, dead = false, raf = 0, last = 0, acc = 0, pend = [], lastSave = 0, dealt = null, menu = null, cursor = null, noTapUntil = 0, killer = null;
@@ -85,7 +86,7 @@ export function battleScreen(app, params) {
     app.audio.ui('tap');
   }
   function ramRow(row) { const r = emit(E.ram(state, row)); if (!r.ok) return; clearHold(); noTapUntil = performance.now() + 380; }
-  function toggleShovel() { if (busy()) return; closePop(); ui.slot = null; ui.ram = false; ui.shovel = !ui.shovel; app.audio.ui('tap'); }
+  function toggleShovel() { if (busy() || state.raid) return; closePop(); ui.slot = null; ui.ram = false; ui.shovel = !ui.shovel; app.audio.ui('tap'); }
   function doSell(uid) {
     const r = emit(E.sell(state, uid));
     if (!r.ok) return false;
@@ -105,6 +106,7 @@ export function battleScreen(app, params) {
   function openPop(uid, focus) {
     const p = state.plants.find((x) => x.uid === uid);
     if (!p) return;
+    if (state.raid) { app.audio.ui('tap'); app.toast(`${PLANT[p.id].name}${p.level > 1 ? ` cấp ${p.level}` : ''}: ${PLANT[p.id].desc}`, 2800); return; }
     clearHold();
     ui.focus = uid;
     app.audio.ui('open');
@@ -188,7 +190,7 @@ export function battleScreen(app, params) {
         node.setPointerCapture?.(e.pointerId);
         closePop();
         ui.shovel = ui.ram = false; ui.slot = i; cursor = null;
-        ghost.replaceChildren(plantFig(slot.id, {}));
+        ghost.replaceChildren(slot.foe ? enemyFig(slot.id, {}) : plantFig(slot.id, {}));
         app.audio.ui('tap');
       }
       dragTo(e);
@@ -286,8 +288,10 @@ export function battleScreen(app, params) {
   }
   function hear(events) {
     for (const ev of events) {
-      if (ev.t === 'combo') found(ev.id);
+      if (ev.t === 'combo' && !state.raid) found(ev.id);
       if (ev.t === 'weather' && ev.on) { const w = WEATHER[ev.kind]; shout(`${w.name}!`, 'flag', svg(ICON[w.id])); tutor.sky(w); }
+      if (state.raid && ['breach', 'win', 'lose'].includes(ev.t)) { if (ev.t === 'breach') { if (ev.lives) shout(`Phá một hàng, còn ${ev.lives}!`, 'flag', svg(ICON.flag)); } else shout(ev.t === 'win' ? 'Phá tan vườn!' : 'Hết quái để thả!', ev.t); continue; }
+      if (ev.t === 'loot') setTimeout(hud.bump, 200);
       if (ev.t === 'waveStart') {
         if (ev.boss) shout(`${ENEMY[ev.boss].name} tới!`, 'boss', enemyFig(ev.boss, {}));
         else if (ev.flag) shout('Đợt lớn ập tới!', 'flag', svg(ICON.flag));
@@ -312,7 +316,7 @@ export function battleScreen(app, params) {
     const sure = () => { app.guardTap(700); quit.replaceChildren(h('p', { class: 'grow' }, endless ? 'Dừng ở đây và tính thưởng theo số đợt đã qua?' : mode === 'run' ? 'Bỏ trận là hết chuyến đi. Muốn nghỉ thì chọn Lưu rồi thoát.' : 'Bỏ trận này? Xu nhặt được vẫn giữ.'), button(endless ? 'Kết thúc' : 'Bỏ', () => { menu.close(); menu = null; finish(true); }, { cls: 'son' }), button('Thôi', () => { quitRow(); quit.querySelector('button').focus(); }, { cls: 'hoe' })); quit.querySelectorAll('button')[1].focus(); };
     quitRow();
     menu = modal(el, h('div', { class: 'sheet stack pause' },
-      h('div', { class: 'row' }, h('div', { class: 'grow' }, h('h2', {}, 'Tạm dừng'), h('p', {}, `${isCamp(mode) ? `Màn ${id}${def.hard ? ' Dữ' : ''}. ` : ''}${def.name}, ${state.wave.index ? `đợt ${state.wave.index}${state.wave.total ? `/${state.wave.total}` : ''}` : 'chưa vào đợt'}`)), button('Chơi tiếp', () => setPause(false), { cls: 'son big', icon: ICON.play })),
+      h('div', { class: 'row' }, h('div', { class: 'grow' }, h('h2', {}, 'Tạm dừng'), h('p', {}, `${isCamp(mode) ? `Màn ${id}${def.hard ? ' Dữ' : ''}. ` : ''}${def.name}, ${state.raid ? `phá ${state.raid.done.length}/${state.rows.length} hàng` : state.wave.index ? `đợt ${state.wave.index}${state.wave.total ? `/${state.wave.total}` : ''}` : 'chưa vào đợt'}`)), button('Chơi tiếp', () => setPause(false), { cls: 'son big', icon: ICON.play })),
       owned.length ? h('ul', { class: 'owned', 'aria-label': 'Thẻ đang có' }, owned.map(([c, n]) => h('li', { class: `r-${CARD[c].rarity}`, title: CARD[c].desc }, h('span', { class: 'own-pic' }, cardPic(CARD[c])), h('span', {}, h('b', {}, CARD[c].name, n > 1 ? ` x${n}` : ''), h('small', {}, CARD[c].desc))))) : null,
       soundControls(app), quit), { label: 'Tạm dừng', onEsc: () => setPause(false), focus: '.big' });
     menu.el.addEventListener('keydown', (e) => { if (e.key === ' ' && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'INPUT') { e.preventDefault(); setPause(false); } });
@@ -413,7 +417,7 @@ export function battleScreen(app, params) {
     hud.update(state, ui);
     board.resize(Math.max(1, stage.clientWidth), Math.max(1, stage.clientHeight), Math.min(2, window.devicePixelRatio || 1));
     const summons = BOSSES.filter((b) => enemiesOf(def).includes(b.id)).map((b) => b.skill.summon);
-    const plants = [...new Set([...state.slots.map((s) => s.id), ...Object.keys(def.rules?.belt?.pool || {}), ...state.plants.map((p) => p.id)])];
+    const plants = [...new Set([...state.slots.filter((s) => !s.foe).map((s) => s.id), ...Object.keys(def.rules?.belt?.pool || {}), ...state.plants.map((p) => p.id)])];
     try { await board.prepare({ garden: state.garden, def, plants, enemies: [...new Set([...enemiesOf(def), ...summons])] }); } catch (err) { console.error(err); }
     if (dead) return;
     ready = true; last = performance.now();

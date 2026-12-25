@@ -64,6 +64,8 @@ export const BADGES = [
   { id: 'tron-chuyen', name: 'Buôn May Bán Đắt', desc: 'Đi trọn một chuyến buôn', coins: 250, tier: 'vang', pic: ['icon', 'cart'], of: ({ s }) => [Math.min(1, s.trip.wins), 1] },
   { id: 'lai-lon', name: 'Lái Buôn Lão Luyện', desc: 'Đi trọn chuyến cấp 3', coins: 400, tier: 'vang', pic: ['item', 'seedbag'], of: ({ s }) => [Math.min(4, s.trip.tier), 4] },
 
+  { id: 'nhap-vai', name: 'Nhập Vai', desc: 'Phá được vườn đầu tiên khi làm quái', coins: 40, tier: 'dong', pic: ['enemy', 'sau'], of: ({ s }) => [Math.min(1, Object.keys(s.raids).length), 1] },
+  { id: 'pha-lang', name: 'Phá Làng Phá Xóm', desc: 'Phá hết 10 vườn khi làm quái', coins: 250, tier: 'vang', pic: ['enemy', 'heo'], of: ({ s }) => [Object.keys(s.raids).length, 10] },
   { id: 'du-cay', name: 'Đủ Mặt Cây', desc: 'Mở được mọi loại cây', coins: 120, tier: 'bac', pic: ['plant', 'chanh'], of: ({ open }) => [open, PLANTS.length] },
   { id: 'cay-cap-10', name: 'Cây Quý', desc: `Nâng một cây lên cấp ${PLANT_META.max} ở Vườn ươm`, coins: 150, tier: 'vang', pic: ['icon', 'pot'], of: ({ s }) => [Math.max(0, ...Object.values(s.plants)), PLANT_META.max] },
   { id: 'gap-het', name: 'Quen Mặt', desc: 'Gặp đủ mọi loại quái và trùm', coins: 100, tier: 'bac', pic: ['enemy', 'buom'], of: ({ s }) => [s.seen.enemies.length, ENEMIES.length + BOSSES.length] },

@@ -103,6 +103,7 @@ export function stepPlants(c) {
     }
     if (st.castEvery) stepCast(c, p, st, rate, dmg);
     if (kind === 'sun') {
+      if (s.raid) continue; // vườn của máy: Sen chỉ để cướp
       p.atkT -= rate;
       if (p.atkT <= 0) {
         p.atkT += st.sunEvery;

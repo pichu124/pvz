@@ -14,6 +14,7 @@ import { stepWaves, firstWait, describeNext, callBlock, openWaves } from './wave
 import { takeSun } from './actions.js';
 import { openRiver, stepRiver } from './river.js';
 import { openTet, stepTet } from './tet.js';
+import { openRaid, stepRaid, raidStars } from './raid.js';
 
 export { effective } from './stats.js';
 export { canPlace, place, upgrade, upgradeInfo, sell, pickSun, pickCard, rerollCards, callWave, ram, canRam } from './actions.js';
@@ -50,6 +51,7 @@ export function createBattle({ mode, def, garden, loadout = [], meta = {}, seed 
   s.cards.rerolls = HOME_BY_ID['boc-the'].effect.rerolls * homeLevel(s, 'boc-the');
   if (rules.belt) for (let i = 0; i < BELT_START; i++) dealSeed(s);
   else s.slots = ids.map((id) => ({ id, cost: plantCost(s, id), cd: 0, cdMax: seedCooldown(s, id) }));
+  if (def.raid) openRaid(s);
   describeNext(s);
   return s;
 }
@@ -97,7 +99,7 @@ export function step(s, dt) {
   // Trùm chết giữa lúc báo đòn thì vạch cảnh báo cũng phải tắt.
   if (s.warns.length) s.warns = s.warns.filter((w) => s.enemies.some((e) => e.uid === w.uid && !e.dead));
   sweep(c);
-  if (s.status === 'play') stepWaves(c);
+  if (s.status === 'play') { if (s.raid) stepRaid(c); else stepWaves(c); }
   return c.ev;
 }
 
@@ -106,6 +108,7 @@ export function result(s) {
   const won = s.status === 'won', { kills, plantsLost, buffaloUsed, upgrades, bosses, calls, bestRam, used, mixes } = s.stats;
   const stars = !won ? 0 : buffaloUsed === 0 && plantsLost <= 5 ? 3 : buffaloUsed <= 1 ? 2 : 1;
   const killCoins = Math.floor(s.stats.coins + 1e-6), reward = won ? s.def.reward || 0 : 0;
+  if (s.raid) return { won, stars: won ? raidStars(s) : 0, coins: reward, waves: s.raid.done.length, kills: 0, plantsLost, buffaloUsed: 0, time: s.time, killCoins: 0, reward, upgrades: 0, bosses: 0, calls: 0, bestRam: 0, used: [], mixes: [], gone: [], maxed: 0, left: Math.floor(s.sun) };
   const passed = Math.max(0, s.wave.index - openWaves(s).size); // đợt còn sót quái thì chưa qua
   return { won, stars, coins: killCoins + reward, waves: won ? s.wave.index : passed, kills, plantsLost, buffaloUsed, time: s.time, killCoins, reward,
     upgrades, bosses, calls, bestRam, used, mixes, gone: s.buffalo.filter((b) => b.st === 'gone' || b.st === 'run').map((b) => b.row), maxed: s.plants.filter((p) => p.level === 3).length }; // phần này để xét huy hiệu

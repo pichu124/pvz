@@ -8,6 +8,7 @@ import { COMBO, COMBO_COINS } from './data/combos.js';
 import { BADGES, BADGE } from './data/badges.js';
 import { RUN } from './data/run.js';
 import { newRun, afterBattle, payout, normalizeRun, TOTAL_STOPS } from './run.js';
+import { RAID, RAIDS, RAID_BY_ID } from './data/raid.js';
 import { DAILY, dailyDef, dailyScore, dayNumber } from './data/daily.js';
 
 export const REPLAY_RATE = 0.4; // thắng lại màn cũ được 40% thưởng
@@ -30,6 +31,7 @@ export const newSave = () => ({
   trip: { runs: 0, wins: 0, best: 0, tier: 0 }, // tier: cấp chuyến cao nhất đã mở
   duels: { wins: 0, best: {}, done: [] }, // best: điểm cao nhất theo khóa lời thách; done: lời thách đã thắng
   name: '', // tên ký dưới link gửi bạn bè
+  raids: {}, // sao ở chế độ làm quái
   combos: [],
   badges: [],
   tally: { kills: 0, bosses: 0 },
@@ -78,6 +80,7 @@ export function normalizeSave(raw) {
     endless: { best: int(en.best, 0, 1e6), kills: int(en.kills, 0, 1e9) },
     challenges: Object.fromEntries(Object.entries(isObj(raw.challenges) ? raw.challenges : {}).filter(([k, v]) => v === true && has(CHALLENGE, k))),
     daily: dailyOf(raw.daily),
+    raids: table(raw.raids, (id) => (has(RAID_BY_ID, id) ? 3 : 0)),
     duels: duelsOf(raw.duels),
     name: typeof raw.name === 'string' ? raw.name.slice(0, 32) : '',
     run: normalizeRun(raw.run),
@@ -118,6 +121,8 @@ export function levelOpen(save, id, mode) {
   const i = LEVELS.findIndex((l) => l.id === id);
   return i === 0 || (i > 0 && (won(save, id) || won(save, LEVELS[i - 1].id)));
 }
+/** Màn làm quái mở lần lượt; màn đầu mở sau khi qua RAID.after. */
+export const raidOpen = (save, id) => { const n = RAIDS.findIndex((r) => r.id === id); return n === 0 ? won(save, RAID.after) : n > 0 && !!save.raids[RAIDS[n - 1].id]; };
 export const challengeOpen = (save, id) => has(CHALLENGE, id) && (!CHALLENGE[id].after || won(save, CHALLENGE[id].after));
 export const dailyOpen = (save) => won(save, DAILY.after);
 export const tripOpen = (save) => won(save, RUN.after);
@@ -221,6 +226,14 @@ export function applyResult(save, { mode, id, result, def = defAt(mode, id) }) {
       gained.trip = { over: x.over, won: x.won, stops: x.run.stops, tier: x.run.tier };
       if (x.over) { const end = closeRun(save, x.run, x.won); next.run = null; next.trip = end.save.trip; gained.coins += end.gained.coins; gained.record = end.gained.record; } else next.run = x.run;
     }
+  } else if (mode === 'raid') {
+    if (result.won) {
+      const old = save.raids[id] || 0, stars = Math.min(3, Math.max(1, result.stars || 1));
+      gained.first = !old; gained.stars = Math.max(0, stars - old);
+      if (old) gained.coins -= Math.round(def.reward * (1 - REPLAY_RATE));
+      gained.coins += gained.stars * STAR_COINS;
+      next.raids = { ...save.raids, [id]: Math.max(old, stars) };
+    }
   } else if (mode === 'duel') {
     const score = dailyScore(result), target = def.duel.score, d = save.duels, old = d.best[id] || 0, beat = score > target, first = beat && !d.done.includes(id);
     gained.duel = { score, target, beat };
@@ -242,13 +255,13 @@ export function applyResult(save, { mode, id, result, def = defAt(mode, id) }) {
   gained.plants = unlocked(next).filter((p) => !before.includes(p));
   // Cây vừa nhận tự vào ô trống của bộ đang dùng, khỏi quên mang đi thử.
   if (save.loadout.length) next.loadout = [...new Set([...save.loadout, ...gained.plants])].slice(0, Math.max(save.loadout.length, slotCount(next)));
-  const { save: done, got } = award(next, { r: result, mode, def });
+  const { save: done, got } = award(next, mode === 'raid' ? null : { r: result, mode, def });
   gained.badges = got;
   return { save: done, gained };
 }
 
 /** Đề của một trận theo chế độ. */
-export const defAt = (mode, id) => (mode === 'campaign' ? LEVEL[id] : mode === 'hard' ? HARD_LEVEL[id] : mode === 'challenge' ? CHALLENGE[id] : mode === 'daily' ? dailyDef(id) : mode === 'endless' ? ENDLESS : null);
+export const defAt = (mode, id) => (mode === 'campaign' ? LEVEL[id] : mode === 'hard' ? HARD_LEVEL[id] : mode === 'challenge' ? CHALLENGE[id] : mode === 'daily' ? dailyDef(id) : mode === 'endless' ? ENDLESS : mode === 'raid' ? RAID_BY_ID[id] : null);
 
 /** Trao mọi huy hiệu vừa đủ điều kiện, kèm xu. battle: { r, mode, def } khi vừa xong trận; không có thì chỉ xét loại đếm dần. */
 export function award(save, battle = null) {

@@ -1,8 +1,10 @@
 // Thử thách: mỗi luật lạ là một tờ tranh.
-import { h, svg, button } from './dom.js';
+import { h, svg, button, tabs } from './dom.js';
 import { ICON } from './icons.js';
 import { plantFig, enemyFig, itemFig } from './art.js';
-import { CHALLENGES, challengeOpen, REPLAY_RATE } from '../meta.js';
+import { RAID, RAIDS } from '../data/raid.js';
+import { stars } from './bits.js';
+import { CHALLENGES, raidOpen, challengeOpen, REPLAY_RATE } from '../meta.js';
 import { TET_LEVELS, tetSeason, tetLine } from '../data/tet.js';
 import { pasteBox } from './duel.js';
 import { today } from './daily.js';
@@ -21,7 +23,7 @@ const COVER = {
   'bon-trum': (o) => [enemyFig('cuachua', {}, { ...o, cls: 'b1' }), enemyFig('heotinh', {}, { ...o, cls: 'b2' })],
 };
 
-export function challengesScreen(app) {
+export function challengesScreen(app, { tab = 'thu' } = {}) {
   const back = () => app.go('home');
   const season = tetSeason(today());
   const card = (c) => {
@@ -34,5 +36,20 @@ export function challengesScreen(app) {
   };
   const tet = season && [h('header', { class: 'tet-band' }, itemFig('lixi'), h('div', {}, h('h2', {}, season.name), h('p', {}, `${tetLine(season)} Ba màn này chỉ mở tới hết ngày ${season.until}.`))), ...TET_LEVELS.map(card)];
   const list = [...(tet || []), ...CHALLENGES.map(card)];
-  return { el: h('main', { class: 'scr chals f-cham', 'aria-label': 'Thử thách' }, app.beam('Thử thách', back), h('div', { class: 'chal-list scroll' }, list, pasteBox(app))), back };
+  const raid = (r) => {
+    const ok = raidOpen(app.save, r.id), got = app.save.raids[r.id] || 0;
+    return h('article', { class: `chal raid ${ok ? '' : 'shut'}` },
+      h('div', { class: 'cover', 'aria-hidden': 'true' }, r.raid.foes.slice(-3).map((f, i, a) => enemyFig(f, {}, { line: !ok, cls: `rf n${a.length} i${i}` }))), h('span', { class: 'raid-n' }, String(r.n)),
+      h('div', { class: 'chal-t' }, h('h2', {}, r.name), h('p', {}, r.desc),
+        h('div', { class: 'chal-go' }, got ? stars(got) : h('span', { class: 'tag' }, itemFig('coin'), int(r.reward)),
+          ok ? button(got ? 'Phá lại' : 'Vào phá', () => { app.audio.ui('open'); app.go('battle', { mode: 'raid', id: r.id }); }, { cls: got ? 'hoe' : 'son' }) : h('p', { class: 'locked' }, svg(ICON.lock), r.n === 1 ? `Qua màn ${RAID.after}` : `Phá vườn ${r.n - 1}`))));
+  };
+  const box = h('div', { class: 'chal-list scroll' }), bar = h('div', { class: 'nur-tabs' });
+  const show = (t) => {
+    app.params = { tab: (tab = t) };
+    bar.replaceChildren(tabs([['thu', 'Thử thách'], ['quai', 'Làm quái']], tab, (x) => { app.audio.ui('tap'); show(x); }, 'Thử thách'));
+    box.replaceChildren(...(tab === 'quai' ? RAIDS.map(raid) : [...list, pasteBox(app)])); box.scrollTop = 0;
+  };
+  show(tab);
+  return { el: h('main', { class: 'scr chals f-cham', 'aria-label': 'Thử thách' }, app.beam('Thử thách', back), h('div', { class: 'chal-wrap' }, bar, box)), back };
 }
