@@ -880,6 +880,8 @@ export function cuesFor(e, mem = {}, now = 0) {
     case 'bite': return [{ s: 'nhai', g: 0.6 }];
     case 'plantHit': return [{ s: 'cay-dau', g: 0.57 }];
     case 'plantDie': return [{ s: 'cay-chet', g: 0.8 }];
+    case 'combo': return [{ j: 'nang-cap', g: 0.7 }, { s: 'dong-bang', g: 0.35, d: 0.1, r: 1.3 }];
+    case 'cast': return e.kind === 'mua' ? [{ s: 'xit-chanh', g: 0.6, r: 0.8 }, { s: 'xit-chanh', g: 0.5, r: 1.1, d: 0.12 }, { s: 'dong-bang', g: 0.4, d: 0.18 }] : [{ s: 'trung-dua', g: 0.6 }, { s: 'bay-macco', g: 0.6, d: 0.06 }];
     case 'revive': return [{ j: 'song-lai', g: 0.9 }];
     case 'die': {
       if (e.boss) return [{ s: 'chet-trum', g: 0.85 }, { s: 'chieng', g: 0.7, d: 1.1 }];

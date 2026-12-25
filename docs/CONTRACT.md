@@ -37,9 +37,9 @@ state = {
   v: 1, mode, defId, def, garden, time, status: 'play'|'won'|'lost', rows: [..hàng dùng được], cols: 9,
   sun, lives,                      // lives: số lần còn chịu được quái lọt vào nhà (0 = lọt là thua)
   slots: [{ id, cost, cd, cdMax, uid? }],           // thẻ hạt giống; băng chuyền (belt) thì slots thay đổi liên tục
-  plants: [{ uid, id, row, col, level, branch, hp, maxHp, atkT, atkAnim, stunT, age, flash, haste }],
+  plants: [{ uid, id, row, col, level, branch, hp, maxHp, atkT, atkAnim, stunT, age, flash, haste, mix }],
   enemies: [{ uid, id, row, x, hp, maxHp, shield, maxShield, shell, maxShell, st, stT, stDur, slow, slowT, stunT, burn, burnT, vuln, vulnT, flash, air, boss, face }],
-  shots: [{ uid, kind: 'shot'|'lance'|'lob'|'spit', art: plantId|'boxit', row, x, x0, x1, t, dur, branch, level }],  // lob: x chạy x0->x1, vẽ cung theo t/dur
+  shots: [{ uid, kind: 'shot'|'lance'|'lob'|'spit', art: plantId|'boxit', row, x, x0, x1, t, dur, branch, level, mix }],  // lob: x chạy x0->x1, vẽ cung theo t/dur
   suns: [{ uid, x, row, amount, age, ttl, from: 'sky'|'plant' }],
   puddles: [{ uid, row, x, r, ttl }],
   warns: [{ kind: 'swoop'|'charge', row, col?, t, dur }],   // báo trước đòn của trùm
@@ -57,7 +57,7 @@ state = {
 ### Luật
 
 - **Nắng:** nắng trời theo `GARDEN.skyEvery/skyAmount`; nắng tồn tại 10 giây; `gui` tự nhặt sau `autoSun` giây.
-- **Thứ tự sửa chỉ số:** stats gốc → `l2` → nhánh → vườn ươm (`PLANT_META`) → thẻ → hào quang (haste chia `every` và `sunEvery` cho `1 + haste`, dmgAura nhân `dmg`). Hào quang cùng loại lấy cái mạnh nhất, không cộng. Lên cấp thì hồi đầy máu.
+- **Thứ tự sửa chỉ số:** stats gốc → `l2` → nhánh → ghép cây → vườn ươm (`PLANT_META`) → thẻ → hào quang (haste chia `every` và `sunEvery` cho `1 + haste`, dmgAura nhân `dmg`). Hào quang cùng loại lấy cái mạnh nhất, không cộng. Lên cấp thì hồi đầy máu.
 - **Bắn:** cây `shot/lance/lob/spray` chỉ đánh khi có quái hợp lệ trong tầm phía trước (x lớn hơn cây trừ 0,3) và `x <= 9.3`. Đạn `shot` trúng quái đầu tiên chạm phải; `lance` xuyên hết, mỗi con một lần; `lob` ngắm quái đất gần nhà nhất (hoặc nhiều máu nhất nếu `targetStrongest`), đón đầu theo tốc độ; `spray` trúng mọi quái trong tầm mỗi nhịp. `lanes: 1` là thêm hàng trên và hàng dưới.
 - **Quái bay** (`air`) không dính `trap`, không bị `lob` ngắm hay nổ trúng (trừ khi `lobbable`), không ăn cây.
 - **Giáp:** `shield` chỉ đỡ `shot`, `lance`, `spray`; `shell` đỡ mọi đòn. Sát thương lên giáp nhân `armorMul`; phần thừa không tràn qua máu.
@@ -68,11 +68,12 @@ state = {
 - **Thẻ:** đưa ra đúng lúc đợt kế chuẩn bị bắt đầu nếu đợt vừa xong nằm trong `cardsAfter` (vô tận: mỗi `cardEvery` đợt). 3 thẻ khác nhau theo trọng số độ hiếm, bỏ thẻ đã đủ `max`, bỏ thẻ chỉ dành cho cây không mang theo.
 - **Sao, xu:** xem `docs/superpowers/specs/2026-12-25-giu-vuon-design.md`. `coins` = xu từ quái × hệ số, cộng `reward` khi thắng (thưởng lần đầu và sao do phần tiến trình tính).
 
+- **Ghép cây** (`js/data/combos.js`, `js/engine/combos.js`): hai cây hợp nhau sát cạnh thì cùng mang `p.mix = 'id,id'`; bảng chỉ số đọc thêm `to[cây]` của từng cách ghép. Cặp vừa thành phát `combo`. Chỉ số `cast*` là chiêu tự tung, phát `cast`. Không cách ghép nào đổi máu tối đa. Tìm ra lần đầu: `findCombo(save, id)` ghi `save.combos` và thưởng `COMBO_COINS`.
 - **`def.rules`** (thử thách và phiên chợ): `noSky` `ban` `slots` `belt` `cardEveryWave` `noBuffalo` `bosses`; hệ số nhân: `budgetMul` ngân sách, `speedMul` tốc độ quái, `hpMul` máu quái thường, `skyMul` nhịp nắng trời, `costMul` giá hạt, `cdMul` thời gian hồi hạt, `plantHp` và `plantDmg` máu và sát thương của cây.
 
 ### Sự kiện (mọi sự kiện có `t`, thường kèm `row`, `x`)
 
-`place upgrade sell shoot{plant,uid} hit{dmg,art,crit} block{} armorBreak{uid,id} splash{r,art} spray{plant,uid,range,rows} trap{uid} freeze{uid} burn{uid} heal{uid} bite{uid} plantHit{uid} plantDie{id,col} revive{uid} die{id,uid,boss} jump{uid} charge{uid} spit{uid} bossSkill{id,kind} molt{uid} boom{r} sunSpawn{uid,from} sunPick{uid,amount} sunGone{uid} coin{n} waveStart{index,flag,boss} cardOffer{} cardPick{id} buffalo{} breach{} win{} lose{}`
+`combo{id,uid,uid2} cast{kind,plant,uid,r} place upgrade sell shoot{plant,uid} hit{dmg,art,crit} block{} armorBreak{uid,id} splash{r,art} spray{plant,uid,range,rows} trap{uid} freeze{uid} burn{uid} heal{uid} bite{uid} plantHit{uid} plantDie{id,col} revive{uid} die{id,uid,boss} jump{uid} charge{uid} spit{uid} bossSkill{id,kind} molt{uid} boom{r} sunSpawn{uid,from} sunPick{uid,amount} sunGone{uid} coin{n} waveStart{index,flag,boss} cardOffer{} cardPick{id} buffalo{} breach{} win{} lose{}`
 
 ## 3. Nhân vật: `docs/ART.md`
 
@@ -97,7 +98,7 @@ TITLE_SPRITES                                    // id cần nạp cho tranh bì
 // js/render/board.js
 createBoard(canvas) -> {
   layout, async prepare({ garden, def, plants: [id], enemies: [id] }), resize(w, h, dpr),
-  draw(state, events, dt, ui),     // ui = { slot: chỉ số thẻ đang chọn|null, hover: {row,col}|null, shovel: bool, focus: plantUid|null, calm: bool }
+  draw(state, events, dt, ui),     // ui = { slot: chỉ số thẻ đang chọn|null, hover: {row,col}|null, shovel: bool, focus: plantUid|null, calm: bool, known: [id cách ghép đã biết] }
   sunAt(px, py, state) -> uid|null, plantAt(px, py, state) -> uid|null,
   sunFly(px, py, amount)           // nắng bay về đồng hồ nắng, tọa độ canvas
 }
@@ -106,7 +107,7 @@ createBoard(canvas) -> {
 ## 5. Tiến trình: `js/meta.js` (thuần) và `js/save.js`
 
 ```js
-newSave() -> { v: 1, coins, levels: {id: số sao}, plants: {id: cấp}, bought: [id], home: {id: cấp}, endless: { best, kills }, challenges: {id: true}, daily: { day, streak, days, went, won, score, stars, top }, seen: { enemies: [id], tips: [id] }, loadout: [id], settings: { music, sfx, calm, speed } }
+newSave() -> { v: 1, coins, levels: {id: số sao}, plants: {id: cấp}, bought: [id], home: {id: cấp}, endless: { best, kills }, challenges: {id: true}, daily: { day, streak, days, went, won, score, stars, top }, combos: [id], seen: { enemies: [id], tips: [id] }, loadout: [id], settings: { music, sfx, calm, speed } }
 unlocked(save) -> [plantId]       plantState(save, id) -> 'open' | { need: 'level', level } | { need: 'coins', coins, ready }
 slotCount(save)                   levelOpen(save, id)      challengeOpen(save, id)      endlessOpen(save)
 buyPlant(save, id) / upPlant(save, id) / upHome(save, id) -> { ok, reason?, save }

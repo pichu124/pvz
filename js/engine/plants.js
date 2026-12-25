@@ -3,6 +3,7 @@ import { PLANT } from '../data/plants.js';
 import { newUid, rnd, covers, grounded, SIGHT_X } from './util.js';
 import { statsOf, auraAt, auraSources } from './stats.js';
 import { hurt, onHit, applyStun, applySlow, within } from './combat.js';
+import { link, stepCast } from './combos.js';
 import { fireStraight, fireLob, lobTarget } from './shots.js';
 
 const ANIM = 0.35;      // thời gian một động tác đánh
@@ -78,6 +79,7 @@ function stepTrap(c, p, st, dmg, rate) {
 const AURA = {}; // dùng lại một ô nhớ cho mọi cây trong bước
 
 export function stepPlants(c) {
+  link(c);
   const { s, dt } = c, sources = auraSources(s, c.d);
   for (const p of s.plants) {
     if (p.dead) continue;
@@ -99,6 +101,7 @@ export function stepPlants(c) {
       if (p.load && p.atkAnim >= RELEASE) { p.load = false; release(c, p, st, kind, dmg); }
       if (p.atkAnim >= 1) p.atkAnim = 0;
     }
+    if (st.castEvery) stepCast(c, p, st, rate, dmg);
     if (kind === 'sun') {
       p.atkT -= rate;
       if (p.atkT <= 0) {

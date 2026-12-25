@@ -15,7 +15,8 @@ import { ENEMY, BOSSES } from '../data/enemies.js';
 import { CARD } from '../data/cards.js';
 import { PLANT } from '../data/plants.js';
 import { DAILY } from '../data/daily.js';
-import { applyResult, enemiesOf, SPEEDS } from '../meta.js';
+import { COMBO, COMBO_COINS } from '../data/combos.js';
+import { applyResult, enemiesOf, findCombo, SPEEDS } from '../meta.js';
 
 const DT = 1 / 60, MAX_STEPS = 5, SLOW = 0.25;
 const WHY = { nang: 'Chưa đủ nắng', hoi: 'Hạt đang hồi', day: 'Ô này có cây rồi', nuoc: 'Ô ngập chỉ trồng được Sen', chan: 'Gốc cây chắn ô này', hang: 'Hàng này chưa có đất trồng', max: 'Cây đã lên cấp cao nhất', het: 'Hết lượt rồi' };
@@ -259,8 +260,17 @@ export function battleScreen(app, params) {
     clearTimeout(bannerT);
     bannerT = setTimeout(() => banner.replaceChildren(), 2100);
   }
+  /** Lần đầu ghép ra: khoe tên chiêu, ghi Sổ tay, thưởng xu. */
+  function found(cid) {
+    if (app.save.combos.includes(cid)) return;
+    app.update(findCombo(app.save, cid));
+    const c = COMBO[cid];
+    shout(c.name, 'mix', h('span', { class: 'mix-figs' }, c.pair.map((x) => plantFig(x, {}))));
+    app.toast(`Chiêu ghép mới, thêm ${COMBO_COINS} xu. ${c.desc}`, 3600);
+  }
   function hear(events) {
     for (const ev of events) {
+      if (ev.t === 'combo') found(ev.id);
       if (ev.t === 'waveStart') {
         if (ev.boss) shout(`${ENEMY[ev.boss].name} tới!`, 'boss', enemyFig(ev.boss, {}));
         else if (ev.flag) shout('Đợt lớn ập tới!', 'flag', svg(ICON.flag));
@@ -343,7 +353,7 @@ export function battleScreen(app, params) {
       }
       if (n >= cap) acc = Math.min(acc, DT); // máy chậm thì trận chậm theo, không chạy bù
     }
-    ui.calm = app.calm; ui.noCall = tutor.noCall;
+    ui.known = app.save.combos; ui.calm = app.calm; ui.noCall = tutor.noCall;
     board.draw(state, events, paused ? 0 : real * (run ? Math.max(1, rate) : 1), ui);
     if (events.length) { app.audio.play(events, { quiet: ui.speed >= 3 }); hear(events); }
     hud.update(state, ui);

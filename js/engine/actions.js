@@ -3,6 +3,7 @@ import { PLANT, SELL_RATE } from '../data/plants.js';
 import { COLS, context, newUid } from './util.js';
 import { baseStats, derived, effectiveAs, upgradeCost } from './stats.js';
 import { sweep, removePlant } from './combat.js';
+import { link } from './combos.js';
 import { reroll, choose } from './cards.js';
 import { callEarly } from './waves.js';
 
@@ -35,7 +36,10 @@ export function place(s, slotIndex, row, col) {
   };
   s.plants.push(p);
   if (slot.uid) s.slots.splice(slotIndex, 1); else slot.cd = slot.cdMax;
-  return { ok: true, events: [{ t: 'place', plant: id, uid: p.uid, row, col, x: col + 0.5 }] };
+  const c = context(s);
+  c.ev.push({ t: 'place', plant: id, uid: p.uid, row, col, x: col + 0.5 });
+  link(c);
+  return { ok: true, events: c.ev };
 }
 
 const nextSteps = (p) => {
@@ -61,7 +65,7 @@ export function upgrade(s, plantUid, branch = null) {
   p.spent += cost;
   p.level++;
   p.branch = go.branch;
-  p.maxHp = p.hp = baseStats(s, derived(s), p.id, p.level, p.branch).hp;
+  p.maxHp = p.hp = baseStats(s, derived(s), p.id, p.level, p.branch, p.mix).hp;
   return { ok: true, events: [{ t: 'upgrade', plant: p.id, uid: p.uid, level: p.level, branch: p.branch, row: p.row, x: p.col + 0.5 }] };
 }
 
@@ -74,7 +78,7 @@ export function upgradeInfo(s, plantUid) {
   const cur = effectiveAs(s, p, p.level, p.branch);
   const next = nextSteps(p).map(({ branch, step }) => {
     const to = effectiveAs(s, p, p.level + 1, branch), cost = upgradeCost(s, step), now = {}, after = {};
-    for (const k in to) if (tidy(to[k]) !== tidy(cur[k] ?? 0)) { now[k] = tidy(cur[k] ?? 0); after[k] = tidy(to[k]); }
+    for (const k in to) if (typeof to[k] === 'number' && tidy(to[k]) !== tidy(cur[k] ?? 0)) { now[k] = tidy(cur[k] ?? 0); after[k] = tidy(to[k]); }
     return { branch, name: step.name || `${PLANT[p.id].name} cấp 2`, desc: step.desc, cost, afford: s.sun >= cost, now, after };
   });
   return { level: p.level, next, sell: refundOf(p) };
@@ -87,6 +91,7 @@ export function sell(s, plantUid) {
   s.sun += refund;
   removePlant(c, p);
   sweep(c);
+  link(c);
   return { ok: true, refund, events: [{ t: 'sell', plant: p.id, uid: p.uid, refund, row: p.row, col: p.col, x: p.col + 0.5 }] };
 }
 

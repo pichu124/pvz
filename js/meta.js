@@ -3,6 +3,7 @@ import { PLANTS, PLANT } from './data/plants.js';
 import { LEVELS, LEVEL, ENDLESS, CHALLENGES, CHALLENGE } from './data/levels.js';
 import { PLANT_META, HOME, HOME_BY_ID, BASE_SLOTS } from './data/nursery.js';
 import { ENEMY } from './data/enemies.js';
+import { COMBO, COMBO_COINS } from './data/combos.js';
 import { DAILY, dailyDef, dailyScore, dayNumber } from './data/daily.js';
 
 export const REPLAY_RATE = 0.4; // thắng lại màn cũ được 40% thưởng
@@ -19,6 +20,7 @@ export const newSave = () => ({
   endless: { best: 0, kills: 0 },
   challenges: {},
   daily: { day: '', streak: 0, days: 0, went: false, won: false, score: 0, stars: 0, top: 0 },
+  combos: [],
   seen: { enemies: [], tips: [] },
   loadout: [],
   settings: { music: 0.6, sfx: 0.8, calm: false, speed: 1 },
@@ -57,6 +59,7 @@ export function normalizeSave(raw) {
     endless: { best: int(en.best, 0, 1e6), kills: int(en.kills, 0, 1e9) },
     challenges: Object.fromEntries(Object.entries(isObj(raw.challenges) ? raw.challenges : {}).filter(([k, v]) => v === true && has(CHALLENGE, k))),
     daily: dailyOf(raw.daily),
+    combos: ids(raw.combos, (id) => has(COMBO, id)),
     seen: { enemies: ids(seen.enemies, (id) => has(ENEMY, id)), tips: ids(seen.tips, () => true).slice(0, 200) },
     loadout: ids(raw.loadout, known),
     settings: {
@@ -192,6 +195,12 @@ export function applyResult(save, { mode, id, result }) {
 export function markSeen(save, kind, id) {
   if (save.seen[kind].includes(id)) return save;
   return { ...save, seen: { ...save.seen, [kind]: [...save.seen[kind], id] } };
+}
+
+/** Tìm ra một cách ghép: ghi vào Sổ tay và thưởng xu, chỉ lần đầu. */
+export function findCombo(save, id) {
+  if (!has(COMBO, id) || save.combos.includes(id)) return save;
+  return { ...save, coins: save.coins + COMBO_COINS, combos: [...save.combos, id] };
 }
 
 /** Các loại quái có thể gặp trong một màn, trùm đứng cuối. */

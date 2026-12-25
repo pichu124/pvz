@@ -5,6 +5,7 @@ import { plantFig, itemFig } from './art.js';
 import { plantField } from './bits.js';
 import { PLANT } from '../data/plants.js';
 import { diffStats, listStats, int } from './format.js';
+import { COMBO } from '../data/combos.js';
 import { diffRows } from './nursery.js';
 import { upgradeInfo, effective } from '../engine/battle.js';
 
@@ -31,11 +32,12 @@ export function createPopover(app, act) {
       body = h('div', { class: 'pop-two' }, info.next.map((n) => h('article', { class: 'branch' }, h('div', { class: `portrait ${field}` }, plantFig(p.id, { level: 3, branch: n.branch }, { live: true })), h('h3', {}, n.name), h('p', { class: 'pop-d' }, n.desc), diffRows(diffStats(n.now, n.after, 4)), pay(n, p, 'Chọn'))));
     } else body = h('ul', { class: 'facts' }, listStats(effective(state, p), 6).map(([a, b]) => h('li', {}, a, h('b', {}, b))));
     const act0 = document.activeElement, keep = el.contains(act0) && act0.dataset?.b;
-    el.replaceChildren(head, body);
+    const mix = (p.mix || '').split(',').filter(Boolean);
+    el.replaceChildren(head, ...(mix.length ? [h('p', { class: 'pop-mix' }, 'Đang ghép: ', h('b', {}, mix.map((id) => COMBO[id].name).join(', ')))] : []), body);
     el.classList.toggle('two', info.next.length === 2);
     if (keep != null && keep !== false) (el.querySelector(`.up[data-b="${keep}"]`) || el.querySelector('.up') || el.querySelector('.pop-x')).focus({ preventScroll: true });
   }
-  const signature = (state, p) => { const i = upgradeInfo(state, p.uid); return `${p.uid}|${p.level}|${i.sell}|${i.next.map((n) => `${n.cost}${n.afford}${JSON.stringify(n.after)}`)}`; };
+  const signature = (state, p) => { const i = upgradeInfo(state, p.uid); return `${p.uid}|${p.level}|${p.mix || ''}|${i.sell}|${i.next.map((n) => `${n.cost}${n.afford}${JSON.stringify(n.after)}`)}`; };
 
   function placeAt(p, layout, stage, host) {
     el.style.left = el.style.top = '';

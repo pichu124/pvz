@@ -1,6 +1,7 @@
 // Bảng chỉ số của cây sau mọi nâng cấp, và tổng hiệu ứng riêng của thẻ.
-// Thứ tự: gốc, cấp 2, nhánh, vườn ươm, thẻ, rồi hào quang.
+// Thứ tự: gốc, cấp 2, nhánh, ghép cây, vườn ươm, thẻ, rồi hào quang.
 import { PLANT } from '../data/plants.js';
+import { COMBO } from '../data/combos.js';
 import { CARD } from '../data/cards.js';
 import { PLANT_META, HOME_BY_ID } from '../data/nursery.js';
 
@@ -9,6 +10,7 @@ export function applyMods(st, m) {
   // Nhân vào chỉ số cây không có thì bỏ qua: thẻ "+15% sát thương" không biến tường thành cây bắn.
   if (m.mul) for (const k in m.mul) if (k in st) st[k] *= m.mul[k];
   if (m.add) for (const k in m.add) st[k] = (st[k] || 0) + m.add[k];
+  if (m.max) for (const k in m.max) st[k] = Math.max(st[k] || 0, m.max[k]);
 }
 
 export const metaLevel = (s, id) => s.meta.plants[id] || 0;
@@ -16,10 +18,11 @@ export const homeLevel = (s, id) => Math.min(s.meta.home[id] || 0, HOME_BY_ID[id
 
 const matches = (m, plant, level) => (!m.plant || m.plant === plant.id) && (!m.tag || plant.tags.includes(m.tag)) && (!m.minLevel || level >= m.minLevel);
 
-function build(s, id, level, branch) {
+function build(s, id, level, branch, mix) {
   const def = PLANT[id], st = { ...def.stats };
   if (level >= 2) applyMods(st, def.l2);
   if (level >= 3 && branch) applyMods(st, def[branch]);
+  if (mix) for (const m of mix.split(',')) if (COMBO[m]?.to[id]) applyMods(st, COMBO[m].to[id]);
   const up = 1 + PLANT_META.per * metaLevel(s, id);
   for (const k of PLANT_META.keys) if (k in st) st[k] *= up;
   for (const cid in s.cards.owned) {
@@ -56,20 +59,21 @@ export function derived(s) {
   return d;
 }
 
-export function baseStats(s, d, id, level, branch) {
-  const key = id + level + (branch || '');
+/** mix: danh sách cặp ghép đang có, như p.mix. */
+export function baseStats(s, d, id, level, branch, mix = '') {
+  const key = `${id}${level}${branch || ''}|${mix}`;
   let st = d.base.get(key);
-  if (!st) d.base.set(key, st = build(s, id, level, branch));
+  if (!st) d.base.set(key, st = build(s, id, level, branch, mix));
   return st;
 }
-export const statsOf = (c, p) => baseStats(c.s, c.d, p.id, p.level, p.branch);
+export const statsOf = (c, p) => baseStats(c.s, c.d, p.id, p.level, p.branch, p.mix);
 
 /** Những cây đang phủ hào quang lên cây khác; gom một lần rồi dùng cho cả sân. */
 export function auraSources(s, d) {
   const out = [];
   for (const q of s.plants) {
     if (q.dead || q.stunT > 0) continue; // cây choáng thì thôi che chở
-    const st = baseStats(s, d, q.id, q.level, q.branch);
+    const st = baseStats(s, d, q.id, q.level, q.branch, q.mix);
     if (st.auraRadius && (st.haste || st.dmgAura || st.healAura)) out.push({ q, st });
   }
   return out;
@@ -89,7 +93,7 @@ export function auraAt(sources, p, out = {}) {
 }
 
 export function effectiveAs(s, p, level, branch) {
-  const d = derived(s), st = { ...baseStats(s, d, p.id, level, branch) }, a = auraAt(auraSources(s, d), p);
+  const d = derived(s), st = { ...baseStats(s, d, p.id, level, branch, p.mix) }, a = auraAt(auraSources(s, d), p);
   if (st.every) st.every /= 1 + a.haste;
   if (st.sunEvery) st.sunEvery /= 1 + a.haste;
   if (st.dmg) st.dmg *= 1 + a.dmgAura;

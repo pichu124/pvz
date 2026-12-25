@@ -53,7 +53,7 @@ T('tre', 'b', 'phóng nhanh gần gấp đôi', () => { const n = (lv, br) => { 
 T('chanh', 'a', 'tầm 3,6 ô, quái dễ bị thương thêm', () => { const s = lab(); plant(s, 'chanh', 2, 2, 3, 'a'); const e = dummy(s, 2, 6), far = dummy(s, 2, 6.2); run(s, 1); assert.ok(lost(e) > 0); assert.equal(e.vuln, 0.35); assert.equal(lost(far), 0); });
 T('chanh', 'b', 'xịt cả 3 hàng', () => { const s = lab(); plant(s, 'chanh', 2, 2, 3, 'b'); const es = [1, 2, 3].map((r) => dummy(s, r, 4)), out = dummy(s, 0, 4); const ev = run(s, 1); es.forEach((e) => assert.ok(lost(e) > 0)); assert.equal(lost(out), 0); assert.deepEqual(ev.find((e) => e.t === 'spray').rows, [1, 2, 3]); });
 T('gung', 'a', 'cây xung quanh gây thêm 35% sát thương', () => {
-  const s = lab(); plant(s, 'gung', 2, 1, 3, 'a'); const p = plant(s, 'ot', 2, 0); const e = dummy(s, 2, 5); run(s, 3, until('hit')); near(lost(e), 27); near(p.haste, 0.35);
+  const s = lab(); plant(s, 'gung', 1, 1, 3, 'a'); /* chéo góc: chỉ hào quang, không ghép cây */ const p = plant(s, 'ot', 2, 0); const e = dummy(s, 2, 5); run(s, 3, until('hit')); near(lost(e), 27); near(p.haste, 0.35);
   const n = (g) => { const t = lab(); if (g) plant(t, 'gung', 2, 1); plant(t, 'ot', 2, 0); dummy(t, 2, 5); return count(run(t, 40), 'shoot'); }; near(n(1) / n(0), 1.2, 0.05, 'Gừng cấp 1 tăng nhịp 20%');
   const m = (g) => { const t = lab(); if (g) plant(t, 'gung', 2, 1, 2); plant(t, 'sen', 2, 0); return count(run(t, 120), 'sunSpawn'); }; assert.ok(m(1) > m(0));
 });

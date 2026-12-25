@@ -51,6 +51,7 @@ const line = (g, d, color, lw) => { g.strokeStyle = color; g.lineWidth = lw; g.s
 // Mẫu in: [nửa rộng, nửa cao, hàm vẽ quanh gốc 0,0]. c, c2: màu chính và màu bóng.
 const SHAPES = {
   drop: [9, 13, (g, c, c2) => { both(g, new Path2D('M0 -10C5 -3 7 1 7 4A7 7 0 0 1 -7 4C-7 1 -5 -3 0 -10Z'), c); line(g, 'M-3 4A3.4 3.4 0 0 0 0 7', c2, 2.2); }],
+  knot: [17, 17, (g, c, c2) => { for (const [col, lw] of [[INK, 9.5], [null, 4.6]]) { g.lineWidth = lw; g.strokeStyle = col || c; g.beginPath(); g.arc(-5, 0, 7.5, 0, TAU); g.stroke(); g.strokeStyle = col || c2; g.beginPath(); g.arc(5, 0, 7.5, 0, TAU); g.stroke(); } g.strokeStyle = c; g.beginPath(); g.arc(-5, 0, 7.5, -1.2, 0.1); g.stroke(); }],
   leaf: [16, 10, (g, c, c2) => { both(g, new Path2D('M-13 1C-7 -9 5 -9 13 0C5 8 -7 8 -13 1Z'), c); line(g, 'M-9 1L8 0M-2 0L2 -4M-2 1L3 4', c2, 2); }],
   petal: [10, 12, (g, c, c2) => { both(g, new Path2D('M0 10C-10 2 -8 -8 0 -10C8 -8 10 2 0 10Z'), c); line(g, 'M0 6V-4', c2, 2); }],
   seed: [6, 6, (g, c) => both(g, new Path2D('M-3.6 0A3.6 3 0 1 0 3.6 0A3.6 3 0 1 0 -3.6 0Z'), c, 2.6)],

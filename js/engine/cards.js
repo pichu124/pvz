@@ -75,7 +75,7 @@ export function refresh(s) {
     slot.cdMax = max;
   }
   for (const p of s.plants) {
-    const max = baseStats(s, d, p.id, p.level, p.branch).hp;
+    const max = baseStats(s, d, p.id, p.level, p.branch, p.mix).hp;
     if (max === p.maxHp) continue;
     p.hp *= max / p.maxHp;
     p.maxHp = max;

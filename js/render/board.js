@@ -6,6 +6,8 @@ import { SpriteBank, layerOn } from './sprites.js';
 import { makeLayout, ROWS, COLS } from './layout.js';
 import { paintGround as paintScene, paintAmbient } from './scenery.js';
 import { PLANT_ART, ENEMY_ART, ITEM_ART } from '../art/index.js';
+import { linksOf } from '../engine/combos.js';
+import { comboOf, COMBO } from '../data/combos.js';
 import { canPlace, effective } from '../engine/battle.js';
 import { createFx } from './fx.js';
 
@@ -403,6 +405,8 @@ export function createBoard(canvas) {
         case 'block': { const s = foeSpot(ev); if (s.r) { s.r.art = ev.art; s.r.b.v -= 1.6; } fx.block(s.x + s.l * 0.8, s.y - s.h * 0.45 + (Math.random() - 0.5) * 24 * u); break; }
         case 'armorBreak': { const s = foeSpot(ev); if (s.r) s.r.b.v = -6; fx.armorBreak(s.x + s.l * 0.3, s.y - s.h * 0.55, s.floor, ev.id); if (s.boss) fx.jolt(0.6); break; }
         case 'splash': fx.splash(L.px(ev.x) + nudge(), L.py(ev.row) - 12 * u, ev.r * L.cellW, ev.art, L.py(ev.row)); if (ev.art === 'mit' || ev.art === 'dua') fx.jolt(0.14); break;
+        case 'combo': { const x = L.px(ev.x), y = L.py(ev.row) - 40 * u; for (const q of [ev.uid, ev.uid2]) { const r = plants.get(q); if (r) { r.b.v = -5; r.up = 0.4; } } fx.ring(x, y + 30 * u, 74 * u, C.hoeSang, { life: 0.5, w: 8 }); fx.comb(x, y, 26, 74, 12, C.laSang, { life: 0.42, w: 6 }); fx.word(COMBO[ev.id].name, x, y - 62 * u, Math.max(15, 25 * u), C.hoeSang, { life: 1.3, rim: C.laDam }); break; }
+        case 'cast': cast(ev); break;
         case 'boom': fx.boom(L.px(ev.x) + nudge(), L.py(ev.row) - 46 * u, ev.r * L.cellW, L.py(ev.row)); break;
         case 'spray': squirt(ev); break;
         case 'shoot': muzzle(ev); break;
@@ -447,6 +451,22 @@ export function createBoard(canvas) {
     if (PLANT[ev.plant].attack === 'lob') { r.b.v = 3.5; return; }
     r.b.kv -= 46 * u;
     fx.comb(x, y, 5, 24, 4, c, { a0: -0.8, a1: 0.8, life: 0.15, w: 4 });
+  }
+
+  /** Chiêu ghép tự tung: mưa chua lạnh trút xuống, hoặc măng đâm lên. */
+  function cast(ev) {
+    const x = L.px(ev.x) + nudge(), y = L.py(ev.row), R = ev.r * L.cellW, r = plants.get(ev.uid);
+    if (r) r.b.v = -6;
+    if (ev.kind === 'mua') {
+      fx.ring(x, y, R, C.bangDam, { life: 0.55, w: 9, sq: 0.46 });
+      fx.puff(x, y - 190 * u, 7, C.diep, { c2: C.bangDam, size: 1.5, v: 1.2 });
+      for (let i = 0; i < 26; i++) { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * R, fy = y + Math.sin(a) * d * 0.46; fx.bit(i % 3 ? fx.stamp('drop', i % 2 ? C.laSang : C.bang, C.diep) : fx.stamp('snow', C.diep), x + Math.cos(a) * d, fy - 190 * u, { vx: 0, vy: 560, g: 300, rot: Math.PI, vr: 0, size: 0.8 + Math.random() * 0.4, life: 0.3 + Math.random() * 0.12, delay: Math.random() * 0.35, floor: fy }); }
+    } else {
+      fx.jolt(0.3); fx.ring(x, y, R, C.laSang, { life: 0.4, w: 9, sq: 0.46 });
+      fx.dust(x, y, 6, { v: 1.8, size: 1.2 });
+      for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU, d = R * (0.3 + 0.55 * Math.random()), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d * 0.46; fx.pop(fx.stamp('thorn', i % 2 ? C.laSang : C.hoe, C.laDam), px, py - 26 * u, { size: 2.6, rot: Math.cos(a) * 0.3, life: 0.42 }); }
+      fx.spray('clod', [C.dat, C.datSang], 9, x, y - 6 * u, { c2: C.datDam, dir: -Math.PI / 2, spread: 2.2, v: [180, 380], floor: y, life: 0.6 });
+    }
   }
 
   /** Chanh xịt: vài tia lượn và giọt bay hết tầm. */
@@ -613,6 +633,7 @@ export function createBoard(canvas) {
 
   // ---- đạn --------------------------------------------------------------------
   const TAIL = { ot: ['tailFire', C.son, C.hoeSang], bacha: ['tailCold', C.diep, C.bangDam], tre: ['tailWind', C.diep, 'rgba(42,26,20,.45)'] };
+  const GLOW = { ot: [C.hoeSang, C.son], bacha: [C.diep, C.chamSang], tre: [C.laSang, C.la] };
   function shotId(s) {
     const base = `${s.kind}-${s.art}`;
     return s.branch && ITEM_ART[`${base}-${s.branch}`] ? `${base}-${s.branch}` : base;
@@ -642,6 +663,8 @@ export function createBoard(canvas) {
     // Nòng mỗi cây cao thấp khác nhau; đạn lượn về ngang thân quái trong khoảng một ô.
     const h0 = muzzleH(s.art), h1 = s.kind === 'lance' ? 46 * u : 52 * u, z = clamp(Math.abs(s.x - r.x) / 1.1), y = L.py(row) - h0 + (h0 - h1) * z * z * (3 - 2 * z);
     const tilt = z < 1 && s.kind !== 'spit' ? Math.atan2((h0 - h1) * 6 * z * (1 - z) + (s.row - r.row0) * L.cellH * (1 - e) * 1.2, 1.1 * L.cellW) : 0;
+    // Đạn của cây đang ghép có quầng sáng phía sau
+    if (s.mix) stampAt(fx.stamp('halo', ...(GLOW[s.art] || [C.hoeSang, C.hoe])), x, y, u * (0.62 + 0.06 * Math.sin(clock * 22 + s.uid)), 0.85, clock * 3);
     const t = TAIL[s.art];
     if (t && s.kind !== 'spit') {
       const st = fx.stamp(...t), run = Math.min(1, Math.max(0, L.px(s.x) - L.px(r.x)) / (st.hw * 2 * u)), lance = s.kind === 'lance';
@@ -693,6 +716,15 @@ export function createBoard(canvas) {
     if (st.auraRadius) for (const r of rows) for (let c = 0; c < COLS; c++) if ((r !== row || c !== col) && Math.abs(r - row) <= st.auraRadius && Math.abs(c - col) <= st.auraRadius) { tile(tiles.reach, r, c, a); stampAt(sun, L.px(c + 0.5), L.y0 + (r + 0.5) * L.cellH, Math.max(u * 1.25, 0.6), a * (0.72 + 0.28 * Math.sin(clock * 4)), clock * 0.4); }
   }
 
+  /** Nút thắt lá: dấu của chiêu ghép. */
+  const knot = (x, y, k = 1) => stampAt(fx.stamp('knot', C.laSang, C.hoeSang), x, y, Math.max(u, 0.55) * k);
+  function drawLinks(state) {
+    for (const { a, b } of linksOf(state.plants)) {
+      const same = a.row === b.row, x = L.px((a.col + b.col) / 2 + 0.5), y = (L.py(a.row) + L.py(b.row)) / 2;
+      knot(x, same ? y - 4 * u : y - L.cellH * 0.5 + 8 * u, 0.8 + 0.05 * Math.sin(clock * 3 + a.uid));
+    }
+  }
+
   /** Ô đặt được hay không, bỏ qua chuyện thiếu nắng hoặc hạt đang hồi. */
   function cellOpen(state, slot, row, col) {
     const r = canPlace(state, slot, row, col);
@@ -709,6 +741,9 @@ export function createBoard(canvas) {
       for (const row of state.rows) for (let c = 0; c < COLS; c++) if (!(hv && hv.row === row && hv.col === c) && cellOpen(state, ui.slot, row, c)) tile(tiles.ok, row, c, a);
       if (hv) { const ok = cellOpen(state, ui.slot, hv.row, hv.col); if (ok) paintReach(PLANT[slot.id].attack, PLANT[slot.id].stats, hv.row, hv.col, state.rows, 0.85); tile(ok ? tiles.on : tiles.bad, hv.row, hv.col); }
     } else if (ui.shovel && hv) { const r = findPlant(hv); if (r) { r.wig = true; tile(tiles.sell, hv.row, hv.col); } }
+    if (slot && ui.known) { // ô nào đặt xuống là ra chiêu ghép đã biết thì cắm dấu
+      for (const p of state.plants) if (ui.known.includes(comboOf(slot.id, p.id)?.id)) for (const [r, c] of [[p.row, p.col - 1], [p.row, p.col + 1], [p.row - 1, p.col], [p.row + 1, p.col]]) if (c >= 0 && c < COLS && cellOpen(state, ui.slot, r, c)) knot(L.px(c + 0.5), L.y0 + (r + 0.5) * L.cellH, 1.25 + 0.12 * Math.sin(clock * 5));
+    }
     const f = ui.focus != null && plants.get(ui.focus);
     if (f) {
       const p = f.last, st = effective(state, p);
@@ -841,6 +876,7 @@ export function createBoard(canvas) {
       case 3: drawShot(q.o, q.r); break;
       case 4: drawCow(q.o, q.r); break;
     }
+    drawLinks(state);
     bars(state);
     // Cây che mất dấu trên đất nên chỉ thêm một mũi nhọn trên đầu cây sắp bị bổ.
     for (const w of state.warns) if (w.kind === 'swoop' && w.col != null) { const k = clamp(w.t / w.dur); stampAt(fx.stamp('dive', C.son, C.hongSang), L.px(w.col + 0.5), L.py(w.row) - (136 - Math.abs(Math.sin(clock * (6 + 6 * k))) * 20) * u, Math.max(u, 0.6) * (1 + 0.35 * k)); }

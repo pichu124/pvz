@@ -280,3 +280,12 @@ input[type='range']::-moz-range-thumb { width: 25px; height: 29px; background: v
 .brag { justify-items: center; } .brag img { display: block; width: auto; height: auto; max-width: 100%; max-height: min(62vh, 640px); border: 3px solid var(--ink); border-radius: 6px; user-select: auto; -webkit-user-select: auto; } .brag .row { justify-content: center; } .brag .note { text-align: center; font-size: 15px; }
 .score { display: grid; justify-items: center; line-height: 1; } .score b { font-size: 50px; font-weight: 400; } .score small { font: 700 14px/1.3 var(--text); }
 [data-mode='rail'] .score b { font-size: 34px; }
+
+/* ================= Sổ tay: ghép cây ================= */
+.nur-body[data-tab='ghep'] { grid-template-columns: minmax(0, 1fr); } .nur-body[data-tab='ghep'] .shelf { display: none; }
+.mix-top { display: grid; gap: 4px; } .mix-top p { font-size: 15.5px; line-height: 1.4; max-width: 70ch; }
+.mixes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 12px 22px; }
+.mix { display: flex; align-items: center; gap: 7px; min-width: 0; } .almanac .mix .portrait { flex: none; width: 74px; height: 74px; padding: 4px; } .mix .plus { font-size: 26px; } .mix .ask { display: grid; place-items: center; font-size: 40px; color: var(--ink); background: var(--giay); border-style: dashed; }
+.mix-t { flex: 1; min-width: 0; padding-left: 5px; } .mix-t h3 { font-size: 21px; } .mix-t p { font-size: 14.5px; line-height: 1.35; } .mix.off .mix-t { opacity: .72; }
+.mix.off .portrait:not(.ask) { background: var(--giay-s, var(--giay)); }
+[data-mode='tall'] .almanac .mix .portrait, [data-mode='rail'] .almanac .mix .portrait { width: 60px; height: 60px; padding: 3px; } [data-mode='tall'] .mix-t h3, [data-mode='rail'] .mix-t h3 { font-size: 19px; } [data-mode='tall'] .mix .ask, [data-mode='rail'] .mix .ask { font-size: 32px; }

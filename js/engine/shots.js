@@ -13,7 +13,7 @@ export function fireStraight(c, p, st, row, dmg, back = 0) {
   const x0 = p.col + 0.5 - MUZZLE - back, x = p.col + 0.5 + MUZZLE - back;
   const shot = {
     uid: newUid(c.s), kind: PLANT[p.id].attack, art: p.id, row, x, x0, x1: OUT_X, t: 0, dur: (OUT_X - x) / st.projSpeed,
-    branch: p.branch, level: p.level, dmg, fx: st, freeze: 0,
+    branch: p.branch, level: p.level, dmg, fx: st, freeze: 0, mix: p.mix || '',
   };
   if (shot.kind === 'lance') shot.hit = [];
   if (st.freezeEvery) { p.n = (p.n || 0) + (back ? 0 : 1); if (!back && p.n % st.freezeEvery === 0) shot.freeze = st.freezeTime; }
@@ -38,7 +38,7 @@ export function fireLob(c, p, st, dmg, late = 0) {
   if (!e) return false;
   const x0 = p.col + 0.5, dur = 0.85 + 0.05 * Math.max(0, e.x - x0) + late;
   const x1 = Math.max(x0 - 0.3, e.x - (e.v || 0) * dur);
-  c.s.shots.push({ uid: newUid(c.s), kind: 'lob', art: p.id, row: p.row, x: x0, x0, x1, t: 0, dur, branch: p.branch, level: p.level, dmg, fx: st, freeze: 0, target: e.uid });
+  c.s.shots.push({ uid: newUid(c.s), kind: 'lob', art: p.id, row: p.row, x: x0, x0, x1, t: 0, dur, branch: p.branch, level: p.level, dmg, fx: st, freeze: 0, mix: p.mix || '', target: e.uid });
   return true;
 }
 
