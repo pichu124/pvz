@@ -85,6 +85,12 @@ export const ITEMS = [
     at('drops', `<path d="M5 34C1 40 3 44 6 44C9 44 11 40 5 34ZM12 42C8 48 10 52 13 52C16 52 18 48 12 42Z" fill="${C.bang}" stroke="${INK}" stroke-width="2.5"/>`, [9, 40]),
   ]),
   item('star', [at('all', `${vol('st', STAR, C.hoe, C.hoeDam, 4, 5)}<path d="M24 22L28 14M14 27L20 26" stroke="${C.diep}" stroke-width="4"/>`)]),
+  // Khóm phóng: trái khóm con xoay tít, bay đi rồi quay về.
+  ...['', '-a', '-b'].map((v) => item(`lance-khom${v}`, [
+    at('all', `${v === '-a' ? `<path d="M4 40C2 20 14 6 32 4M56 20C58 40 46 54 28 56" stroke="${INK}" stroke-width="8"/><path d="M4 40C2 20 14 6 32 4M56 20C58 40 46 54 28 56" stroke="${C.hoeSang}" stroke-width="3.5"/>` : ''}<path d="M22 18L14 5L25 10L30 1L35 10L46 5L38 18Z" fill="${C.la}" ${s}/>${vol(`kp${v}`, 'M30 15C43 15 49 24 49 35C49 48 41 56 30 56C19 56 11 48 11 35C11 24 17 15 30 15Z', C.hoe, C.hoeDam, 4, 4, `<path d="M8 26L38 58M20 16L52 48M52 24L20 58M38 14L8 44" stroke="${C.hoeDam}" stroke-width="2.6"/><path d="M18 30C19 25 22 22 26 21" stroke="${C.diep}" stroke-width="4"/>`)}${v === '-b' ? `<path d="M13 27L16 38L24 33L30 41L36 33L44 38L47 27C36 22 24 22 13 27Z" fill="${C.son}" ${s}/>` : ''}`),
+  ])),
+  // Ghe chợ nổi: nhìn hơi từ trên xuống, mũi ghe vẽ mắt.
+  { id: 'ghe', w: 150, h: 70, anchor: [75, 24], motion: () => ({}), layers: [{ id: 'all', pivot: [75, 24], svg: `${vol('ghe', 'M5 14C22 22 40 25 75 25C110 25 128 22 145 14C143 32 128 48 108 52H42C22 48 7 32 5 14Z', C.dat, C.datDam, 0, 9, `<path d="M10 30C40 40 110 40 140 30" stroke="${C.datDam}" stroke-width="3.5"/><path d="M44 46H106" stroke="${C.sonDam}" stroke-width="6"/>`)}<path d="M5 14C24 4 46 1 75 1C104 1 126 4 145 14C126 23 104 28 75 28C46 28 24 23 5 14Z" fill="${C.datSang}" ${S}/><path d="M24 14C40 7 56 6 75 6C94 6 110 7 126 14C110 20 94 22 75 22C56 22 40 20 24 14Z" fill="${C.dat}"/><path d="M48 8V20M66 6V22M84 6V22M102 8V20" stroke="${C.datDam}" stroke-width="3"/><ellipse cx="25" cy="31" rx="7" ry="5.5" fill="${C.diep}" ${s}/><circle cx="24" cy="31" r="2.6" fill="${INK}"/><ellipse cx="125" cy="31" rx="7" ry="5.5" fill="${C.diep}" ${s}/><circle cx="126" cy="31" r="2.6" fill="${INK}"/>` }] },
   // Vết nứt phủ lên vỏ, càng hoặc cây sắp gãy.
   item('crack', [at('all', `<path d="M31 6L38 19L29 28L39 36L32 45L37 58M38 19L51 15M29 28L13 24M39 36L54 42M32 45L19 52" stroke="${C.giay}" stroke-width="3"/><path d="M28 4L35 17L26 26L36 34L29 43L34 56M35 17L48 13M26 26L10 22M36 34L51 40M29 43L16 50" stroke="${INK}" stroke-width="4"/><path d="M31 15L38 17L33 22ZM30 31L38 33L33 38Z" fill="${INK}"/>`)]),
 ];

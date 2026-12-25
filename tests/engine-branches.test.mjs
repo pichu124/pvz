@@ -73,4 +73,17 @@ T('dua', 'b', 'ném nhanh hơn, gấp đôi sát thương lên trùm', () => {
   const t = lab(); plant(t, 'dua', 2, 0, 3, 'b'); const d = dummy(t, 2, 5); run(t, 3, until('hit')); near(lost(d), dmg3('dua', 'b'));
 });
 
-test('đủ bài kiểm cho cả 20 nhánh', () => { for (const p of PLANTS) for (const b of ['a', 'b']) assert.ok(covered.has(p.id + b), p.id + b); });
+T('khom', 'a', 'phóng nhanh hơn', () => { const n = (lv, br) => { const s = lab(); plant(s, 'khom', 2, 0, lv, br); dummy(s, 2, 4); return count(run(s, 40), 'shoot'); }; assert.ok(n(3, 'a') > n(2) * 1.2, `${n(3, 'a')} so với ${n(2)}`); });
+T('khom', 'b', 'bay hết sân, lượt về đau gấp đôi', () => {
+  const s = lab(); plant(s, 'khom', 2, 0, 3, 'b'); const near1 = dummy(s, 2, 3), far = dummy(s, 2, 8.5), hits = []; let shots = 0;
+  run(s, 9, (_, ev) => { shots += count(ev, 'shoot'); for (const e of ev) if (e.t === 'hit' && e.uid === near1.uid) hits.push(e.dmg); return hits.length >= 2 ? false : undefined; });
+  assert.ok(lost(far) > 0); near(hits[1] / hits[0], 2, 0.05);
+});
+T('thanhlong', 'a', 'phà xa 5 ô', () => { const s = lab(); plant(s, 'thanhlong', 2, 0, 3, 'a'); const e = dummy(s, 2, 5.4), far = dummy(s, 2, 6.2); run(s, 3); assert.ok(lost(e) > 0); assert.equal(lost(far), 0); assert.ok(e.burnT > 0); });
+T('thanhlong', 'b', 'trâu hơn, tự hồi, cây bên cạnh đánh đau hơn', () => {
+  const s = lab(); const p = plant(s, 'thanhlong', 1, 1, 3, 'b'), o = lab(), q = plant(o, 'thanhlong', 1, 1, 2); assert.ok(p.maxHp > q.maxHp * 1.2);
+  p.hp = 100; run(s, 2); near(p.hp, 150, 3);
+  const hit = (br) => { const t = lab(); if (br) plant(t, 'thanhlong', 1, 1, 3, br); plant(t, 'ot', 2, 0); const e = dummy(t, 2, 5); run(t, 3, until('hit')); return lost(e); }; near(hit('b') / hit(), 1.25, 0.02);
+});
+
+test('đủ bài kiểm cho cả 24 nhánh', () => { for (const p of PLANTS) for (const b of ['a', 'b']) assert.ok(covered.has(p.id + b), p.id + b); });

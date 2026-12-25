@@ -277,6 +277,10 @@ const DRAW = {
   'trung': () => draw(0.12, (o) => { modes(o, [[250, 1, 0.025, 0.6, 0.012]]); hiss(o, { dur: 0.06, d: 0.013, f: 1200, q: 0.7, g: 0.9, seed: 11 }); }),
   'trung-ot': () => draw(0.2, (o) => { modes(o, [[290, 0.9, 0.024, 0.7, 0.012]]); hiss(o, { dur: 0.05, d: 0.012, f: 1700, q: 0.7, g: 0.8, seed: 12 }); hiss(o, { at: 0.012, dur: 0.18, d: 0.05, type: 'hp', f: 3000, g: 0.4, grain: 500, seed: 13 }); }),
   'trung-bacha': () => draw(0.2, (o) => { modes(o, [[2350, 1, 0.026], [3610, 0.7, 0.02], [5240, 0.5, 0.012], [620, 0.5, 0.02, 0.4, 0.01]]); hiss(o, { dur: 0.05, d: 0.01, type: 'hp', f: 4000, g: 0.5, seed: 14 }); }, 0.16),
+  'ban-khom': () => draw(0.36, (o) => { for (let i = 0; i < 4; i++) hiss(o, { at: i * 0.055, dur: 0.07, a: 0.02, d: 0.02, f: 900 + i * 260, q: 2.2, g: 1.1 - i * 0.18, seed: 70 + i }); modes(o, [[420, 0.5, 0.03], [840, 0.25, 0.015]]); }),
+  'trung-khom': () => draw(0.24, (o) => { modes(o, [[240, 1, 0.045, 1, 0.01], [520, 0.7, 0.026], [1180, 0.35, 0.01]]); hiss(o, { dur: 0.05, d: 0.012, f: 1500, q: 0.8, g: 0.9, seed: 75 }); hiss(o, { at: 0.03, dur: 0.1, d: 0.03, f: 3200, g: 0.3, grain: 420, seed: 76 }); }),
+  'phun-lua': () => draw(0.55, (o) => { hiss(o, { dur: 0.5, a: 0.06, d: 0.13, type: 'lp', f: 1500, f1: 3200, q: 0.8, g: 1.3, seed: 77 }); hiss(o, { at: 0.08, dur: 0.4, d: 0.12, type: 'hp', f: 2600, g: 0.3, grain: 360, seed: 78 }); modes(o, [[96, 0.7, 0.1, 0.9, 0.03]]); }, 0.2),
+  'nuoc': () => draw(0.9, (o) => { hiss(o, { dur: 0.85, a: 0.22, d: 0.2, type: 'lp', f: 700, f1: 1900, q: 0.8, g: 1.1, seed: 79 }); for (const [at, f] of [[0.12, 520], [0.27, 700], [0.45, 460]]) modes(o, [[f, 0.35, 0.03, 1.6, 0.03]], at); }, 0.2),
   'trung-tre': () => draw(0.2, (o) => { modes(o, [[880, 1, 0.026], [1390, 0.75, 0.018], [2480, 0.4, 0.009], [310, 0.4, 0.03]]); hiss(o, { dur: 0.018, d: 0.004, f: 2600, q: 0.7, g: 0.9, seed: 15 }); modes(o, [[960, 0.45, 0.02], [1500, 0.3, 0.012]], 0.045); }),
   'trung-mit': () => draw(0.4, (o) => { modes(o, [[92, 1, 0.09, 0.9, 0.022], [170, 0.5, 0.05, 0.6, 0.02]]); hiss(o, { dur: 0.16, d: 0.035, type: 'lp', f: 1000, q: 0.8, g: 1.1, seed: 16 }); hiss(o, { at: 0.03, dur: 0.16, d: 0.035, f: 900, f1: 480, q: 2.5, g: 0.9, grain: 260, seed: 17 }); }, 0.22),
   'trung-dua': () => draw(0.45, (o) => { modes(o, [[505, 1, 0.055, 0.12, 0.012], [742, 0.75, 0.035, 0.1, 0.01], [1290, 0.35, 0.014], [104, 0.8, 0.09, 0.8, 0.02]]); hiss(o, { dur: 0.03, d: 0.006, f: 1500, q: 0.7, g: 0.8, seed: 18 }); }, 0.23),
@@ -319,6 +323,7 @@ const DRAW = {
   'gam-vuasau': () => draw(1.3, (o) => { voice(o, { dur: 1.15, f0: (u) => 74 + 16 * Math.sin(u * 9), amp: arc(0.15, 0.35), form: [[(u) => 380 + 260 * Math.sin(u * 16), 5, 1.2], [(u) => 900 + 420 * Math.sin(u * 21 + 1), 6, 0.8]], rough: 0.6, roughHz: 21, breath: 0.12, seed: 62 }); for (let k = 0; k < 7; k++) modes(o, [[230 + 45 * ((k * 3) % 5), 0.5, 0.035, -0.45, 0.03]], 0.12 + k * 0.13); }, 0.24),
   'gam-cuachua': () => draw(1.5, (o) => { modes(o, [[58, 1.6, 0.34, 1.1, 0.03], [97, 0.8, 0.18, 0.6, 0.02]]); hiss(o, { dur: 1.1, d: 0.2, type: 'lp', f: 900, f1: 160, g: 1.4, seed: 63 }); for (const at of [0.34, 0.46, 0.74, 0.86]) { modes(o, [[640, 0.9, 0.022], [1070, 0.8, 0.018], [1830, 0.5, 0.012]], at); hiss(o, { at, dur: 0.02, d: 0.004, f: 2600, g: 0.8, seed: 64 }); } for (let i = 0; i < o.length; i++) o[i] = Math.tanh(o[i]); }, 0.26),
   'gam-quachua': () => draw(1.3, (o) => { for (const [at, dur, f, g] of [[0.002, 0.3, 560, 0.75], [0.36, 0.72, 640, 1]]) voice(o, { at, dur, f0: (u) => f * (1.12 - 0.42 * u * u), amp: arc(0.08, 0.5), form: [[1150, 2.5, 1], [1850, 3.5, 0.9], [2950, 5, 0.5], [500, 2, 0.4]], rough: 0.8, roughHz: 64, breath: 0.22, jit: 0.03, g, seed: 65 }); }, 0.23),
+  'gam-sauchua': () => draw(1.6, (o) => { voice(o, { dur: 1.1, f0: (u) => 74 - 26 * u + 8 * Math.sin(u * 40), amp: arc(0.1, 0.5), form: [[(u) => 300 + 260 * Math.sin(u * 2.9), 2, 1.3], [900, 3, 0.7], [2100, 4, 0.35]], rough: 0.9, roughHz: 22, breath: 0.4, jit: 0.05, seed: 80, g: 1.5 }); for (const at of [0.86, 0.98]) { modes(o, [[420, 0.9, 0.03], [760, 0.7, 0.02], [1500, 0.4, 0.012]], at); hiss(o, { at, dur: 0.04, d: 0.01, f: 1900, g: 0.8, seed: 81 }); } hiss(o, { at: 0.9, dur: 0.6, a: 0.08, d: 0.14, type: 'lp', f: 1500, f1: 600, g: 1, seed: 82 }); for (let i = 0; i < o.length; i++) o[i] = Math.tanh(o[i] * 1.4); }, 0.27, 0.1),
   'gam-heotinh': () => draw(1.5, (o) => { voice(o, { dur: 1.3, f0: (u) => 62 + 74 * Math.sin(u * 2.9), amp: arc(0.12, 0.45), form: [[(u) => 420 + 380 * Math.sin(u * 2.8), 2, 1.2], [(u) => 1050 + 500 * Math.sin(u * 2.8), 2.6, 0.9], [2500, 4, 0.4]], rough: 0.8, roughHz: 31, breath: 0.35, jit: 0.05, seed: 66, g: 1.6 }); modes(o, [[55, 1, 0.4, 0.5, 0.05]], 0.1); for (let i = 0; i < o.length; i++) o[i] = Math.tanh(o[i] * 1.6); }, 0.27, 0.1),
 
   // Nắng, xu, thẻ, trồng trọt
@@ -622,6 +627,38 @@ export const SONGS = {
       [4, '', { nguyet: 'A2', trung: 'O4', trung2: 'P2', bass: 'b3', mo: 'w1', trong: 'tf' }, 1.05],
     ],
   },
+  // Ghe trôi chợ sớm: đàn kìm khảy như mái chèo, sáo rao hàng, phách nhẹ
+  cho: {
+    title: 'Ghe trôi chợ sớm', bpm: 96, beats: 4, root: 65, scale: 'bac', swing: 0.1, key: 65, g: 0.95,
+    ch: {
+      tranh: { s: 'tranh', g: 0.66, pan: -0.24, wet: 0.28 }, sao: { s: 'sao', g: 0.48, pan: 0.2, wet: 0.38 }, dem: { s: 'nguyet', g: 0.5, pan: 0.3, wet: 0.18, soft: true },
+      bass: { s: 'tram', oct: -1, g: 0.56, wet: 0.04, soft: true }, mo: { g: 0.2, pan: 0.42, wet: 0.24 }, trong: { g: 0.32, pan: -0.1, wet: 0.24 }, senh: { g: 0.14, pan: -0.45, wet: 0.24 },
+    },
+    chords: { I: "1, 4, 1 3 4 1' 3'", V: "4,, 2, 4, 2 4 5 2'", vi: "5,, 3, 5, 1 3 5 1'", ii: "2, 5, 2 4 5 2' 4'" },
+    pat: {
+      A1: "1 - 3 4 5~ - 4 3 | 4 - 5 4 3 - 1 - | 2 - 2 3 5 - 4 3 | 2 - 1 - 1~ - - .",
+      A2: "1' - 5 4 5 - 1' - | 2' - 1' 5 4~ - 5 4 | 3 - 4 5 4 3 2 - | 1 - - - 1~ - . .",
+      B1: "4 4 5 - 1' - 5 4 | 5~ - - - 3 - 4 - | 4 - 3 2 3 - 5, - | 1 - 2 3 2~ - - .",
+      B2: "4 4 5 - 1' - 2' - | 1'~ - - 5 4 5 4 3 | 2 - 3 4 3 - 2 1 | 1~ - - - - - . .",
+      C1: "5/ - - - 5 - 4 - | 5~ - - - - - . . | 1'/ - - - 1' - 5 - | 4~ - - - - - . .",
+      C2: ". . . . . . 1% 3% | . . 4% 3% 4% - . . | . . . . . . 4% 5% | . . 5% 4% 3% - 1% -",
+      h1: "3~ - - - - - - - | 4 - - - 1~ - - - | 2~ - - - 4 - - - | 1~ - - - - - . .",
+      r1: '# 0 2 3 2 4 2 3 2', r2: '# 0 . 2 3 . 2 4 . 3 . 2 3 . 2 3 . | # 0 . 2 4 . 3 2 . 5 . 4 3 . 2 3 .',
+      b1: '# 0 - - 0 2 - - . | # 0 - - 1 2 - 1 .', w1: 'm . . . . . m . M . . . . . m . | m . . . . . m . M . . m . . m .',
+      t1: 'T . . . . . t . . . t . c . . . | T . . . . . t . T . t . c . c .', s1: '. . . . s . . . . . . . S . . s',
+    },
+    form: [
+      [4, 'I vi ii V', { dem: 'r1', bass: 'b1' }, 0.82],
+      [4, 'I vi ii I', { sao: ['C1', 'A1'], tranh: 'C2', dem: 'r1', bass: 'b1' }, 0.9],
+      [4, 'I V ii I', { tranh: 'A1', dem: 'r1', bass: 'b1', mo: 'w1' }],
+      [4, 'I V vi I', { tranh: 'A2', dem: 'r2', bass: 'b1', mo: 'w1', trong: 't1' }],
+      [4, 'I V ii I', { sao: 'A1', tranh: ['h1', 'C2'], dem: 'r2', bass: 'b1', mo: 'w1', trong: 't1', senh: 's1' }],
+      [4, 'I V vi I', { sao: 'A2', tranh: ['C2', 'h1'], dem: 'r2', bass: 'b1', mo: 'w1', trong: 't1', senh: 's1' }],
+      [4, 'V vi ii V', { tranh: 'B1', dem: 'r1', bass: 'b1', trong: 't1', senh: 's1' }, 0.96],
+      [4, 'V I ii I', { sao: ['h1', 'B2'], tranh: ['B2', 'h1'], dem: 'r2', bass: 'b1', mo: 'w1', trong: 't1', senh: 's1' }, 1.03],
+      [4, 'I vi ii V', { sao: ['C1', 'h1'], tranh: 'C2', dem: 'r1', bass: 'b1' }, 0.86],
+    ],
+  },
   // Trống trận: trống cái dồn, đàn tranh vê, sáo thét
   trum: {
     title: 'Trống trận', bpm: 144, beats: 4, root: 62, scale: 'nam', swing: 0, key: 65, g: 0.78,
@@ -806,12 +843,12 @@ export function compileJingle(name, key = 65) {
 // p ưu tiên (cao thì vẫn kêu khi đã đông), jit độ lệch cao độ ngẫu nhiên, room vang.
 const R = (gap, cap, p = 1, jit = 0.05, room = false) => ({ gap, cap, p, jit, room });
 export const RULES = {
-  'ban-ot': R(0.07, 3), 'ban-bacha': R(0.09, 3, 1, 0), 'ban-tre': R(0.12, 2), 'ban-mit': R(0.14, 2), 'ban-dua': R(0.18, 2), 'xit-chanh': R(0.2, 2), 'bay-macco': R(0.11, 2, 0, 0.12),
-  trung: R(0.07, 3), 'trung-ot': R(0.065, 3, 1, 0.08), 'trung-bacha': R(0.08, 3, 1, 0.08), 'trung-tre': R(0.08, 3, 1, 0.07), 'trung-mit': R(0.12, 2, 2), 'trung-dua': R(0.12, 2, 2), 'chi-mang': R(0.15, 2, 2),
+  'ban-ot': R(0.07, 3), 'ban-bacha': R(0.09, 3, 1, 0), 'ban-tre': R(0.12, 2), 'ban-mit': R(0.14, 2), 'ban-dua': R(0.18, 2), 'ban-khom': R(0.14, 2), 'phun-lua': R(0.22, 2), nuoc: R(0.6, 2, 1, 0.08), 'xit-chanh': R(0.2, 2), 'bay-macco': R(0.11, 2, 0, 0.12),
+  trung: R(0.07, 3), 'trung-ot': R(0.065, 3, 1, 0.08), 'trung-bacha': R(0.08, 3, 1, 0.08), 'trung-tre': R(0.08, 3, 1, 0.07), 'trung-mit': R(0.12, 2, 2), 'trung-dua': R(0.12, 2, 2), 'trung-khom': R(0.1, 3, 1, 0.08), 'chi-mang': R(0.15, 2, 2),
   'no-lua': R(0.13, 2, 2, 0.08), 'no-mit': R(0.14, 2, 2, 0.08), 'no-dua': R(0.16, 2, 2, 0.06), chan: R(0.1, 2, 1, 0.09), 'vo-giap': R(0.2, 2, 3), 'dong-bang': R(0.25, 2, 2), chay: R(0.4, 1, 0),
   nhai: R(0.17, 2, 1, 0.12), 'cay-dau': R(0.14, 2, 1, 0.1), 'cay-chet': R(0.2, 2, 4), 'chet-mem': R(0.09, 3, 2, 0.12), 'chet-nho': R(0.08, 3, 2, 0.12), 'chet-vo': R(0.12, 2, 2, 0.08), 'chet-bay': R(0.18, 2, 2, 0.08), 'chet-heo': R(0.25, 2, 3, 0.06), 'chet-trum': R(1, 1, 6, 0, true),
   nhay: R(0.15, 2, 2, 0.12), 'heo-lao': R(0.4, 2, 4), phun: R(0.16, 2, 1, 0.1), mua: R(3, 2, 2, 0), gio: R(2, 2, 2, 0), set: R(0.3, 2, 4, 0.08), phao: R(0.1, 3, 2, 0.12), 'lot-xac': R(0.6, 1, 5),
-  'gam-vuasau': R(1.2, 1, 5, 0.03, true), 'gam-cuachua': R(1.2, 1, 5, 0.03, true), 'gam-quachua': R(1.2, 1, 5, 0.03, true), 'gam-heotinh': R(1.2, 1, 5, 0.03, true),
+  'gam-vuasau': R(1.2, 1, 5, 0.03, true), 'gam-cuachua': R(1.2, 1, 5, 0.03, true), 'gam-quachua': R(1.2, 1, 5, 0.03, true), 'gam-heotinh': R(1.2, 1, 5, 0.03, true), 'gam-sauchua': R(1.2, 1, 5, 0.03, true),
   'nang-roi': R(0.5, 1, 0, 0.02, true), nang: R(0.05, 4, 3, 0, true), xu: R(0.11, 3, 2, 0.02), trong: R(0.08, 2, 4), nho: R(0.1, 2, 4), giay: R(0.05, 4, 4, 0.07), go: R(0.04, 2, 4, 0.03), 'go-tram': R(0.05, 3, 4, 0),
   'trau-ro': R(0.7, 1, 5, 0.04, true), 'trau-chay': R(0.35, 2, 5, 0.03), 'tu-va': R(2, 1, 5, 0, true), chieng: R(1.5, 2, 5, 0, true), cai: R(0.08, 4, 5, 0, true), tung: R(0.05, 4, 4, 0), cac: R(0.05, 3, 4, 0), mo: R(0.05, 4, 4, 0),
   'nang-cap': R(0.18, 2, 5, 0, true), 'nang-cap-3': R(0.3, 1, 5, 0, true), 'song-lai': R(0.4, 1, 4, 0, true), 'hoi-mau': R(0.9, 1, 0, 0, true), 'mua-cay': R(0.2, 1, 5, 0, true), the: R(0.25, 1, 5, 0, true), 'the-chia': R(0.6, 1, 5, 0, true), 'mo-ra': R(0.1, 1, 4), sao: R(0.08, 4, 6, 0, true), thang: R(4, 1, 9, 0, true), thua: R(4, 1, 9, 0, true),
@@ -847,9 +884,9 @@ export function createGate(rules = RULES, max = 26) {
   };
 }
 
-const DEATH = { sau: ['chet-mem', 1], kien: ['chet-nho', 1.25], chuot: ['chet-nho', 0.85], oc: ['chet-vo', 1.1], caocao: ['chet-mem', 1.35], qua: ['chet-bay', 1], cua: ['chet-vo', 0.85], boxit: ['chet-mem', 0.8], buom: ['chet-mem', 1.6], heo: ['chet-heo', 1] };
-const HIT = { ot: ['trung-ot', 0.63], bacha: ['trung-bacha', 0.51], tre: ['trung-tre', 0.75], mit: ['trung-mit', 0.93], dua: ['trung-dua', 1.1], chanh: null, macco: null, saurieng: ['trung', 0.45] };
-const SHOOT = { ot: ['ban-ot', 0.63], bacha: ['ban-bacha', 0.6], tre: ['ban-tre', 0.63], mit: ['ban-mit', 0.75], dua: ['ban-dua', 0.83] };
+const DEATH = { sau: ['chet-mem', 1], kien: ['chet-nho', 1.25], chuot: ['chet-nho', 0.85], oc: ['chet-vo', 1.1], caocao: ['chet-mem', 1.35], qua: ['chet-bay', 1], cua: ['chet-vo', 0.85], boxit: ['chet-mem', 0.8], buom: ['chet-mem', 1.6], heo: ['chet-heo', 1], ech: ['chet-mem', 1.18], caloc: ['chet-vo', 1.35], dia: ['chet-mem', 0.66] };
+const HIT = { ot: ['trung-ot', 0.63], bacha: ['trung-bacha', 0.51], tre: ['trung-tre', 0.75], mit: ['trung-mit', 0.93], dua: ['trung-dua', 1.1], chanh: null, macco: null, saurieng: ['trung', 0.45], khom: ['trung-khom', 0.72], thanhlong: null };
+const SHOOT = { ot: ['ban-ot', 0.63], bacha: ['ban-bacha', 0.6], tre: ['ban-tre', 0.63], mit: ['ban-mit', 0.75], dua: ['ban-dua', 0.83], khom: ['ban-khom', 0.6] };
 /** Sự kiện cố ý để im. */
 export const SILENT = ['sunGone'];
 /** Sự kiện vẫn kêu khi quiet: người chơi cần biết. */
@@ -875,7 +912,7 @@ export function cuesFor(e, mem = {}, now = 0) {
     case 'block': return [{ s: 'chan', g: 0.54 }];
     case 'armorBreak': return [{ s: 'vo-giap', g: 0.75, r: /cua/.test(e.id || '') ? 0.85 : 1 }];
     case 'splash': return [{ s: base === 'ot' ? 'no-lua' : base === 'dua' ? 'no-dua' : 'no-mit', g: base === 'ot' ? 0.62 : 0.76 }];
-    case 'spray': return [{ s: 'xit-chanh', g: 0.51 }];
+    case 'spray': return base === 'thanhlong' ? [{ s: 'phun-lua', g: 0.5 }] : [{ s: 'xit-chanh', g: 0.51 }];
     case 'trap': return [{ s: 'bay-macco', g: 0.45 }];
     case 'freeze': return [{ s: 'dong-bang', g: 0.55 }];
     case 'burn': return [{ s: 'chay', g: 0.45 }];
@@ -891,12 +928,14 @@ export function cuesFor(e, mem = {}, now = 0) {
       const [s, r] = DEATH[e.id] || ['chet-mem', 1];
       return [{ s, r, g: s === 'chet-heo' || s === 'chet-bay' ? 0.6 : 0.75 }];
     }
+    case 'drift': return [{ s: 'nuoc', g: 0.5 }];
     case 'jump': return [{ s: 'nhay', g: 0.72 }];
     case 'charge': return [{ s: 'heo-lao', g: 0.75 }];
     case 'spit': return [{ s: 'phun', g: 0.63 }];
     case 'bossSkill': {
       const s = DRAW[`gam-${e.id}`] ? `gam-${e.id}` : 'gam-vuasau';
       if (e.kind === 'dazed') return [{ s: 'trung-dua', g: 0.8 }, { s: 'nhay', g: 0.6, d: 0.12 }, { s: 'dong-bang', g: 0.45, d: 0.22 }]; // đâm đầu choáng váng: tin vui cho người chơi
+      if (e.kind === 'wave') return [{ s, g: 0.8 }, { s: 'nuoc', g: 0.9, r: 0.7, d: 0.15 }];
       if (e.kind === 'bind') return [{ s: 'giay', g: 0.7, r: 0.8 }];
       if (e.kind === 'bubble') return [{ s: 'chan', g: 0.5, r: 1.4 }];
       if (e.kind === 'steal') return [{ s: 'xu', g: 0.6, r: 0.7 }];

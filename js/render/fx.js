@@ -127,6 +127,7 @@ const SHAPES = {
 const GORE = {
   sau: [C.laSang, C.la], kien: [C.son, C.sonDam], chuot: [C.datSang, C.dat], oc: [C.hoeDam, C.datSang], caocao: [C.laSang, C.hoe],
   qua: [C.than, C.thanSang], cua: [C.son, C.sonSang], boxit: [C.la, C.dat], buom: [C.timSang, C.tim], heo: [C.thanSang, C.dat],
+  ech: [C.laSang, C.la], caloc: [C.than, C.sonSang], dia: [C.sonDam, C.hong], sauchua: [C.la, C.hoeSang],
   vuasau: [C.laSang, C.hoe], cuachua: [C.son, C.hoe], quachua: [C.than, C.tim], heotinh: [C.than, C.sonDam], trau: [C.than, C.dat],
 };
 
@@ -278,6 +279,14 @@ export function createFx() {
       case 'tre':
         comb(x, y, 8, 46 * big, 7, C.hoeSang, { a0: -0.75, a1: 0.75, life: 0.24, w: 5 });
         spray('splinter', [C.laSang, C.hoeSang], 3, x, y, { ...o, c2: C.laDam, dir: 0, spread: 1.5, v: [180, 360], size: 0.72, face: true, life: 0.36 });
+        break;
+      case 'khom':
+        pop(stamp('bang', C.hoeSang, C.diep), x, y, { size: 0.86 * big, rot: R(0, 1), life: 0.22 });
+        spray('chip', [C.hoe, C.la], 3, x, y, { ...o, c2: C.hoeDam, spread: 3.4, v: [130, 300], size: 0.72 });
+        break;
+      case 'thanhlong':
+        pop(stamp('bang', C.hong, C.hoeSang), x, y, { size: 0.62 * big, rot: R(0, 1), life: 0.22 });
+        spray('flame', [C.son, C.hong], 2, x, y, { ...o, c2: C.hoeSang, dir: -0.6, spread: 2, v: [80, 190], g: -60, size: 0.6 * big, life: 0.36, vr: 2 });
         break;
       case 'chanh':
         pop(stamp(pick(['splat', 'splatB']), C.laSang, C.hoeSang), x, y, { size: 0.55 * big, rot: R(0, 6), life: 0.26 });

@@ -1,16 +1,18 @@
-// Khu vườn, 20 màn chiến dịch, vô tận và thử thách.
+// Khu vườn, 25 màn chiến dịch, vô tận và thử thách.
 //
 // Mỗi màn: waves số đợt; budget điểm ngân sách đợt đầu; growth hệ số tăng mỗi đợt;
 // gap giây giữa hai đợt; flags đợt lớn (đếm từ 1, ngân sách x1.7);
 // pool trọng số từng loại quái; from: đợt sớm nhất loại đó xuất hiện (mặc định 1);
 // hpPerWave: từ sau đợt hpFrom, mỗi đợt quái thêm bấy nhiêu lần máu gốc (0.2 là thêm 20%; trùm và quái trùm gọi ra không tính, trừ vô tận);
-// weather: [đợt, loại trời] (js/data/weather.js); cardsAfter: sau đợt nào thì được chọn thẻ; water/blocked: ô [hàng, cột].
+// weather: [đợt, loại trời] (js/data/weather.js); cardsAfter: sau đợt nào thì được chọn thẻ; water/blocked: ô [hàng, cột];
+// river: các dãy ghe { row, cols: cột lúc đầu, swing: trôi xa nhất mấy ô, dir }, riverEvery: mấy giây trôi một ô.
 
 export const GARDENS = [
   { id: 'vuon', name: 'Vườn Nhà', desc: 'Nắng đều, đất tốt.', skyEvery: 9, skyAmount: 25 },
   { id: 'ruong', name: 'Ruộng Nước', desc: 'Nắng rơi chậm hơn một chút.', cell: { water: 'Ô ngập chỉ trồng được Sen.' }, skyEvery: 10, skyAmount: 25 },
   { id: 'dem', name: 'Vườn Đêm', desc: 'Nắng trời rơi chậm một nửa. Sống nhờ Sen.', skyEvery: 18, skyAmount: 25 },
   { id: 'rung', name: 'Rừng Sương', desc: 'Sương che 3 cột bên phải.', cell: { blocked: 'Ô có gốc cây không trồng được.' }, skyEvery: 11, skyAmount: 25, fogFrom: 6 },
+  { id: 'cho', name: 'Chợ Nổi', desc: 'Nước chảy, ghe trôi, cây trên ghe trôi theo.', cell: { river: 'Hàng sông chỉ trồng được trên ghe.' }, skyEvery: 10, skyAmount: 25 },
 ];
 export const GARDEN = Object.fromEntries(GARDENS.map((g) => [g.id, g]));
 
@@ -40,6 +42,12 @@ export const LEVELS = [
   L('4-3', 'rung', 'Trên trời dưới đất', { weather: [[4, 'gio'], [8, 'sam'], [11, 'gio']], waves: 12, budget: 5, growth: 1.23, hpPerWave: 0.7, startSun: 200, pool: { qua: 2, buom: 1, cua: 2, oc: 1, caocao: 1 }, flags: [6, 12], cardsAfter: [3, 6, 9], blocked: [[2, 5]], reward: 120 }),
   L('4-4', 'rung', 'Tổng tấn công', { weather: [[3, 'mua'], [6, 'gio'], [10, 'sam']], waves: 12, budget: 5.8, growth: 1.23, hpPerWave: 0.75, startSun: 200, pool: { sau: 1, chuot: 1, oc: 1, caocao: 1, qua: 1, cua: 1, boxit: 1, buom: 1, heo: 1 }, flags: [4, 8, 12], cardsAfter: [2, 5, 8, 10], blocked: [[1, 2], [3, 6]], reward: 140 }),
   L('4-5', 'rung', 'Heo Tinh', { waves: 12, budget: 6, growth: 1.24, hpPerWave: 1.05, startSun: 200, pool: { sau: 1, chuot: 2, heo: 1, cua: 1, boxit: 1, kien: 2 }, flags: [6], boss: 'heotinh', cardsAfter: [2, 4, 6, 8, 10], blocked: [], reward: 300 }),
+
+  L('5-1', 'cho', 'Ghe cập bến', { waves: 12, budget: 5.4, growth: 1.22, hpPerWave: 0.7, startSun: 225, pool: { sau: 1, ech: 3, chuot: 1, cua: 1 }, flags: [6, 12], cardsAfter: [2, 5, 8, 10], riverEvery: 10, river: [{ row: 2, cols: [0, 1, 2, 3, 4, 5], swing: 2 }], reward: 150, meet: 'ech' }),
+  L('5-2', 'cho', 'Cá quẫy', { weather: [[5, 'mua'], [9, 'gio']], waves: 12, budget: 5.5, growth: 1.23, hpPerWave: 0.72, startSun: 225, pool: { sau: 2, caloc: 2, ech: 1, cua: 1 }, from: { caloc: 2 }, flags: [6, 12], cardsAfter: [2, 5, 8, 10], riverEvery: 9, river: [{ row: 1, cols: [0, 1, 2, 3, 4], swing: 2 }, { row: 3, cols: [2, 3, 4, 5, 6], swing: 2, dir: -1, off: 2 }], reward: 160, meet: 'caloc' }),
+  L('5-3', 'cho', 'Nước xiết', { weather: [[4, 'gio'], [8, 'mua']], waves: 12, budget: 5.7, growth: 1.21, hpPerWave: 0.75, startSun: 250, pool: { sau: 2, dia: 2, chuot: 1, qua: 1, ech: 1 }, from: { dia: 2 }, flags: [6, 12], cardsAfter: [2, 5, 8, 10], riverEvery: 7, river: [{ row: 2, cols: [0, 1, 2, 4, 5], swing: 3 }, { row: 3, cols: [1, 2, 3, 5, 6], swing: 2 }], reward: 170, meet: 'dia' }),
+  L('5-4', 'cho', 'Chợ đông', { weather: [[3, 'mua'], [7, 'sam'], [11, 'gio']], waves: 13, budget: 5.9, growth: 1.2, hpPerWave: 0.82, startSun: 250, pool: { ech: 1, caloc: 1, dia: 1, chuot: 1, boxit: 1, heo: 1, buom: 1, cua: 1 }, flags: [4, 9, 13], cardsAfter: [2, 4, 7, 10, 12], riverEvery: 9, river: [{ row: 1, cols: [0, 1, 2, 3, 4, 5], swing: 2 }, { row: 2, cols: [1, 2, 3, 4, 5], swing: 3 }, { row: 3, cols: [0, 1, 2, 3, 4, 5], swing: 2 }], reward: 190 }),
+  L('5-5', 'cho', 'Sấu Chúa', { waves: 13, budget: 5.8, growth: 1.2, hpPerWave: 0.88, startSun: 250, pool: { sau: 1, caloc: 2, ech: 1, dia: 1, kien: 2 }, flags: [7], boss: 'sauchua', cardsAfter: [2, 4, 6, 8, 10, 12], riverEvery: 10, river: [{ row: 1, cols: [0, 1, 2, 3, 4, 5], swing: 2 }, { row: 3, cols: [0, 1, 2, 3, 4, 5], swing: 2 }], reward: 400 }),
 ];
 export const LEVEL = Object.fromEntries(LEVELS.map((l) => [l.id, l]));
 
@@ -47,7 +55,10 @@ export const LEVEL = Object.fromEntries(LEVELS.map((l) => [l.id, l]));
 export const ENDLESS = {
   id: 'vo-tan', name: 'Vô Tận', startSun: 250, gap: 23, budget: 2, growth: 1.17,
   rows: [0, 1, 2, 3, 4], water: [], blocked: [],
-  cells: { ruong: { water: [[1, 0], [1, 1], [3, 0], [3, 1]] }, rung: { blocked: [[0, 4], [4, 4]] } }, // ô riêng của từng vườn
+  cells: { ruong: { water: [[1, 0], [1, 1], [3, 0], [3, 1]] }, rung: { blocked: [[0, 4], [4, 4]] },
+    cho: { riverEvery: 9, river: [{ row: 1, cols: [0, 1, 2, 3, 4, 5], swing: 2 }, { row: 3, cols: [0, 1, 2, 3, 4, 5], swing: 2 }], // chợ nổi có đàn riêng
+      pool: { sau: 3, kien: 2, chuot: 2, ech: 1.5, caloc: 1.5, qua: 1.5, cua: 1.5, dia: 1.5, boxit: 1, buom: 1, heo: 1 }, from: { kien: 2, chuot: 3, ech: 4, caloc: 6, qua: 8, cua: 9, dia: 10, boxit: 12, buom: 13, heo: 15 },
+      bossOrder: ['vuasau', 'cuachua', 'sauchua', 'quachua', 'heotinh'] } }, // ô riêng của từng vườn
   pool: { sau: 3, kien: 2, chuot: 2, oc: 1.5, caocao: 1.5, qua: 1.5, cua: 1.5, boxit: 1.5, buom: 1, heo: 1 },
   from: { kien: 2, chuot: 3, oc: 5, caocao: 6, qua: 8, cua: 9, boxit: 11, buom: 13, heo: 15 },
   flagEvery: 5, bossEvery: 10, bossOrder: ['vuasau', 'cuachua', 'quachua', 'heotinh'],

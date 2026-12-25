@@ -1,9 +1,10 @@
-// Bốn trùm. Mỗi đòn chạy qua các pha (e.ph): báo trước, ra đòn, lui về; hết pha thì đi và ăn như quái thường.
+// Năm trùm. Mỗi đòn chạy qua các pha (e.ph): báo trước, ra đòn, lui về; hết pha thì đi và ăn như quái thường.
 import { COLS, rnd, pickOne, at, isTrap, isWall, touching, clamp, REACH_FRONT } from './util.js';
 import { FIERCE } from '../data/hard.js';
 import { damagePlant } from './combat.js';
 import { spawnEnemy, hpMulAt } from './waves.js';
 import { pace } from './enemies.js';
+import { wave } from './river.js';
 
 const CAST = 1.2, MOLT = 1, MOLT_SPEED = 1.4;
 const SWOOP_DOWN = 0.45, SWOOP_BACK = 1.4;
@@ -169,6 +170,7 @@ export function stepBoss(c, e, def) {
       if (!e.did && e.pt >= CAST / 2) {
         e.did = true;
         if (k.stunRange) stomp(c, e, k);
+        if (k.wash) { skill(c, e, 'wave'); wave(c, k.wash); }
         if (!k.warn) fierce(c, e);
         summon(c, e, k, e.id === 'vuasau');
       }

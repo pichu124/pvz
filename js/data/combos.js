@@ -39,6 +39,12 @@ export const COMBOS = [
     to: { dua: { max: { splash: 1, splashMul: 0.25 }, set: { sapTime: 3.5, sapSlow: 0.45 } } } },
   { id: 'mua-mang', pair: ['mit', 'tre'], name: 'Mưa Măng', desc: 'Cứ 9 giây măng nhọn đâm lên dưới chân quái, gây choáng.',
     to: { tre: { set: { castEvery: 9, castKind: 'mang', castR: 1.2, castMul: 1.5, castLanes: 1, castFx: { stun: 0.8 } } } } },
+  { id: 'khom-muoi', pair: ['ot', 'khom'], name: 'Khóm Chấm Muối Ớt', desc: 'Trái khóm dính muối ớt, quái trúng cả hai lượt đều bốc cháy.',
+    to: { khom: { max: { burn: 16, burnTime: 3 } } } },
+  { id: 'rong-bang', pair: ['bacha', 'thanhlong'], name: 'Rồng Băng', desc: 'Hơi rồng lẫn hơi lạnh: quái trong tầm lửa chậm 45%.',
+    to: { thanhlong: { max: { slow: 0.45, slowTime: 1.5 } } } },
+  { id: 'dia-trai-cay', pair: ['khom', 'thanhlong'], name: 'Dĩa Trái Cây', desc: 'Khóm và Thanh Long cùng đánh nhanh hơn 25%.',
+    to: { khom: { mul: { every: 0.8 } }, thanhlong: { mul: { every: 0.8 } } } },
 ];
 
 export const COMBO = Object.fromEntries(COMBOS.map((c) => [c.id, c]));

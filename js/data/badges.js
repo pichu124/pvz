@@ -23,6 +23,7 @@ export const BADGES = [
   { id: 'lao-nong', name: 'Lão Nông', desc: 'Qua hết Ruộng Nước', coins: 80, tier: 'bac', pic: ['enemy', 'cuachua'], of: passed('ruong') },
   { id: 'thuc-dem', name: 'Thức Đêm', desc: 'Qua hết Vườn Đêm', coins: 110, tier: 'bac', pic: ['enemy', 'quachua'], of: passed('dem'), decor: 'den-sao' },
   { id: 'ke-giu-rung', name: 'Người Giữ Rừng', desc: 'Qua hết Rừng Sương', coins: 160, tier: 'vang', pic: ['enemy', 'heotinh'], of: passed('rung'), decor: 'cau-vong' },
+  { id: 'lai-ghe', name: 'Lái Ghe', desc: 'Qua hết Chợ Nổi', coins: 200, tier: 'vang', pic: ['enemy', 'sauchua'], of: passed('cho') },
   { id: 'ba-chuc-sao', name: 'Ba Chục Sao', desc: 'Gom 30 sao chiến dịch', coins: 100, tier: 'bac', pic: ['icon', 'star'], of: ({ s }) => [stars(s), 30] },
   { id: 'du-sao', name: 'Sao Đầy Trời', desc: 'Đủ 3 sao ở mọi màn', coins: 400, tier: 'vang', pic: ['icon', 'star'], of: ({ s }) => [stars(s), LEVELS.length * 3] },
 

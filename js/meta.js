@@ -247,9 +247,10 @@ export function suggestLoadout(save, def, slots) {
   const any = (...list) => foes.some((id) => list.includes(id));
   const score = {
     sen: 100, ot: 90, saurieng: any('heo', 'heotinh') ? 95 : 80,
-    bacha: 62, macco: any('cua', 'cuachua', 'kien') ? 66 : 48, tre: any('kien', 'oc') ? 68 : 60,
+    bacha: 62, macco: any('cua', 'cuachua', 'kien', 'caloc') ? 66 : 48, tre: any('kien', 'oc') ? 68 : 60,
     chanh: any('oc', 'cua', 'cuachua') ? 70 : 46, gung: 50,
-    mit: any('kien', 'cua', 'boxit') ? 72 : 64, dua: any('vuasau', 'cuachua', 'quachua', 'heotinh', 'heo') ? 71 : 52,
+    mit: any('kien', 'cua', 'boxit', 'caloc', 'ech') ? 72 : 64, khom: any('cua', 'cuachua', 'dia', 'sauchua') ? 73 : 58, thanhlong: any('ech', 'caloc', 'dia', 'qua') ? 69 : 56,
+    dua: any('vuasau', 'cuachua', 'quachua', 'heotinh', 'heo', 'sauchua') ? 71 : 52,
   };
   return open.map((id) => [id, (score[id] || 0) + (save.plants[id] || 0)]).sort((a, b) => b[1] - a[1]).slice(0, slots).map(([id]) => id);
 }

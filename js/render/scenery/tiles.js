@@ -45,7 +45,8 @@ export function paintBoard(g, L, pal, def = {}) {
   const { x0, y0, cellW: W, cellH: H } = L, u = Math.min(W, H) / 96, r = rng(4021);
   const rowOn = new Set(def.rows || [0, 1, 2, 3, 4]), on = (row, c) => rowOn.has(row) && c >= 0 && c < 9;
   const off = (row, c) => row >= 0 && row < 5 && !rowOn.has(row) && c >= 0 && c < 9;
-  const water = inSet(def.water), blocked = inSet(def.blocked);
+  const river = inSet((def.river || []).flatMap((b) => [0, 1, 2, 3, 4, 5, 6, 7, 8].map((c) => [b.row, c])));
+  const pond = inSet(def.water), water = (row, c) => pond(row, c) || river(row, c), blocked = inSet(def.blocked);
   const rad = 9 * u + 3, rim = Math.min(4 * u + 1.5, 5);
   g.lineJoin = g.lineCap = 'round';
 
@@ -101,7 +102,7 @@ export function paintBoard(g, L, pal, def = {}) {
   }
   inkLine(g, cellsEdge(L, on, rim, rad), Math.max(1.4, 2.6 * u), pal.line);
 
-  if ((def.water || []).length) paintWater(g, L, pal, water, u, r);
+  if ((def.water || []).length || (def.river || []).length) paintWater(g, L, pal, water, u, r, river);
   for (const [row, c] of def.blocked || []) {
     const X = x0 + (c + 0.5) * W, Y = y0 + (row + 0.84) * H, s = Math.min(W / 108, H / 90);
     g.fillStyle = 'rgba(28,20,14,.26)'; g.beginPath(); g.ellipse(X + 3 * s, Y + 2 * s, 52 * s, 11 * s, 0, 0, TAU); g.fill();
@@ -141,7 +142,7 @@ function drySoil(g, L, row, pal, u, r) {
 }
 
 /** Ô ngập: bờ bùn, nước chàm, sóng vảy cá, lá súng con. */
-function paintWater(g, L, pal, has, u, r) {
+function paintWater(g, L, pal, has, u, r, river) {
   const { x0, y0, cellW: W, cellH: H } = L, inset = -4.5 * u, rad = 15 * u;
   const pool = cellsPath(L, has, inset, rad), edge = cellsEdge(L, has, inset, rad);
   g.strokeStyle = pal.bank; g.lineWidth = 12 * u; g.stroke(edge);
@@ -170,7 +171,7 @@ function paintWater(g, L, pal, has, u, r) {
   g.restore();
   inkLine(g, edge, Math.max(1.5, 3 * u), INK);
   for (let row = 0; row < 5; row++) for (let c = 0; c < 9; c++) {
-    if (!has(row, c)) continue;
+    if (!has(row, c) || river(row, c)) continue; // sông để trống cho ghe trôi
     const X = x0 + c * W, Y = y0 + row * H, k = (row * 3 + c * 5) % 4;
     stamp(g, lilyPad(11, k === 1), X + (k < 2 ? 0.17 : 0.82) * W, Y + (k % 2 ? 0.24 : 0.88) * H, u * 0.95);
     if (k !== 2) stamp(g, lilyPad(7, false), X + (k < 2 ? 0.32 : 0.68) * W, Y + (k % 2 ? 0.19 : 0.93) * H, u * 0.95, { flip: true });

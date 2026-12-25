@@ -62,6 +62,7 @@ export function createTutor(env) {
   const LATER = [
     { id: 'l-nhanh', on: () => !!upg(2), text: () => 'Cây cấp 2 lên cấp 3 được chọn 1 trong 2 nhánh.', at: () => { const p = upg(2); return p && cellOf(p.row, p.col); }, done: () => env.popOpen(), hold: 7 },
     { id: 'l-trau', on: () => env.state().enemies.some((e) => e.x < 1.4 && !e.boss), text: () => 'Quái lọt tới nhà thì trâu húc sạch hàng đó. Mỗi hàng chỉ có một con.', at: () => null, done: () => false, hold: 6 },
+    { id: 'l-ghe', on: () => !!env.state().river && env.state().river.t < 3 && env.state().plants.length > 1, text: () => 'Mũi tên chớp là ghe sắp trôi một ô, chở theo cả cây trên đó.', at: () => { const b = env.state().river.boats[0]; return cellOf(b.row, b.dir > 0 ? Math.max(...b.cols) : Math.min(...b.cols)); }, done: () => false, hold: 6 },
     { id: 'l-huc', on: () => env.canRam(), text: () => (env.ui.ram ? 'Giờ chạm vào hàng đông quái nhất.' : 'Trâu hăng rồi! Bấm đây để cho trâu húc sạch một hàng.'), at: () => { if (!env.ui.ram) return env.ramEl; const f = front(); return f && cellOf(f.row, 3); }, done: () => !!env.state().ram, hold: 14 },
     { id: 'l-co', on: () => env.state().wave.flagNext && env.state().wave.index > 0 && env.state().wave.timer < 8, text: () => `Cờ đỏ là đợt đông gần gấp đôi. ${st.slots.some((s) => PLANT[s.id].attack === 'wall') ? 'Dựng tường' : 'Trồng thêm cây'} và nâng cấp đi.`, at: () => null, done: () => false, hold: 5 },
   ];

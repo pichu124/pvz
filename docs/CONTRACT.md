@@ -121,6 +121,9 @@ award(save, battle?) -> { save, got: [id] }   // trao huy hiệu vừa đủ đi
 load() / store(save) / exportCode(save) / importCode(text)   // save.js; localStorage bọc try/catch, mã lỗi thì trả null
 ```
 
+Chợ Nổi (`js/engine/river.js`): màn có `river: [{ row, cols, swing, dir?, off? }]` và `riverEvery` (giây). `state.river = { t, boats: [{ row, cols, off, dir, swing }] } | null`. Hết `t` thì mỗi dãy ghe dời một ô trong khoảng 0..swing rồi quay lại, `plant.col` đổi theo, quái đang gặm cây trên ghe cũng bị chở; trùm đè lên thì dãy đó đứng yên. Mỗi lần dời phát `drift{row,dir,x}` (x là đầu dãy). `canPlace` trả `ghe` nếu hàng sông mà ô không có ghe. Hình trôi mượt là việc của `board.js` (`shift(row)`, `r.vc`), engine nhảy trọn ô.
+Quái: `dive` (lặn, `e.under`: đạn thẳng, lao, xịt bỏ qua; ném, nổ lan, bẫy vẫn trúng), `hop` (nhảy sang hàng kề), `leech` + `full` (cắn thì hồi máu tới khi no, `e.fed`). Trùm `sauchua` có `skill.wash`: `bossSkill{kind:'wave'}`, cây trên ghe đau và ghe bị xô một ô. Cây `khom`: `stats.returns`, tới tầm thì `shot.ret = true` rồi bay về, đòn `back` không bị khiên trước chặn.
+
 Vườn Dữ (`js/data/hard.js`): `HARD_LEVELS` sinh từ `LEVELS` theo công thức, mode `'hard'`, mở sau 4-5. `campOf(save, mode)` trả danh sách màn và bảng sao; `isCamp`, `defAt` dùng chung. `rules.fierce` bật chiêu `FIERCE` của trùm (`bossSkill` kind `bind` `bubble` `steal`), `rules.bossHp` nhân máu trùm. Đo bằng `node tools/balance.mjs --only hard`.
 
 Phiên chợ (`js/data/daily.js`): `dailyDef('2026-12-25')` sinh đề từ ngày trên máy người chơi, ai cũng như ai; trận dùng `DAILY.meta` thay cho Vườn ươm. `dailyState(save, ngày)` cho biết hôm nay đã đi, đã thắng, chuỗi ngày và thưởng kế tiếp. Đo độ khó: `node tools/daily.mjs`.
@@ -133,7 +136,7 @@ Thưởng: lần thắng đầu của màn được đủ `reward`, thắng lạ
 
 ```js
 createAudio() -> { unlock(), play(events, { quiet }), ui(name), music(track|null), setLevels({ music, sfx }), suspend(), resume() }
-// ui: 'tap' 'open' 'buy' 'deny' 'card' 'star' 'win' 'lose'; track: 'nha' (trang chủ) 'vuon' 'ruong' 'dem' 'rung' 'trum'
+// ui: 'tap' 'open' 'buy' 'deny' 'card' 'star' 'win' 'lose'; track: 'nha' (trang chủ) 'vuon' 'ruong' 'dem' 'rung' 'cho' 'trum'
 ```
 Tổng hợp bằng WebAudio, không file. Gọi `unlock()` trong lần chạm đầu.
 

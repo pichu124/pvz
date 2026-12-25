@@ -5,13 +5,13 @@ import * as A from '../js/audio.js';
 import { PLANTS } from '../js/data/plants.js';
 import { ENEMIES, BOSSES } from '../js/data/enemies.js';
 
-const EVENTS = ['place', 'upgrade', 'sell', 'shoot', 'hit', 'block', 'armorBreak', 'splash', 'spray', 'trap', 'freeze', 'burn', 'heal', 'bite', 'plantHit', 'plantDie', 'revive', 'die', 'jump', 'charge', 'spit', 'bossSkill', 'molt', 'boom', 'sunSpawn', 'sunPick', 'sunGone', 'coin', 'waveStart', 'cardOffer', 'cardPick', 'buffalo', 'breach', 'win', 'lose'];
+const EVENTS = ['place', 'upgrade', 'sell', 'shoot', 'hit', 'block', 'armorBreak', 'splash', 'spray', 'trap', 'freeze', 'burn', 'heal', 'bite', 'plantHit', 'plantDie', 'revive', 'die', 'jump', 'drift', 'charge', 'spit', 'bossSkill', 'molt', 'boom', 'sunSpawn', 'sunPick', 'sunGone', 'coin', 'waveStart', 'cardOffer', 'cardPick', 'buffalo', 'breach', 'win', 'lose'];
 const known = (c) => (c.j ? c.j in A.JINGLES : c.n ? !!A.pick(c.n, 80) : A.SAMPLE_NAMES.includes(c.s));
 
-test('đủ sáu bản nhạc, mỗi bản ít nhất 32 ô nhịp, khác nhịp và khác điệu', () => {
-  assert.deepEqual([...A.TRACKS].sort(), ['dem', 'nha', 'rung', 'ruong', 'trum', 'vuon']);
+test('đủ bảy bản nhạc, mỗi bản ít nhất 32 ô nhịp, khác nhịp và khác điệu', () => {
+  assert.deepEqual([...A.TRACKS].sort(), ['cho', 'dem', 'nha', 'rung', 'ruong', 'trum', 'vuon']);
   for (const id of A.TRACKS) assert.ok(A.songBars(id) >= 32, `${id}: ${A.songBars(id)} ô nhịp`);
-  assert.equal(new Set(A.TRACKS.map((id) => A.SONGS[id].bpm)).size, 6);
+  assert.equal(new Set(A.TRACKS.map((id) => A.SONGS[id].bpm)).size, 7);
   assert.ok(new Set(A.TRACKS.map((id) => A.SONGS[id].scale)).size >= 5);
 });
 
@@ -128,7 +128,7 @@ test('mỗi cây, mỗi quái, mỗi trùm có màu tiếng riêng', () => {
 });
 
 test('mọi đòn trùm mà engine phát ra đều có tiếng và có luật', () => {
-  for (const kind of ['stomp', 'summon', 'shield', 'swoop', 'charge', 'dazed']) for (const b of BOSSES) {
+  for (const kind of ['stomp', 'summon', 'shield', 'swoop', 'charge', 'dazed', 'wave']) for (const b of BOSSES) {
     const cues = A.cuesFor({ t: 'bossSkill', id: b.id, kind });
     assert.ok(cues.length && cues.every((c) => known(c) && A.RULES[c.s]), `${b.id}/${kind}`);
   }

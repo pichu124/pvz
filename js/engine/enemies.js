@@ -1,16 +1,18 @@
 // Quái thường: đi, ăn, nhảy, lao, phun, bay, hồi máu cho đàn; và chuyện lọt vào nhà.
 import { ENEMY, BUFFALO, RAM } from '../data/enemies.js';
-import { COLS, REACH_FRONT, at, touching, isTrap, spanOf, covers } from './util.js';
+import { COLS, REACH_FRONT, pickOne, at, touching, isTrap, spanOf, covers } from './util.js';
 import { hurt, kill, damagePlant, applySlow } from './combat.js';
 import { WEATHER } from '../data/weather.js';
 import { blowing } from './weather.js';
 import { fireSpit } from './shots.js';
 import { stepBoss, repel } from './bosses.js';
+import { riverRow } from './river.js';
 
 const CHARGE_SIGHT = 3.5;  // heo thấy cây trong tầm này thì lấy đà
 const CHARGE_WIND = 0.5;
 const JUMP_TIME = 0.55;
 const SPIT_AT = 0.4;
+const HOP_TIME = 0.6, HOP_FROM = 8.8, HOP_TO = 1.5; // ếch chỉ nhảy hàng khi ở trong khoảng này, sát nhà thì thôi cho người chơi kịp đỡ
 const LINGER = 45, CREEP = 0.1; // đợt cuối kéo quá lâu thì bọ xít mỗi giây tiến gần thêm chừng này ô, khỏi đứng phun mãi vào một bức tường
 const SPIT_X = 9;          // phải vào hẳn tầm nhìn của cây rồi mới dừng phun, không thì hai bên chờ nhau mãi
 const BUFFALO_R = 0.65;
@@ -41,6 +43,8 @@ function eat(c, e, def, plants) {
     if (e.dead) return;
     c.ev.push({ t: 'bite', uid: e.uid, plant: p.uid, row: p.row, x: e.x });
     damagePlant(c, p, def.bite, e);
+    const fed = e.fed || 0; // hút no rồi thì thôi hồi, để không thành con đỉa bất tử
+    if (def.leech && !e.dead && e.hp < e.maxHp && fed < def.full * e.maxHp) { const got = Math.min(e.maxHp - e.hp, def.leech * (e.maxHp / def.hp)); e.hp += got; e.fed = fed + got; c.ev.push({ t: 'heal', uid: e.uid, row: e.row, x: e.x }); }
   }
 }
 
@@ -69,8 +73,19 @@ function tickStatus(c, e) {
   if (!e.air) for (const p of c.s.puddles) if (Math.abs(e.x - p.x) <= p.r && covers(e, p.row)) applySlow(e, p.slow, 0.15);
 }
 
+/** Ếch nhảy sang hàng bên cạnh. */
+function hop(c, e) {
+  const { s } = c, rows = s.rows.filter((r) => Math.abs(r - e.row) === 1);
+  if (!rows.length) return;
+  e.row = pickOne(s, rows);
+  setState(e, 'jump', HOP_TIME);
+  e.jx0 = e.x; e.jx1 = e.x - 0.35; e.v = 0;
+  c.ev.push({ t: 'jump', uid: e.uid, row: e.row, x: e.x });
+}
+
 function act(c, e, def) {
   const { dt } = c;
+  if (def.dive) e.under = riverRow(c.s, e.row) && e.stunT <= 0 && !plantAhead(c, e, def.dive);
   if (e.st === 'jump') {
     e.stT = Math.min(e.stDur, e.stT + dt);
     e.x = e.jx0 + (e.jx1 - e.jx0) * (e.stT / e.stDur);
@@ -86,6 +101,10 @@ function act(c, e, def) {
     return;
   }
 
+  if (def.hop && (e.hopT = (e.hopT ?? def.hop * 0.6) - dt * slowFactor(e)) <= 0) {
+    e.hopT = def.hop;
+    if (e.x < HOP_FROM && e.x > HOP_TO) { hop(c, e); return; }
+  }
   const plants = [];
   if (!e.air) for (let r = e.row - spanOf(e); r <= e.row + spanOf(e); r++) { const p = touching(c, r, e.x); if (p) plants.push(p); }
 

@@ -1,4 +1,4 @@
-// Mảnh ghép dùng chung giữa bốn khu vườn: trời, đồi, sân gạch, ảnh dựng sẵn cho phần chuyển động.
+// Mảnh ghép dùng chung giữa các khu vườn: trời, đồi, sân gạch, ảnh dựng sẵn cho phần chuyển động.
 import { C, INK, TAU, clamp, curl, inkLine, lerp, mix, rng, sheet, stamp } from './print.js';
 import { cloud } from './props.js';
 

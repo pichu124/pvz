@@ -20,7 +20,7 @@ import { COMBO, COMBO_COINS } from '../data/combos.js';
 import { applyResult, enemiesOf, findCombo, SPEEDS, isCamp } from '../meta.js';
 
 const DT = 1 / 60, MAX_STEPS = 5, SLOW = 0.25;
-const WHY = { nang: 'Chưa đủ nắng', hoi: 'Hạt đang hồi', day: 'Ô này có cây rồi', nuoc: 'Ô ngập chỉ trồng được Sen', chan: 'Gốc cây chắn ô này', hang: 'Hàng này chưa có đất trồng', max: 'Cây đã lên cấp cao nhất', het: 'Hết lượt rồi' };
+const WHY = { nang: 'Chưa đủ nắng', hoi: 'Hạt đang hồi', day: 'Ô này có cây rồi', nuoc: 'Ô ngập chỉ trồng được Sen', ghe: 'Hàng sông chỉ trồng được trên ghe', chan: 'Gốc cây chắn ô này', hang: 'Hàng này chưa có đất trồng', max: 'Cây đã lên cấp cao nhất', het: 'Hết lượt rồi' };
 const DRAG = 9;
 
 export function battleScreen(app, params) {

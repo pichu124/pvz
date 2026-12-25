@@ -12,8 +12,9 @@ export const MUZZLE = 0.3;
 
 export function fireStraight(c, p, st, row, dmg, back = 0) {
   const x0 = p.col + 0.5 - MUZZLE - back, x = p.col + 0.5 + MUZZLE - back;
+  const x1 = st.returns ? Math.min(OUT_X, x0 + MUZZLE + st.range) : OUT_X;
   const shot = {
-    uid: newUid(c.s), kind: PLANT[p.id].attack, art: p.id, row, x, x0, x1: OUT_X, t: 0, dur: (OUT_X - x) / st.projSpeed,
+    uid: newUid(c.s), kind: PLANT[p.id].attack, art: p.id, row, x, x0, x1, t: 0, dur: (x1 - x) / st.projSpeed,
     branch: p.branch, level: p.level, dmg, fx: st, freeze: 0, mix: p.mix || '',
   };
   if (shot.kind === 'lance') shot.hit = [];
@@ -58,16 +59,16 @@ function sweepStraight(c, shot, from, to) {
   if (shot.kind === 'lance') {
     for (const e of c.s.enemies) {
       const r = e.boss ? BOSS_R : HIT_R;
-      if (e.dead || e.x + r < from || e.x - r > to || !covers(e, shot.row) || shot.hit.includes(e.uid)) continue;
+      if (e.dead || e.under || e.x + r < from || e.x - r > to || !covers(e, shot.row) || shot.hit.includes(e.uid)) continue;
       shot.hit.push(e.uid);
-      strike(c, shot, e, 'lance');
+      strike(c, shot, e, shot.ret ? 'back' : 'lance');
     }
     return;
   }
   let first = null, fx = Infinity;
   for (const e of c.s.enemies) {
     const r = e.boss ? BOSS_R : HIT_R;
-    if (e.dead || e.x + r < from || e.x - r > to || !covers(e, shot.row)) continue;
+    if (e.dead || e.under || e.x + r < from || e.x - r > to || !covers(e, shot.row)) continue;
     if (e.x - r < fx) { fx = e.x - r; first = e; }
   }
   if (!first) return;
@@ -119,9 +120,12 @@ export function stepShots(c) {
     } else {
       const from = k.x;
       drift(c, k);
-      k.x += k.fx.projSpeed * dt;
-      sweepStraight(c, k, from, k.x);
-      if (k.x > k.x1) k.done = true;
+      k.x += k.fx.projSpeed * dt * (k.ret ? -1 : 1);
+      if (k.ret) sweepStraight(c, k, k.x, from); else sweepStraight(c, k, from, k.x);
+      if (k.ret ? k.x < k.x0 : k.x > k.x1) {
+        // Khóm bay hết tầm thì vòng về, đánh thêm lượt nữa từ sau lưng.
+        if (k.fx.returns && !k.ret) { k.ret = true; k.hit = []; k.dmg *= k.fx.backMul || 1; } else k.done = true;
+      }
     }
     if (k.done) gone = true;
   }

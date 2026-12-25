@@ -1,4 +1,4 @@
-// Bốn khu vườn, mỗi khu một giờ trong ngày.
+// Năm khu vườn, mỗi khu một giờ trong ngày.
 // ground: tranh tĩnh. strip: dải đồi, nhà, rào ở chân trời, vẽ riêng để mây trôi được phía sau.
 import { C, TAU, brickYard, clamp, cloudDrift, inkLine, karst, mounds, rng, shadow, show, skyBands, sprite, stamp, sun } from './kit.js';
 import { P as path, sheet, toward, woodgrain } from './print.js';
@@ -466,4 +466,93 @@ const rung = {
   },
 };
 
-export const SCENES = { vuon, ruong, dem, rung };
+// ================= Chợ Nổi: hừng đông trên sông =================
+const WAVES = (g, L, x, y, w, h, r, n) => {
+  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.lineCap = 'round';
+  for (let i = 0; i < n; i++) {
+    const X = x + r() * w, Y = y + r() * h, l = r.in(12, 46) * L.unit;
+    g.strokeStyle = i % 3 ? '#4f97ac' : '#cfe6dc'; g.lineWidth = r.in(1.2, 3) * Math.max(0.6, L.unit);
+    g.beginPath(); g.moveTo(X, Y); g.quadraticCurveTo(X + l / 4, Y - 3 * L.unit, X + l / 2, Y); g.quadraticCurveTo(X + l * 0.75, Y + 3 * L.unit, X + l, Y); g.stroke();
+  }
+  g.restore();
+};
+const cho = {
+  tiles: { a: '#d9cb8c', b: '#c4b173', seam: '#a8955a', lip: '#a08a4f', light: '#efe6b8', tuft: '#7f9443', edge: '#6b4a2b', line: '#3a2a18', blossom: '#fff3d0', core: '#e08a3a', bank: '#8a6238', water: '#2f7f98', deep: '#1f6078', wave: '#5aa5b8', foam: '#d6ebe0', dry: '#c59b6a', dryDark: '#a97f50', dryLight: '#d9b586', dryLine: '#855f38' },
+  sky(g, L, r) {
+    const H = L.horizon;
+    skyBands(g, L.w, 0, L.y0, ['#f59a6b', '#f8b27c', '#fbcb94', '#fde3b4'], r);
+    woodgrain(g, 0, 0, L.w, H, 'rgba(190,80,50,.2)', r, Math.round(L.w / 26));
+    const q = clamp(H * 0.3, 10, L.unit * 74);
+    sun(g, L.w * 0.56, H * 0.72, q, C.son, '#ffb060', C.sonDam);
+  },
+  strip(g, L, r) {
+    const { w, horizon: hz, y0: H } = L, tall = Math.min(hz, L.unit * 190);
+    mounds(g, w, hz + 2, tall * 0.26, L.portrait ? 6 : 12, '#7a9a72', '#648560', r, { lw: 1.3, line: '#4c6a4c' });
+    // rặng dừa nước bờ xa, nhà sàn lấp ló
+    const vs = far(L, 210), tn = toward('#8aa57c', 0.35);
+    for (const [x, s] of L.portrait ? [[0.62, 0.4], [0.9, 0.34]] : [[0.4, 0.36], [0.7, 0.32], [0.86, 0.38]]) stamp(g, P.stilt(), w * x, hz + 3, vs * s, { tone: tn, min: 0.7 });
+    for (let x = w * 0.2, i = 0; x < w + 30; x += r.in(40, 90) * vs * 1.5, i++) stamp(g, P.foliage(30 + i, 70, 34, i % 3 ? '#5f9a54' : '#7fb264', '#437a43', '#33603a', 5), x, hz + 3, vs * r.in(0.5, 0.85), { min: 0.8 });
+    g.fillStyle = '#3f8ea5'; g.fillRect(0, hz, w, H - hz + 2);
+    g.fillStyle = '#f0a878'; g.globalAlpha = 0.5; // nắng rải trên sông
+    for (let i = 0; i < 5; i++) g.fillRect(w * 0.56 - (26 + i * 9) * L.unit, hz + ((H - hz) * (i + 0.4)) / 5.4, (52 + i * 18) * L.unit, Math.max(1.4, (H - hz) * 0.07));
+    g.globalAlpha = 1;
+    WAVES(g, L, 0, hz, w, H - hz, r, Math.round(w / 20));
+    const base = H - Math.max(3, (H - hz) * 0.25), s = far(L, 232);
+    this.palms(L).forEach(([x, q, f]) => stamp(g, P.coconutTrunk(), x, base, s * q, { flip: f }));
+    const spot = homeSpot(L, 150, 100);
+    shadow(g, spot.x + 6, spot.y, 90 * spot.s, 7 * spot.s);
+    stamp(g, P.stilt(), spot.x, spot.y, spot.s, { min: 1.2 });
+  },
+  palms: (L) => (L.portrait ? [[L.w * 0.97, 0.9, true]] : [[L.x0 + L.cellW * 0.9, 0.9, false], [L.w * 0.965, 0.98, true]]),
+  ground(g, L, r) {
+    const { w, h, y0, x0, unit: u, horizon: hz } = L;
+    g.fillStyle = this.tiles.water; g.fillRect(0, y0 - 2, w, h - y0 + 2);
+    WAVES(g, L, right(L), y0, w - right(L), h - y0, r, 40);
+    WAVES(g, L, 0, under(L), w, h - under(L), r, Math.round((B(L) * w) / 1100));
+    // cầu ván bên trái, chỗ trâu đứng
+    const e = x0 - 6, st = 17 * u;
+    g.fillStyle = '#b5834f'; g.fillRect(0, hz, e, h - hz);
+    for (let y = hz, i = 0; y < h; y += st, i++) { g.fillStyle = i % 2 ? '#c29360' : '#a97745'; g.fillRect(0, y, e, st - 2 * u); inkLine(g, `M0 ${y + st - 1.5 * u}H${e}`, Math.max(1, 1.8 * u), '#5d3c1f'); }
+    inkLine(g, `M${e} ${hz}V${h}`, Math.max(1.6, 3.4 * u), '#3a2a18');
+  },
+  after(g, L, r, def) {
+    const { x0, y0, cellH: H, unit: u } = L, X = right(L);
+    // sông chảy suốt: xóa bờ hai đầu hàng nước
+const wet = (i) => (def.river || []).some((b) => b.row === i);
+    g.fillStyle = this.tiles.water;
+    for (let i = 0; i < 5; i++) if (wet(i)) { const top = wet(i - 1) ? -1 : 9 * u, low = wet(i + 1) ? -1 : 9 * u; g.fillRect(X - 7 * u, y0 + i * H + top, 19 * u + 6, H - top - low); }
+    const room = R(L), q = Math.min(L.unit * 0.8, room / 52);
+    if (room > 14) for (let i = 0; i < 5; i++) if (!wet(i)) stamp(g, i % 2 ? P.reeds() : P.hyacinth(), X + room * 0.62, y0 + (i + 0.8) * H, q * r.in(0.9, 1.1), { min: 0.9 });
+    alongBottom(L, r, 74, (x, y, s, i) => stamp(g, i % 5 === 3 ? P.reeds() : i % 4 === 2 ? P.lilyPad(24, true) : P.hyacinth(), x, y, s * 1.1));
+    if (x0 > 60) for (let i = 1; i < 5; i += 2) stamp(g, i === 1 ? P.jar() : P.pot(C.son, C.hoeSang), x0 * 0.2, y0 + (i + 0.4) * H, Math.min(u * 0.6, x0 / 120));
+  },
+  assets(L, scale) {
+    const s = far(L, 232), bs = far(L, 150), ds = clamp(L.y0 / 170, 0.24, L.unit * 0.8), ss = clamp(L.y0 / 210, 0.2, 0.56), box = [-96, -134, 100, 12];
+    return {
+      crown: sprite(P.coconutCrown(), s, scale, [-104, -96, 104, 84]), bs,
+      clouds: cloudDrift(L, scale, [{ i: 1, x: 0.2, y: 0.36, s: 0.4, v: 3 }, { i: 0, x: 0.74, y: 0.28, s: 0.42, v: 2.4 }], '#ffe0b8', '#f0a67c', '#a65a3c'),
+      boats: [P.barge(C.hoe, C.la, C.hoe), P.barge(C.hong, C.hoeSang, C.la), P.barge(C.son, C.laSang, C.sonSang)].map((p) => sprite(p, bs, scale, box)),
+      duck: sprite(P.duck, ds, scale, [-40, -46, 40, 5]), ds,
+      body: sprite(P.stork.body, ss, scale, [-48, -12, 50, 12]), wing: sprite(P.stork.wing, ss, scale, [-34, -50, 14, 4]), ss,
+      drift: sprite(P.hyacinth(), L.unit * 0.55, scale, [-30, -50, 30, 3]),
+    };
+  },
+  back(g, L, A, t, calm) {
+    const T = calm ? 0 : t, { w, y0: H } = L;
+    A.clouds(g, T);
+    for (let i = 0; i < 2; i++) {
+      const x = ((w * (0.3 + i * 0.1) + T * 13) % (w + 160)) - 80, y = L.horizon * (0.26 + 0.12 * i) + Math.sin(T * 0.8 + i) * 3, fl = Math.sin(T * 4.6 + i * 1.3);
+      show(g, A.wing, x + 4 * A.ss, y - 1, 0.24, 0.9, fl * 0.75 + 0.2); show(g, A.body, x, y); show(g, A.wing, x, y, 0, 1, fl);
+    }
+    A.strip(g);
+    const s = far(L, 232), base = H - Math.max(3, (H - L.horizon) * 0.25);
+    this.palms(L).forEach(([x, q, f], i) => show(g, A.crown, x + (f ? -1 : 1) * 40 * s * q, base - 150 * s * q, 0.03 * Math.sin(T * 1.6 + i) + 0.03, q * (f ? -1 : 1), q));
+    (L.portrait ? [[0.52, 0.86], [0.8, 0.74]] : [[0.36, 0.82], [0.54, 0.94], [0.76, 0.86]]).forEach(([x, k], i) => show(g, A.boats[i], w * x + Math.sin(T * 0.13 + i * 2) * 16 * L.unit, H - 5 - (i % 2) * 3 * L.unit + Math.sin(T * 1.5 + i * 1.7) * 1.4, 0.014 * Math.sin(T * 1.2 + i), i === 1 ? -k : k, k));
+    // lục bình trôi theo sông, chỉ ở mấy hàng nước
+    const x1 = w + 40, x0 = L.x0;
+    (A.def.river || []).forEach((b, i) => { for (let j = 0; j < 2; j++) { const x = x1 - ((T * (9 + i * 2) + j * (x1 - x0) * 0.52 + i * 97) % (x1 - x0)); show(g, A.drift, x, L.y0 + (b.row + (j ? 0.3 : 0.97)) * L.cellH + Math.sin(T * 2 + i + j) * 1.5, 0.04 * Math.sin(T * 1.4 + j), 0.8, 0.8); } });
+  },
+  front() {},
+};
+
+export const SCENES = { vuon, ruong, dem, rung, cho };

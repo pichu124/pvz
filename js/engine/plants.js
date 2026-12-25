@@ -20,7 +20,7 @@ export function spawnSun(c, x, row, amount, from) {
 const lanesOf = (s, row, lanes) => (lanes ? [row - lanes, row, row + lanes].filter((r) => s.rows.includes(r)) : [row]);
 
 function seesInRow(c, row, x, range) {
-  for (const e of c.s.enemies) if (!e.dead && e.x > x - 0.3 && e.x <= SIGHT_X && e.x <= x + range && covers(e, row)) return true;
+  for (const e of c.s.enemies) if (!e.dead && !e.under && e.x > x - 0.3 && e.x <= SIGHT_X && e.x <= x + range && covers(e, row)) return true;
   return false;
 }
 
@@ -36,7 +36,7 @@ function release(c, p, st, kind, dmg) {
     const rows = lanesOf(s, p.row, st.lanes);
     c.ev.push({ t: 'spray', plant: p.id, uid: p.uid, range: st.range, rows, row: p.row, x });
     for (const e of s.enemies) {
-      if (e.dead || e.x <= x - 0.3 || e.x > x + st.range || !rows.some((r) => covers(e, r))) continue;
+      if (e.dead || e.under || e.x <= x - 0.3 || e.x > x + st.range || !rows.some((r) => covers(e, r))) continue;
       hurt(c, e, dmg, 'spray', st, p.id);
       onHit(c, e, st);
     }

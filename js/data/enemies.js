@@ -25,6 +25,13 @@ export const ENEMIES = [
   { id: 'heo', name: 'Heo Rừng', hp: 950, speed: 0.19, bite: 110, biteEvery: 0.9, cost: 8, coin: 12,
     charge: { speed: 0.75, dmg: 900 },
     desc: 'Lao thẳng vào cây đầu tiên. Phải có Sầu Riêng đỡ.' },
+  // Chợ Nổi. dive: còn cách cây chừng này ô thì mới trồi lên; hop: giây giữa hai lần nhảy hàng; leech: mỗi miếng cắn tự hồi chừng này máu, tới khi hồi tổng cộng full lần máu gốc.
+  { id: 'ech', name: 'Ếch Ộp', hp: 330, speed: 0.26, bite: 55, biteEvery: 0.8, cost: 3, coin: 5, hop: 4.5,
+    desc: 'Cứ vài giây lại nhảy sang hàng bên cạnh.' },
+  { id: 'caloc', name: 'Cá Lóc', hp: 420, speed: 0.3, bite: 85, biteEvery: 0.8, cost: 3.6, coin: 6, dive: 1.7,
+    desc: 'Lặn dưới sông nên đạn bay qua đầu, tới gần cây mới trồi lên. Đòn ném và bẫy vẫn trúng.' },
+  { id: 'dia', name: 'Đỉa Trâu', hp: 520, speed: 0.17, bite: 45, biteEvery: 0.7, cost: 4, coin: 6, leech: 40, full: 0.6,
+    desc: 'Bám vào cây là hút máu tự hồi, hút no mới thôi. Hạ nó trước khi nó tới nơi.' },
 ];
 
 // Trùm: to bằng 3 hàng (rowSpan 3) nên đạn của hàng trên và dưới cũng trúng.
@@ -41,6 +48,9 @@ export const BOSSES = [
   { id: 'heotinh', name: 'Heo Tinh', boss: true, rowSpan: 3, hp: 13000, speed: 0.05, bite: 320, biteEvery: 1.1, cost: 0, coin: 160,
     skill: { every: 12, warn: 2.2, chargeDmg: 800, stopHp: 1500, dazed: 4.5, summon: 'heo', count: 1 },
     desc: 'Lao xuyên cả hàng. Đâm vào Sầu Riêng khỏe thì choáng và ăn đòn gấp đôi.' },
+  { id: 'sauchua', name: 'Sấu Chúa', boss: true, rowSpan: 3, hp: 16000, speed: 0.055, bite: 340, biteEvery: 1.2, cost: 0, coin: 200,
+    skill: { every: 11, stunRange: 2.8, stunTime: 2.5, wash: 170, summon: 'caloc', count: 2 }, molt: [0.5],
+    desc: 'Quẫy đuôi tạo sóng: ghe bị xô đi, cây trên ghe đau. Bị thương nửa máu thì nổi khùng.' },
 ];
 
 export const ENEMY = Object.fromEntries([...ENEMIES, ...BOSSES].map((e) => [e.id, e]));

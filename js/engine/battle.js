@@ -12,6 +12,7 @@ import { flushBooms, sweep } from './combat.js';
 import { stepWeather, blowing } from './weather.js';
 import { stepWaves, firstWait, describeNext, callBlock, openWaves } from './waves.js';
 import { takeSun } from './actions.js';
+import { openRiver, stepRiver } from './river.js';
 
 export { effective } from './stats.js';
 export { canPlace, place, upgrade, upgradeInfo, sell, pickSun, pickCard, rerollCards, callWave, ram, canRam } from './actions.js';
@@ -33,6 +34,7 @@ export function createBattle({ mode, def, garden, loadout = [], meta = {}, seed 
     sun: 0, lives: 0, slots: [], plants: [], enemies: [], shots: [], suns: [], puddles: [], warns: [],
     buffalo: rows.map((row) => ({ row, st: rules.noBuffalo ? 'none' : 'ready', x: -0.7, backT: 0, hit: [] })),
     wave: { index: 0, total: def.waves || null, timer: firstWait(def), gap: firstWait(def), left: 0, flagNext: false, bossAlive: false, offered: 0, at: 0 },
+    river: openRiver(def), // { t, boats: [{ row, cols, off, dir, swing }] }
     weather: null, // { kind, t, dur, dir, next, bolts: [{ row, col, t, dur }] }
     rage: 0, ram: null, // thanh húc (0..1) và con trâu đang húc
     cards: { owned: {}, offer: null, rerolls: 0 },
@@ -76,6 +78,7 @@ export function step(s, dt) {
   if (s.status !== 'play' || s.cards.offer || !(dt > 0)) return [];
   const c = context(s, Math.min(dt, MAX_DT));
   s.time += c.dt;
+  stepRiver(c);
   stepSupply(c);
   stepWeather(c);
   stepPlants(c);

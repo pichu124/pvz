@@ -348,3 +348,21 @@ export const cloud = (i, fill, shade, line = true, lw = 3) => {
   return [[d, fill, line, lw], [sw.map(([x, y, r, t, dir]) => curl(x, y, r, t, dir, 1.5)).join(''), null, shade, lw * 0.85]];
 };
 export { oval };
+
+// ---------- Chợ Nổi ----------
+/** Ghe bầu đậu bến: mui lá cong, cây bẹo treo hàng bán. goods: màu hai loại quả trên cây bẹo. */
+export const barge = (a, b, load) => [
+  ['M34 -30V-128', null, INK, 8], ['M34 -30V-128', null, C.datSang, 3.6],
+  ['M34 -122H62M34 -104H58', null, INK, 5],
+  [oval(48, -112, 6, 8) + oval(60, -113, 6, 8), a, true, 2.6], [oval(46, -94, 6, 7) + oval(57, -95, 6, 7), b, true, 2.6],
+  ['M-50 -24C-50 -60 18 -60 18 -24Z', C.hoeDam, true, 3.6], ['M-50 -24C-50 -60 -34 -54 -30 -52C-38 -46 -40 -34 -40 -24Z', C.dat, true, 3],
+  ['M-26 -52C-32 -44 -33 -34 -33 -25M-10 -51C-14 -44 -15 -34 -15 -25M5 -45C3 -38 2 -32 2 -25', null, C.datDam, 2.6],
+  [[-2, 12, 26, 40, 54].map((x, i) => oval(24 + x, -25 - (i % 2) * 5, 8, 7)).join(''), load, true, 2.6],
+  ['M-92 -34C-66 -20 -30 -18 0 -18C36 -18 66 -20 94 -36C92 -8 74 6 50 6H-48C-74 6 -90 -8 -92 -34Z', C.dat, true, 4],
+  ['M-84 -20C-50 -6 50 -6 86 -21', null, C.son, 5], ['M-60 2H62', null, C.datDam, 4], [oval(76, -13, 6, 5), C.diep, true, 2.4], [oval(77, -13, 2.2), INK],
+];
+/** Lục bình: bụi lá tròn trôi sông, bông tím. */
+export const hyacinth = once(() => [
+  [oval(-16, -8, 11, 8) + oval(16, -8, 11, 8), C.la, true, 2.6], [oval(0, -6, 13, 8), C.laSang, true, 2.6], [oval(-7, -18, 8, 9) + oval(9, -17, 8, 9), C.laSang, true, 2.4],
+  ['M1 -20V-36', null, C.laDam, 3], [oval(-3, -34, 5, 5) + oval(5, -34, 5, 5) + oval(1, -42, 5, 6), C.timSang, true, 2.2], [oval(1, -37, 2), C.hoeSang],
+]);

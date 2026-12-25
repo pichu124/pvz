@@ -36,8 +36,9 @@ test('thắng màn thì mở màn sau, mở vô tận và thử thách theo dữ
   assert.equal(M.endlessOpen(withLevels(3)), true);
   assert.equal(M.challengeOpen(withLevels(5), 'nang-han'), true);
   assert.equal(M.challengeOpen(withLevels(4), 'nang-han'), false);
-  assert.equal(M.nextLevel(withLevels(20)), null);
-  assert.equal(M.levelAfter('4-5'), null);
+  assert.equal(M.nextLevel(withLevels(25)), null);
+  assert.equal(M.levelAfter('4-5').id, '5-1');
+  assert.equal(M.levelAfter('5-5'), null);
 });
 
 test('mua cây: đủ điều kiện mới bán, chỉ trừ xu một lần', () => {
@@ -119,8 +120,8 @@ test('gợi ý bộ cây: chỉ cây đã mở, đủ ô, bỏ cây bị cấm',
     assert.ok(got.length === Math.min(5, open.length) && got.every((id) => open.includes(id)) && new Set(got).size === got.length);
     assert.ok(got.includes('sen') && got.includes('ot'));
   }
-  assert.ok(!M.suggestLoadout(withLevels(20), CHALLENGE['nang-han'], 5).includes('sen'));
-  assert.equal(M.suggestLoadout(withLevels(20), LEVEL['4-5'], 3).length, 3);
+  assert.ok(!M.suggestLoadout(withLevels(25), CHALLENGE['nang-han'], 5).includes('sen'));
+  assert.equal(M.suggestLoadout(withLevels(25), LEVEL['4-5'], 3).length, 3);
 });
 
 test('normalizeSave nắn dữ liệu bậy', () => {
@@ -132,7 +133,7 @@ test('normalizeSave nắn dữ liệu bậy', () => {
 });
 
 test('mọi cây đều mở được khi chơi hết chiến dịch', () => {
-  let s = { ...withLevels(20), coins: 1e5 };
+  let s = { ...withLevels(25), coins: 1e5 };
   for (const p of PLANTS) if (M.plantState(s, p.id) !== 'open') s = M.buyPlant(s, p.id).save;
   assert.equal(M.unlocked(s).length, PLANTS.length);
 });

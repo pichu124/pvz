@@ -6,7 +6,7 @@ import { statsOf, coinMul } from './stats.js';
 
 const CRIT_MUL = 2.5;            // khớp lời thẻ "Trúng Phóc"
 const FRONT = { shot: 1, lance: 1, spray: 1 }; // đòn bị khiên trước chặn
-const DIRECT = { shot: 1, lance: 1, spray: 1, lob: 1, trap: 1 }; // đòn được tính chí mạng
+const DIRECT = { back: 1, shot: 1, lance: 1, spray: 1, lob: 1, trap: 1 }; // đòn được tính chí mạng
 const BOOM_R = 1.2;
 
 export function addSun(c, amount, from) {

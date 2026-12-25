@@ -8,6 +8,7 @@ import { createSky } from './weather.js';
 import { paintGround as paintScene, paintAmbient } from './scenery.js';
 import { PLANT_ART, ENEMY_ART, ITEM_ART } from '../art/index.js';
 import { linksOf } from '../engine/combos.js';
+import { boatAt, riverRow } from '../engine/river.js';
 import { comboOf, COMBO } from '../data/combos.js';
 import { canPlace, effective } from '../engine/battle.js';
 import { createFx } from './fx.js';
@@ -162,7 +163,7 @@ export function createBoard(canvas) {
   }
 
   function reset() {
-    for (const m of [plants, foes, shots, suns, herd]) m.clear();
+    for (const m of [plants, foes, shots, suns, herd, flow]) m.clear();
     dying = []; picked = []; lastTime = -1; lastStatus = 'play'; wonAt = 0;
     fx.clear(); sky.clear();
   }
@@ -210,12 +211,19 @@ export function createBoard(canvas) {
   const AIR = { qua: 26, buom: 22, quachua: 14 };
   const jitter = (uid) => (seedOf(uid * 7 + 3) - 0.5) * L.cellH * 0.13;
 
+  // Chợ Nổi: luật dời ghe một ô ngay tức khắc, hình thì trôi theo cho mượt. lag là phần còn chưa trôi tới.
+  const flow = new Map(), COAST = 0.75;
+  const shift = (row) => flow.get(row)?.lag || 0;
+  const settle = (lag, dt) => { const d = Math.abs(lag); return d < 0.004 ? 0 : Math.sign(lag) * Math.max(0, d - (dt / COAST) * (0.35 + 1.3 * Math.min(1, d * 1.6))); };
+  const pc = (p) => (plants.get(p.uid)?.vc ?? p.col) + 0.5;
+  const WADE = 13, UNDER = 62; // chân lội dưới nước, và cá lặn chỉ hở vây
+
   function foePos(e, r) {
-    if (e.boss) return { x: L.px(e.x) + nudge() * 1.4, y: L.py(r.row + 0.82), lift: e.air ? AIR.quachua * u + Math.sin(clock * 1.7) * 6 * u : 0, k: bossK() };
+    if (e.boss) return { x: L.px(e.x + (r.ox || 0)) + nudge() * 1.4, y: L.py(r.row + 0.82), lift: e.air ? AIR.quachua * u + Math.sin(clock * 1.7) * 6 * u : 0, k: bossK() };
     let lift = 0;
     if (e.air) lift = (AIR[e.id] || 24) * u + Math.sin(clock * 2.3 + r.seed * TAU) * 5 * u;
     else if (e.st === 'jump' && e.stDur > 0) lift = Math.sin(clamp(e.stT / e.stDur) * Math.PI) * 66 * u; // hình tự nhún 46, thêm cho qua đầu cây
-    return { x: L.px(e.x) + nudge(), y: L.py(r.row) + jitter(e.uid), lift, k: 1 };
+    return { x: L.px(e.x + (r.ox || 0)) + nudge(), y: L.py(r.row) + jitter(e.uid), lift: lift - (r.sink || 0) * u, k: 1 };
   }
   function sunPos(s) {
     const base = L.py(s.row) - 34 * u + ((s.uid * 37) % 11 - 5) * u, x = L.px(s.x);
@@ -244,21 +252,26 @@ export function createBoard(canvas) {
   // ---- đồng bộ với state --------------------------------------------------
   function sync(state, dt) {
     frame++;
+    if (state.river) for (const b of state.river.boats) {
+      const f = flow.get(b.row) || flow.set(b.row, { off: b.off, lag: 0 }).get(b.row);
+      if (f.off !== b.off) { f.lag += f.off - b.off; f.off = b.off; }
+      f.lag = settle(f.lag, dt);
+    }
     for (const p of state.plants) {
       let r = plants.get(p.uid);
       if (!r) {
         r = { b: spring(), at: Math.random() * 9, seed: seedOf(p.uid), level: p.level, grow: p.age < 0.3 ? 0 : 1, flash: 0, last: null, cause: null, warm: Math.random() * 2, hp: p.hp, ice: 0 };
-        plants.set(p.uid, r);
-        if (p.age < 0.3) { r.b.v = -5; fx.plant(L.px(p.col + 0.5), L.py(p.row), isWater(state, p.row, p.col)); }
+        plants.set(p.uid, r); r.vc = p.col + shift(p.row);
+        if (p.age < 0.3) { r.b.v = -5; fx.plant(L.px(pc(p)), L.py(p.row), isWater(state, p.row, p.col) || riverRow(state, p.row)); }
       }
-      r.seen = frame; r.last = p; r.row = p.row; r.col = p.col;
+      r.seen = frame; r.last = p; r.row = p.row; r.col = p.col; r.vc = p.col + shift(p.row);
       if (p.level > r.level) {
         r.level = p.level; r.b.v = -7; r.up = 0.5;
-        fx.upgrade(L.px(p.col + 0.5), L.py(p.row), p.level, p.branch && PLANT[p.id][p.branch]?.name, p.branch);
+        fx.upgrade(L.px(pc(p)), L.py(p.row), p.level, p.branch && PLANT[p.id][p.branch]?.name, p.branch);
       }
       r.grow = Math.min(1, r.grow + dt / 0.28); r.flash = Math.max(0, r.flash - dt); r.up = Math.max(0, (r.up || 0) - dt);
       r.at += dt * (1 + (p.haste || 0) * 0.6);
-      if (p.haste > 0 && dt > 0 && (r.warm -= dt) < 0) { r.warm = 1.1 + Math.random() * 1.4; fx.bit(fx.stamp('seed', C.hoeSang), L.px(p.col + 0.5) + (Math.random() - 0.5) * 60 * u, L.py(p.row) - 20 * u, { g: -30, vy: -50, vr: 0, life: 0.9, size: 0.9, sway: 0.8 }); }
+      if (p.haste > 0 && dt > 0 && (r.warm -= dt) < 0) { r.warm = 1.1 + Math.random() * 1.4; fx.bit(fx.stamp('seed', C.hoeSang), L.px(pc(p)) + (Math.random() - 0.5) * 60 * u, L.py(p.row) - 20 * u, { g: -30, vy: -50, vr: 0, life: 0.9, size: 0.9, sway: 0.8 }); }
       relax(r, dt);
     }
     for (const e of state.enemies) {
@@ -267,6 +280,13 @@ export function createBoard(canvas) {
         r = { b: spring(), at: Math.random() * 9, seed: seedOf(e.uid), row: e.row, flash: 0, cool: 0, was: 0, armor: e.shield + e.shell > 0, ice: 0, drip: Math.random(), step: 0, art: null, cause: null };
         foes.set(e.uid, r);
         if (e.boss && e.x > 8.6) { fx.rumble(1.4); fx.jolt(0.55); for (let i = 0; i < 4; i++) fx.dust(L.px(9 - i * 0.35), L.py(clamp(e.row - 1 + i, 0, 4)), 4, { v: 2, size: 1.7, life: 1.5, delay: i * 0.13 }); }
+      }
+      if (state.river) {
+        const dx = r.last ? e.x - r.last0 : 0;
+        r.ox = settle((r.ox || 0) - (Math.abs(dx) > 0.75 && !e.boss ? Math.round(dx) : 0), dt); r.last0 = e.x;
+        const deep = e.boss || e.air || e.st === 'jump' || !riverRow(state, e.row) ? 0 : e.under ? UNDER : WADE;
+        r.sink = (r.sink ?? deep) + (deep - (r.sink ?? deep)) * Math.min(1, dt * (deep > (r.sink || 0) ? 5 : 11));
+        if (r.sink > 2 && dt > 0 && (r.wake = (r.wake || 0) - dt) < 0) { r.wake = 0.5 + Math.random() * 0.4; const p = foePos(e, r); fx.ring(p.x, p.y, 40 * u, C.diep, { life: 0.8, w: 4, sq: 0.3 }); }
       }
       r.seen = frame; r.last = e;
       r.row += (e.row - r.row) * Math.min(1, dt * 7);
@@ -323,13 +343,13 @@ export function createBoard(canvas) {
 
   // ---- cái chết --------------------------------------------------------------
   function buryPlant(r) {
-    const p = r.last, x = L.px(p.col + 0.5), y = L.py(p.row);
+    const p = r.last, x = L.px(pc(p)), y = L.py(p.row);
     const d = { plant: true, id: p.id, x, y, row: p.row, k: 1, t: 0, st: { level: p.level, branch: p.branch, state: 'stunned', seed: r.seed, flags: {} }, at: r.at };
     if (r.cause === 'sell') {
       fx.spray('clod', [C.dat, C.datSang], 6, x, y, { c2: C.datDam, dir: -Math.PI / 2, spread: 2.2, v: [140, 260], floor: y }); fx.dust(x, y, 4);
       dying.push({ ...d, mode: 'pull', life: 0.42, st: { ...d.st, state: 'idle' } });
     } else {
-      const leaf = p.id === 'saurieng' ? 'thorn' : p.id === 'sen' ? 'petal' : 'leaf', c = { ot: [C.son, C.la], bacha: [C.bang, C.laSang], saurieng: [C.hoe, C.la], sen: [C.hong, C.hongSang], gung: [C.hoe, C.datSang], dua: [C.la, C.dat], mit: [C.la, C.hoe], chanh: [C.laSang, C.hoeSang] }[p.id] || [C.la, C.laSang];
+      const leaf = p.id === 'saurieng' ? 'thorn' : p.id === 'sen' ? 'petal' : 'leaf', c = { ot: [C.son, C.la], bacha: [C.bang, C.laSang], saurieng: [C.hoe, C.la], sen: [C.hong, C.hongSang], gung: [C.hoe, C.datSang], dua: [C.la, C.dat], mit: [C.la, C.hoe], chanh: [C.laSang, C.hoeSang], khom: [C.hoe, C.la], thanhlong: [C.hong, C.laSang] }[p.id] || [C.la, C.laSang];
       fx.spray(leaf, c, 9, x, y - 45 * u, { c2: C.laDam, r: 14, dir: -Math.PI / 2, spread: 4, v: [130, 300], g: 340, sway: 1.3, floor: y, life: 0.9 });
       fx.puff(x, y - 26 * u, 5, INK, { kind: 'ink', c2: C.giay, size: 0.8, v: 1.1 });
       fx.decal(x, y, 'rgba(42,26,20,.4)', 0.8, 3);
@@ -337,8 +357,9 @@ export function createBoard(canvas) {
     }
   }
 
-  const TOPPLE = { heo: 1, cua: 1, oc: 1, caocao: 1, chuot: 1, boxit: 1 };
+  const TOPPLE = { heo: 1, cua: 1, oc: 1, caocao: 1, chuot: 1, boxit: 1, ech: 1, caloc: 1 };
   function buryFoe(r, state) {
+    r.sink = 0;
     const e = r.last, p = foePos(e, r), b = boxOf(e.id), k = u * p.k, y = p.y - p.lift, h = b.top * k;
     const d = { id: e.id, x: p.x, y: p.y, lift: p.lift, row: e.boss ? e.row + 1 : e.row, k: p.k, t: 0, at: r.at, st: { state: 'stunned', seed: r.seed, flags: { hurt: true }, level: 1 }, burnt: e.burnT > 0 };
     if (r.cause !== 'die') { // lọt vào nhà
@@ -416,29 +437,30 @@ export function createBoard(canvas) {
         case 'trap': { const x = L.px(ev.x), y = L.py(ev.row), r = plants.get(ev.uid); if (r) r.b.v = 4.5; fx.comb(x, y - 10 * u, 16, ev.root ? 64 : 44, ev.root ? 12 : 8, ev.root ? C.hong : C.laSang, { sq: 0.55, a0: Math.PI, a1: TAU, life: 0.24 }); if (ev.root) fx.ring(x, y, 0.62 * L.cellW, C.hong, { life: 0.5 }); break; }
         case 'freeze': { const s = foeSpot(ev); if (!s.r) break; s.r.ice = { bacha: FROZEN, macco: ROOTED }[s.r.art] || DAZED; if (s.r.ice === FROZEN) fx.freezeIn(s.x, s.y, s.h); break; }
         case 'burn': { const s = foeSpot(ev); fx.spray('flame', [C.son, C.hoe], 3, s.x, s.y - s.h * 0.4, { c2: C.hoeSang, dir: -Math.PI / 2, spread: 1.6, v: [60, 140], g: -80, vr: 1, size: 0.8, life: 0.45 }); break; }
-        case 'heal': { const p = plants.get(ev.uid); if (p) fx.heal(L.px(p.col + 0.5), L.py(p.row), false); else { const s = foeSpot(ev); if (s.r) fx.heal(s.x, s.y, true); } break; }
+        case 'heal': { const p = plants.get(ev.uid); if (p) fx.heal(L.px(pc(p)), L.py(p.row), false); else { const s = foeSpot(ev); if (s.r) fx.heal(s.x, s.y, true); } break; }
         case 'bite': { const s = foeSpot(ev); if (s.e) fx.pop(fx.stamp('bite', C.diep), s.x + s.l * 0.95, s.y - Math.min(s.h * 0.45, 60 * u), { size: s.boss ? 1.7 : 0.85, life: 0.2, rot: -0.15 }); break; }
         case 'plantHit': {
           const r = plants.get(ev.uid);
           if (!r) break;
           r.flash = 0.07; r.b.v -= 3; r.b.kv -= 110 * u;
-          if (Math.random() < 0.7) fx.spray(r.last.id === 'saurieng' ? 'thorn' : 'leaf', [C.la, C.laSang], 2, L.px(r.col + 0.72), L.py(r.row) - 42 * u, { c2: C.laDam, dir: -1.2, spread: 2, v: [90, 200], g: 420, floor: L.py(r.row), size: 0.75 });
+          if (Math.random() < 0.7) fx.spray(r.last.id === 'saurieng' ? 'thorn' : 'leaf', [C.la, C.laSang], 2, L.px(r.vc + 0.72), L.py(r.row) - 42 * u, { c2: C.laDam, dir: -1.2, spread: 2, v: [90, 200], g: 420, floor: L.py(r.row), size: 0.75 });
           break;
         }
         case 'plantDie': case 'sell': { const r = plants.get(ev.uid) || findPlant(ev); if (r) r.cause = ev.t; break; }
-        case 'revive': { const r = plants.get(ev.uid); if (r) { r.b.v = -7; r.grow = 0.2; const x = L.px(r.col + 0.5), y = L.py(r.row); fx.ring(x, y, 70 * u, C.laSang, { life: 0.5 }); fx.spray('leaf', [C.laSang, C.la], 10, x, y - 30 * u, { c2: C.laDam, dir: -Math.PI / 2, spread: 3, v: [140, 300], g: 260, sway: 1.5, life: 1 }); fx.word('Hồi xuân', x, y - 96 * u, Math.max(15, 26 * u), C.laSang); } break; }
+        case 'revive': { const r = plants.get(ev.uid); if (r) { r.b.v = -7; r.grow = 0.2; const x = L.px(r.vc + 0.5), y = L.py(r.row); fx.ring(x, y, 70 * u, C.laSang, { life: 0.5 }); fx.spray('leaf', [C.laSang, C.la], 10, x, y - 30 * u, { c2: C.laDam, dir: -Math.PI / 2, spread: 3, v: [140, 300], g: 260, sway: 1.5, life: 1 }); fx.word('Hồi xuân', x, y - 96 * u, Math.max(15, 26 * u), C.laSang); } break; }
         case 'die': { const r = foes.get(ev.uid); if (r) r.cause = 'die'; if (ev.boss) fx.jolt(0.7); break; }
         case 'coin': { const y = L.py(ev.row); fx.coins(ev.n, L.px(ev.x) + nudge(), y - 40 * u, y); break; }
         case 'jump': { const s = foeSpot(ev); fx.dust(s.x, s.floor, 4, { v: 1.2 }); break; }
         case 'charge': { const s = foeSpot(ev); fx.dust(s.x + 30 * u, s.floor, 5, { v: 1.6, size: 1.2 }); fx.comb(s.x + s.l * 0.6, s.y - s.h * 0.4, 20, 60, 6, C.diep, { a0: 2.5, a1: 3.8, life: 0.3 }); fx.jolt(s.boss ? 0.55 : 0.2); break; }
         case 'spit': { const s = foeSpot(ev); fx.spray('drop', [C.laSang, C.hoe], 3, s.x + s.l * 0.9, s.y - s.h * 0.5, { dir: Math.PI, spread: 0.9, v: [90, 200], size: 0.6, face: true, life: 0.3 }); break; }
         case 'bossSkill': bossSkill(ev, state); break;
+        case 'drift': { const y = L.py(ev.row) + 6 * u; for (const b of state.river?.boats || []) if (b.row === ev.row) for (const c of b.cols) fx.ring(L.px(c + 0.5 - ev.dir * 0.8), y, 46 * u, C.diep, { life: 0.8, w: 4, sq: 0.26 }); break; }
         case 'molt': molt(ev); break;
         case 'sunPick': pickAt(ev); break;
         case 'sunGone': { const s = suns.get(ev.uid); if (s) fx.puff(s.x, s.y, 3, C.hoeSang, { c2: C.hoeDam, size: 0.6 }); break; }
         case 'sunSpawn': if (ev.from === 'plant') { const y = L.py(ev.row) - 84 * u; fx.comb(L.px(ev.x), y, 16, 42, 9, C.hoeSang, { life: 0.3, w: 4 }); } break;
         case 'waveStart': if (ev.flag || ev.boss) { fx.rumble(ev.boss ? 1.6 : 0.7); for (const row of state.rows) fx.dust(L.px(9.1), L.py(row), 4, { v: 1.8, size: 1.3, life: 1.3, delay: row * 0.05 }); } break;
-        case 'cardPick': for (const r of plants.values()) { r.b.v = -5; fx.comb(L.px(r.col + 0.5), L.py(r.row) - 50 * u, 40, 72, 10, C.hoeSang, { life: 0.4, delay: r.col * 0.035 }); } break;
+        case 'cardPick': for (const r of plants.values()) { r.b.v = -5; fx.comb(L.px(r.vc + 0.5), L.py(r.row) - 50 * u, 40, 72, 10, C.hoeSang, { life: 0.4, delay: r.col * 0.035 }); } break;
         case 'buffalo': { const x = L.px(-0.3), y = L.py(ev.row); fx.jolt(0.5); fx.dust(x, y, 6, { v: 2, size: 1.4 }); break; }
         case 'bolt': { const x = L.px(ev.x), y = L.py(ev.row); sky.bolt(x, y); fx.jolt(0.45); fx.pop(fx.stamp('bang', C.diep, C.hoeSang), x, y - 24 * u, { size: 1.8, life: 0.26 }); fx.ring(x, y, 92 * u, C.hoeSang, { life: 0.4, w: 9, sq: 0.44 }); fx.spray('clod', [C.dat, C.datDam], 5, x, y, { dir: -Math.PI / 2, spread: 2.6, v: [140, 300], floor: y, life: 0.5 }); break; }
         case 'ram': { const x = L.px(-0.3), y = L.py(ev.row); fx.jolt(0.65); fx.rumble(0.5); fx.dust(x, y, 9, { v: 2.2, size: 1.6 }); fx.word('Húc!', L.px(1.2), y - 80 * u, Math.max(22, 40 * u), C.hoeSang); break; }
@@ -451,8 +473,8 @@ export function createBoard(canvas) {
   function muzzle(ev) {
     const sp = PLANT_ART[ev.plant], r = plants.get(ev.uid);
     if (!sp || !r) return;
-    const x = L.px(r.col + 0.5) + ((sp.muzzle?.[0] ?? 100) - sp.anchor[0]) * u, y = L.py(r.row) - (sp.anchor[1] - (sp.muzzle?.[1] ?? 60)) * u;
-    const c = { ot: C.hoeSang, bacha: C.diep, tre: C.laSang, mit: C.hoeSang, dua: C.diep }[ev.plant] || C.diep;
+    const x = L.px(r.vc + 0.5) + ((sp.muzzle?.[0] ?? 100) - sp.anchor[0]) * u, y = L.py(r.row) - (sp.anchor[1] - (sp.muzzle?.[1] ?? 60)) * u;
+    const c = { ot: C.hoeSang, bacha: C.diep, tre: C.laSang, mit: C.hoeSang, dua: C.diep, khom: C.hoeSang }[ev.plant] || C.diep;
     if (PLANT[ev.plant].attack === 'lob') { r.b.v = 3.5; return; }
     r.b.kv -= 46 * u;
     fx.comb(x, y, 5, 24, 4, c, { a0: -0.8, a1: 0.8, life: 0.15, w: 4 });
@@ -478,18 +500,19 @@ export function createBoard(canvas) {
   function squirt(ev) {
     const sp = PLANT_ART[ev.plant], r = plants.get(ev.uid);
     if (!sp || !r) return;
-    const x = L.px(r.col + 0.5) + ((sp.muzzle?.[0] ?? 100) - sp.anchor[0]) * u, y0 = L.py(r.row) - (sp.anchor[1] - (sp.muzzle?.[1] ?? 60)) * u;
-    const reach = ev.range * L.cellW - (x - L.px(r.col + 0.5)), n = ev.rows.length > 1 ? 3 : 5;
+    const x = L.px(r.vc + 0.5) + ((sp.muzzle?.[0] ?? 100) - sp.anchor[0]) * u, y0 = L.py(r.row) - (sp.anchor[1] - (sp.muzzle?.[1] ?? 60)) * u;
+    const reach = ev.range * L.cellW - (x - L.px(r.vc + 0.5)), fire = ev.plant === 'thanhlong', n = fire ? 8 : ev.rows.length > 1 ? 3 : 5;
     for (const row of ev.rows) {
       const dy = (row - r.row) * L.cellH;
       for (let i = 0; i < n; i++) {
         const T = 0.24 + Math.random() * 0.08, q = 0.45 + 0.55 * ((i + Math.random()) / n);
+        if (fire) { fx.bit(fx.stamp('flame', i % 2 ? C.son : C.hoe, C.hoeSang), x, y0, { vx: (reach * q) / T / u, vy: (dy / T) / u + (Math.random() - 0.5) * 120, g: -40, vr: 3, rot: 1.2, size: 0.8 + q * 0.7, life: T * 1.25 }); continue; }
         fx.bit(fx.stamp('drop', i % 2 ? C.laSang : C.hoeSang, C.diep), x, y0, { vx: (reach * q) / T / u, vy: (dy / T) / u + (Math.random() - 0.62) * 170, g: 520, face: true, size: 0.7 + Math.random() * 0.3, life: T, floor: L.py(row) });
       }
     }
     fx.mark((q, k) => { // ba nét khắc cong của tia nước
       q.lineCap = 'round';
-      for (const [c, w] of [[INK, 6.5 * u], [C.laSang, 3 * u]]) {
+      for (const [c, w] of [[INK, 6.5 * u], [fire ? C.hoe : C.laSang, 3 * u]]) {
         q.strokeStyle = c; q.lineWidth = w * (1 - k); q.beginPath();
         for (const row of ev.rows) for (let i = -1; i <= 1; i++) {
           const dy = (row - r.row) * L.cellH, a = k * 0.75, b = Math.min(1, k * 1.3 + 0.3), f = (z) => [x + reach * 0.92 * z, y0 + dy * z + i * 15 * u * z - Math.sin(z * Math.PI) * 12 * u];
@@ -500,7 +523,7 @@ export function createBoard(canvas) {
     }, 0.2, false);
   }
 
-  function bossSkill(ev) {
+  function bossSkill(ev, state) {
     const s = foeSpot(ev), kind = String(ev.kind || '');
     if (kind === 'stomp') {
       fx.jolt(0.85);
@@ -511,6 +534,19 @@ export function createBoard(canvas) {
       const x = L.px(ev.x), y = L.py(ev.row);
       fx.jolt(0.75); fx.dust(x, y, 8, { v: 2.4, size: 1.5 }); fx.ring(x, y, 1.1 * L.cellW, C.diep, { life: 0.5, w: 11 });
       fx.pop(fx.stamp('bang', C.son, C.hoeSang), x, y - 40 * u, { size: 1.8, life: 0.3 }); fx.spray('feather', fx.gore('quachua'), 9, x, y - 50 * u, { c2: C.thanSang, v: [120, 320], g: 160, sway: 1.8, life: 1.2 });
+    } else if (kind === 'wave') { // Sấu Chúa quẫy đuôi: sóng tràn dọc mọi hàng sông
+      fx.jolt(0.9); fx.rumble(0.5);
+      for (const b of state?.river?.boats || []) {
+        const y = L.py(b.row);
+        fx.mark((q, k) => {
+          const x = L.px(9.6 - k * 10.6), h = L.cellH * 0.8 * Math.sin(Math.PI * Math.min(1, k * 1.15 + 0.1)), w = L.cellW * 0.95;
+          if (h <= 0) return;
+          q.lineJoin = 'round'; q.beginPath(); q.moveTo(x + w * 1.5, y + 8 * u); q.quadraticCurveTo(x + w * 0.5, y - h * 0.3, x + w * 0.35, y - h); q.quadraticCurveTo(x - w * 0.35, y - h * 1.05, x - w * 0.28, y - h * 0.5); q.quadraticCurveTo(x + w * 0.05, y - h * 0.7, x - w * 0.12, y + 8 * u); q.closePath();
+          q.fillStyle = C.cham; q.fill(); q.strokeStyle = INK; q.lineWidth = Math.max(2, 5 * u); q.stroke();
+          q.strokeStyle = C.diep; q.lineWidth = Math.max(1.5, 4 * u); q.beginPath(); q.moveTo(x + w * 0.8, y - 2 * u); q.quadraticCurveTo(x + w * 0.3, y - h * 0.4, x + w * 0.2, y - h * 0.82); q.stroke();
+        }, 0.95, false);
+        for (let i = 0; i < 9; i++) fx.spray('drop', [C.diep, C.bang], 1, L.px(8.5 - i), y - 20 * u, { c2: C.bangDam, dir: -Math.PI / 2, spread: 1.6, v: [160, 340], size: 0.8, face: true, floor: y, delay: i * 0.09 });
+      }
     } else if (kind === 'charge') { fx.jolt(0.6); fx.rumble(0.5); fx.dust(s.x + 60 * u, s.floor, 7, { v: 2.4, size: 1.6 }); }
     else if (kind === 'dazed') { // húc trúng tường gai
       fx.jolt(1); const x = s.x + s.l * 0.8, y = s.y - s.h * 0.35;
@@ -586,12 +622,12 @@ export function createBoard(canvas) {
     if (joy) { const h = Math.abs(Math.sin(clock * 5.2 + p.col * 0.7)); dy = -h * 20 * u; r.b.q += (0.05 - h * 0.08) * 0.2; }
     const o = { sx: gr * (1 - br - r.b.q), sy: gr * (1 + br + r.b.q), rot, tint: null, tintAlpha: 0, base };
     if (r.flash > 0) { o.tint = C.diep; o.tintAlpha = calm ? 0.25 : 0.5; } else if (r.up > 0) { o.tint = C.hoeSang; o.tintAlpha = r.up * 1.3; }
-    bank.draw(g, p.id, L.px(p.col + 0.5) + r.b.kx, L.py(p.row) + dy, u, r.at, st, o);
-    if (stun) daze(L.px(p.col + 0.5), L.py(p.row) - Math.min(boxOf(p.id).top, 116) * u, r.seed);
+    bank.draw(g, p.id, L.px(pc(p)) + r.b.kx, L.py(p.row) + dy, u, r.at, st, o);
+    if (stun) daze(L.px(pc(p)), L.py(p.row) - Math.min(boxOf(p.id).top, 116) * u, r.seed);
     if (p.level > 1) pips(p);
   }
   function pips(p) {
-    const x = L.px(p.col + 0.5) - Math.min(44 * u, L.cellW * 0.42), y = L.py(p.row) + 2 * u, k = Math.max(u, 0.62);
+    const x = L.px(pc(p)) - Math.min(44 * u, L.cellW * 0.42), y = L.py(p.row) + 2 * u, k = Math.max(u, 0.62);
     if (p.level === 2) { const s = fx.stamp('pip', C.hoeSang, C.diep); stampAt(s, x, y, k * 1.1); stampAt(s, x + 10 * k, y + 2 * k, k * 1.1); }
     else stampAt(fx.stamp('pipSeal', p.branch === 'b' ? C.cham : C.son, C.diep), x + 3 * k, y, k * 1.12, 1, -0.1);
   }
@@ -614,12 +650,41 @@ export function createBoard(canvas) {
     else if (e.vulnT > 0) { o.tint = C.laSang; o.tintAlpha = 0.24; }
     const x = p.x + r.b.kx;
     if (e.st === 'charge' && !iced) { const s = fx.stamp('tailWind', C.diep, 'rgba(42,26,20,.5)'); stampAt(s, x + b.r * k + 30 * k, y - b.top * k * 0.45, k * 1.2, 0.9, 0, -1); }
+    const wet = !e.boss && r.sink > 1; // lội sông: cắt phần dưới mặt nước
+    if (wet) { g.save(); g.beginPath(); g.rect(x - 200 * u, p.y - 400 * u, 400 * u, 400 * u); g.clip(); }
     bank.draw(g, e.id, x, y, k, r.at, st, o);
+    if (wet) { g.restore(); ripple(x + ((b.l + b.r) / 2) * k, p.y, (b.r - b.l) * k * (e.under ? 0.36 : 0.5), r.seed); }
     if (e.burnT > 0 && !iced) flames(x, y, b, k, r.seed, Math.min(1, e.burnT * 3));
     if (iced) { const s = fx.stamp('ice', C.bang, C.diep), w = (b.r - b.l) * k, h = b.top * k; g.save(); g.translate(x + ((b.l + b.r) / 2) * k, y - 22 * k); g.scale((w * 1.12) / 116, (58 * k) / 98); g.drawImage(s.img, -s.hw, -s.hh, s.hw * 2, s.hh * 2); g.restore(); }
     else if (e.slowT > 0 && !e.air && !e.boss && e.slow >= 0.4) { const s = fx.stamp('snowcap', C.diep, C.bangDam); stampAt(s, x + ((b.l + b.r) / 2) * k, p.y - 1 * u, k * Math.min(1.2, (b.r - b.l) / 88)); }
     else if (r.ice === ROOTED) { const s = fx.stamp('leaf', C.laSang, C.laDam); for (let i = -1; i <= 1; i++) stampAt(s, x + i * 24 * k, p.y - 5 * u, k * 1.3, 1, -1.2 + i * 0.7 + Math.sin(clock * 9 + i) * 0.08); }
     if (e.stunT > 0 && r.ice === DAZED) daze(x + b.l * k * 0.35, y - b.top * k * 0.98, r.seed);
+  }
+  /** Vệt nước quanh chỗ quái lội. */
+  function ripple(x, y, w, seed) {
+    const q = 1 + 0.08 * Math.sin(clock * 5 + seed * 9);
+    g.lineCap = 'round';
+    for (const [c, lw] of [[INK, 5 * u], [C.bang, 2.6 * u]]) {
+      g.strokeStyle = c; g.lineWidth = Math.max(lw, c === INK ? 2 : 1); g.beginPath();
+      g.moveTo(x + Math.cos(0.15) * w * q, y + 1); g.ellipse(x, y, w * q, w * 0.2, 0, 0.15, Math.PI - 0.15);
+      g.moveTo(x + w * 1.3 * q, y + 3 * u); g.lineTo(x + w * 1.55 * q, y + 3 * u); g.moveTo(x - w * 1.3 * q, y + 3 * u); g.lineTo(x - w * 1.5 * q, y + 3 * u); g.stroke();
+    }
+  }
+  const boatFit = () => Math.min(1.15, (L.cellW * 1.04) / (150 * u));
+  function drawBoat(q) {
+    const x = L.px(q.c + 0.5), y = L.py(q.row) + Math.sin(clock * 1.9 + q.i * 0.9) * 1.6 * u;
+    bank.draw(g, 'ghe', x, y, u, 0, { state: 'idle' }, { sx: boatFit(), sy: 1, rot: Math.sin(clock * 1.5 + q.i) * 0.012, base });
+  }
+  /** Sắp trôi: mũi tên nước chạy trước đầu dãy ghe để kịp tính. */
+  function paintFlow(state) {
+    const r = state.river, k = clamp(1 - r.t / 3.2);
+    if (k <= 0 || state.status !== 'play') return;
+    for (const b of r.boats) {
+      const dir = b.off + b.dir > b.swing || b.off + b.dir < 0 ? -b.dir : b.dir, h = L.cellH * 0.13, y = L.y0 + (b.row + 0.5) * L.cellH;
+      g.save(); g.lineCap = g.lineJoin = 'round'; g.globalAlpha = 0.35 + 0.65 * k; g.beginPath();
+      for (const c of b.cols) if (!b.cols.includes(c + dir)) for (let i = 0; i < 2; i++) { const x = L.px(c + 0.5 + dir * (0.72 + i * 0.22 + 0.1 * ((clock * 2) % 1))); g.moveTo(x - dir * h, y - h); g.lineTo(x, y); g.lineTo(x - dir * h, y + h); }
+      g.strokeStyle = INK; g.lineWidth = Math.max(3.5, 9 * u); g.stroke(); g.strokeStyle = C.hoeSang; g.lineWidth = Math.max(1.8, 4.5 * u); g.stroke(); g.restore();
+    }
   }
   function flames(x, y, b, k, seed, a) {
     const s = fx.stamp('flame', C.son, C.hoeSang), t = fx.stamp('flame', C.hoe, C.diep), w = (b.r - b.l) * k;
@@ -674,6 +739,12 @@ export function createBoard(canvas) {
     const tilt = z < 1 && s.kind !== 'spit' ? Math.atan2((h0 - h1) * 6 * z * (1 - z) + (s.row - r.row0) * L.cellH * (1 - e) * 1.2, 1.1 * L.cellW) : 0;
     // Đạn của cây đang ghép có quầng sáng phía sau
     if (s.mix) stampAt(fx.stamp('halo', ...(GLOW[s.art] || [C.hoeSang, C.hoe])), x, y, u * (0.62 + 0.06 * Math.sin(clock * 22 + s.uid)), 0.85, clock * 3);
+    if (s.art === 'khom') { // xoay tít, kéo bóng mờ phía sau
+      const back = s.ret ? 1 : -1, spin = (clock * 15 + s.uid) * -back, st = { state: 'idle', level: s.level, branch: s.branch }, sz = u * up * (s.branch === 'b' ? 1.25 : 1);
+      for (let i = 2; i >= 1; i--) bank.draw(g, id, x + back * i * 17 * u, y, sz * (1 - i * 0.1), 0, st, { rot: spin + back * i * 0.5, alpha: 0.42 - i * 0.12, base });
+      bank.draw(g, id, x, y, sz, 0, st, { rot: spin, base });
+      return;
+    }
     const t = TAIL[s.art];
     if (t && s.kind !== 'spit') {
       const st = fx.stamp(...t), run = Math.min(1, Math.max(0, L.px(s.x) - L.px(r.x)) / (st.hw * 2 * u)), lance = s.kind === 'lance';
@@ -687,7 +758,7 @@ export function createBoard(canvas) {
   function paintWarn(w) {
     const k = clamp(w.t / w.dur), beat = 0.55 + 0.45 * Math.sin(k * k * 46), y = L.py(w.row);
     if (w.kind === 'swoop' && w.col != null) {
-      const x = L.px(w.col + 0.5), rad = (1.75 - 0.85 * out(k)) * Math.max(58 * u, L.cellW * 0.5), sq = 0.46;
+      const x = L.px(w.col + 0.5 + shift(w.row)), rad = (1.75 - 0.85 * out(k)) * Math.max(58 * u, L.cellW * 0.5), sq = 0.46;
       tile(tiles.bad, w.row, w.col, 0.35 + 0.5 * beat);
       g.save(); g.translate(x, y - 4 * u);
       g.globalAlpha = 0.24 + 0.34 * k; g.fillStyle = INK; g.beginPath(); g.ellipse(0, 0, 60 * u * (0.35 + 0.75 * k), 60 * u * (0.35 + 0.75 * k) * 0.34, 0, 0, TAU); g.fill();
@@ -729,7 +800,7 @@ export function createBoard(canvas) {
   const knot = (x, y, k = 1) => stampAt(fx.stamp('knot', C.laSang, C.hoeSang), x, y, Math.max(u, 0.55) * k);
   function drawLinks(state) {
     for (const { a, b } of linksOf(state.plants)) {
-      const same = a.row === b.row, x = L.px((a.col + b.col) / 2 + 0.5), y = (L.py(a.row) + L.py(b.row)) / 2;
+      const same = a.row === b.row, x = L.px((pc(a) + pc(b)) / 2), y = (L.py(a.row) + L.py(b.row)) / 2;
       knot(x, same ? y - 4 * u : y - L.cellH * 0.5 + 8 * u, 0.8 + 0.05 * Math.sin(clock * 3 + a.uid));
     }
   }
@@ -740,6 +811,7 @@ export function createBoard(canvas) {
     if (r && (r.ok || (r.reason !== 'nang' && r.reason !== 'hoi'))) return r.ok;
     if (!state.rows.includes(row) || state.plants.some((p) => p.row === row && p.col === col)) return false;
     if ((state.def?.blocked || []).some(([a, b]) => a === row && b === col)) return false;
+    if (riverRow(state, row)) return boatAt(state, row, col);
     return !isWater(state, row, col) || !!PLANT[state.slots[slot]?.id]?.waterOk;
   }
   /** Chọn hàng để húc: mọi hàng có vệt mờ, hàng đang nhắm sáng hẳn, mũi tên chạy về phía quái. */
@@ -767,7 +839,7 @@ export function createBoard(canvas) {
       const p = f.last, st = effective(state, p);
       if (!slot) paintReach(PLANT[p.id].attack, st, p.row, p.col, state.rows, 0.8);
       tile(tiles.on, p.row, p.col, 0.9);
-      const x = L.px(p.col + 0.5), y = L.py(p.row), R0 = Math.max(56 * u, L.cellW * 0.5) * (1 + 0.03 * Math.sin(clock * 5));
+      const x = L.px(pc(p)), y = L.py(p.row), R0 = Math.max(56 * u, L.cellW * 0.5) * (1 + 0.03 * Math.sin(clock * 5));
       g.save(); g.lineCap = 'round';
       g.globalAlpha = 0.42; g.fillStyle = C.hoeSang; g.beginPath(); g.ellipse(x, y, R0, R0 * 0.36, 0, 0, TAU); g.fill(); g.globalAlpha = 1;
       for (const [c, lw] of [[INK, 9 * u], [C.hoeSang, 4.6 * u]]) { g.strokeStyle = c; g.lineWidth = Math.max(lw, c === INK ? 3 : 1.5); g.beginPath(); for (let i = 0; i < 6; i++) { const q = clock * 0.8 + (i * TAU) / 6; g.moveTo(x + Math.cos(q) * R0, y + Math.sin(q) * R0 * 0.36); g.ellipse(x, y, R0, R0 * 0.36, 0, q, q + 0.72); } g.stroke(); }
@@ -809,7 +881,7 @@ export function createBoard(canvas) {
   }
   function bars(state) {
     const h = Math.max(2.6, 5 * u);
-    for (const p of state.plants) if (p.hp < p.maxHp - 0.5 && PLANT[p.id].attack !== 'trap') { const k = p.hp / p.maxHp; bar(L.px(p.col + 0.5), L.py(p.row) + 7 * u, 62 * u, h, k, k > 0.5 ? C.laSang : k > 0.25 ? C.hoe : C.son); }
+    for (const p of state.plants) if (p.hp < p.maxHp - 0.5 && PLANT[p.id].attack !== 'trap') { const k = p.hp / p.maxHp; bar(L.px(pc(p)), L.py(p.row) + 7 * u, 62 * u, h, k, k > 0.5 ? C.laSang : k > 0.25 ? C.hoe : C.son); }
     for (const e of state.enemies) {
       if (e.boss) continue;
       const armor = e.maxShield + e.maxShell > 0 ? (e.shield + e.shell) / (e.maxShield + e.maxShell) : 0;
@@ -880,13 +952,19 @@ export function createBoard(canvas) {
     for (const p of state.puddles) { const s = fx.stamp('sap', C.hoe, C.hoeDam), k = Math.min(1, p.ttl / 0.5), w = Math.max(p.r * L.cellW, 50 * u) / 38; g.save(); g.translate(L.px(p.x) + nudge(), L.py(p.row)); g.scale(w * k, Math.min(w, u * 1.7) * k); g.drawImage(s.img, -s.hw, -s.hh, s.hw * 2, s.hh * 2); g.restore(); }
     for (const w of state.warns) paintWarn(w);
     sky.ground(g, L, state, clock);
-    paintHints(state, ui);
+    if (state.river) paintFlow(state);
     fx.draw(g, true);
     g.setTransform(d, 0, 0, d, sx * d, sy * d);
 
+    if (state.river) {
+      if (need('ghe')) for (const b of state.river.boats) b.cols.forEach((c, i) => drawBoat({ row: b.row, c: c + shift(b.row), i: i + b.row * 3 }));
+      g.setTransform(d, 0, 0, d, sx * d, sy * d);
+    }
+    paintHints(state, ui);
+
     // bóng đổ vẽ hết trước, để không đè lên nhân vật hàng bên
-    for (const p of state.plants) if (PLANT[p.id].attack !== 'trap') { const r = plants.get(p.uid); drawShadow(L.px(p.col + 0.5), L.py(p.row), 92 * u * r.grow); }
-    for (const e of state.enemies) { const r = foes.get(e.uid), p = foePos(e, r), b = boxOf(e.id), up = p.lift / (90 * u); drawShadow(p.x + ((b.l + b.r) / 2) * u * p.k, p.y, (b.r - b.l) * 0.86 * u * p.k * (1 - up * 0.3), 1 - up * 0.35); }
+    for (const p of state.plants) if (PLANT[p.id].attack !== 'trap') { const r = plants.get(p.uid); drawShadow(L.px(pc(p)), L.py(p.row), 92 * u * r.grow); }
+    for (const e of state.enemies) { const r = foes.get(e.uid), p = foePos(e, r), b = boxOf(e.id), up = p.lift / (90 * u); if (r.sink > 1 && !e.boss) continue; drawShadow(p.x + ((b.l + b.r) / 2) * u * p.k, p.y, (b.r - b.l) * 0.86 * u * p.k * (1 - up * 0.3), 1 - up * 0.35); }
     for (const s of flying) if (s.kind === 'lob') { const k = clamp(s.t / s.dur), p = lobPos(s, k); drawShadow(p.x, L.py(s.row), (s.mini ? 24 : 44) * u * (1 - 0.35 * Math.sin(k * Math.PI)), 0.9); }
 
     order.length = 0; used = 0;
@@ -907,7 +985,7 @@ export function createBoard(canvas) {
     drawLinks(state);
     bars(state);
     // Cây che mất dấu trên đất nên chỉ thêm một mũi nhọn trên đầu cây sắp bị bổ.
-    for (const w of state.warns) if (w.kind === 'swoop' && w.col != null) { const k = clamp(w.t / w.dur); stampAt(fx.stamp('dive', C.son, C.hongSang), L.px(w.col + 0.5), L.py(w.row) - (136 - Math.abs(Math.sin(clock * (6 + 6 * k))) * 20) * u, Math.max(u, 0.6) * (1 + 0.35 * k)); }
+    for (const w of state.warns) if (w.kind === 'swoop' && w.col != null) { const k = clamp(w.t / w.dur); stampAt(fx.stamp('dive', C.son, C.hongSang), L.px(w.col + 0.5 + shift(w.row)), L.py(w.row) - (136 - Math.abs(Math.sin(clock * (6 + 6 * k))) * 20) * u, Math.max(u, 0.6) * (1 + 0.35 * k)); }
     paintAmbient(g, L, scene.garden, clock, 'front', calm);
     sky.front(g, L, state, clock, dt, calm);
     fx.draw(g, false);

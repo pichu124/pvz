@@ -39,6 +39,7 @@ function power(id, st, look) {
   let v = st.dmg / st.every;
   if (st.burn) v += st.burn;
   if (kind === 'lance') v *= 1.7;
+  if (st.returns) v *= 1 + (st.backMul || 1) * 0.5;
   if (kind === 'spray') v *= 1.3;
   if (kind === 'trap') v *= 1.2;
   if (st.splash) v *= 1 + st.splash * (st.splashMul || 0) * 1.5;
@@ -64,6 +65,7 @@ export function chooseLoadout(def, owned, slots) {
   const score = (id) => ({ sen: 100, ot: 90, saurieng: 80 }[id] ?? {
     bacha: 50, tre: 52 + look.armor * 10, chanh: 40 + look.armor * 45, macco: 38 - look.air * 40,
     mit: 60 - look.air * 25, dua: 58 + (look.boss ? 8 : 0) - look.air * 25, gung: 30,
+    khom: 57 + look.armor * 12, thanhlong: 53,
   }[id]);
   return PLANTS.map((p) => p.id).filter((id) => owned.includes(id) && !(rules.ban || []).includes(id)).sort((a, b) => score(b) - score(a)).slice(0, slots);
 }

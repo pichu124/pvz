@@ -5,7 +5,7 @@
 // Đơn vị: giây, ô (1 ô = 1 cột), điểm máu.
 //
 // attack: 'sun'   tạo nắng          'shot'  bắn thẳng, trúng quái đầu tiên
-//         'lance' đâm xuyên cả hàng 'lob'   ném vòng cung, bỏ qua khiên trước
+//         'lance' đâm xuyên cả hàng (returns: bay hết range thì vòng về) 'lob'   ném vòng cung, bỏ qua khiên trước
 //         'spray' xịt tầm ngắn, trúng mọi quái trong tầm
 //         'trap'  nằm dưới đất, quái không ăn được
 //         'wall'  chỉ chặn          'aura'  tăng sức cho cây xung quanh
@@ -100,6 +100,24 @@ export const PLANTS = [
     l2: { cost: 180, desc: 'Sát thương thêm 80%', mul: { dmg: 1.8, hp: 1.2 } },
     a: { name: 'Dừa Sáp', cost: 290, desc: 'Vỡ lan ra xung quanh, choáng 1,5 giây', set: { splash: 1.2, splashMul: 0.55, stun: 1.5 } },
     b: { name: 'Dừa Xiêm', cost: 290, desc: 'Ném nhanh hơn 25%, gấp đôi sát thương lên trùm', mul: { every: 0.75 }, set: { bossMul: 2 } },
+  },
+  {
+    id: 'khom', name: 'Khóm', attack: 'lance', tags: ['ban', 'xuyen'], cost: 175, cooldown: 7,
+    desc: 'Ném trái khóm bay ra 5 ô rồi vòng về, trúng quái hai lượt. Lượt về né được khiên.',
+    unlock: { level: '4-5' },
+    stats: { hp: 340, dmg: 24, every: 2.6, range: 5, projSpeed: 7, returns: 1 },
+    l2: { cost: 100, desc: 'Sát thương gấp đôi', mul: { dmg: 2, hp: 1.2 } },
+    a: { name: 'Khóm Xoáy', cost: 190, desc: 'Ném nhanh gần gấp đôi', mul: { every: 0.55 } },
+    b: { name: 'Khóm Chúa', cost: 200, desc: 'Bay hết hàng, lượt về đau gấp đôi', set: { range: 9, backMul: 2 } },
+  },
+  {
+    id: 'thanhlong', name: 'Thanh Long', attack: 'spray', tags: ['gan', 'lua'], cost: 175, cooldown: 7,
+    desc: 'Phun lửa tầm 3 ô, đốt cháy mọi quái trong đó, cả con đang bay.',
+    unlock: { level: '5-2' },
+    stats: { hp: 480, dmg: 10, every: 0.6, range: 3, burn: 9, burnTime: 2.5 },
+    l2: { cost: 100, desc: 'Lửa mạnh gấp đôi', mul: { dmg: 1.9, burn: 2, hp: 1.25 } },
+    a: { name: 'Lửa Rồng', cost: 190, desc: 'Phun xa 5 ô, cháy dữ hơn', mul: { burn: 1.5 }, set: { range: 5 } },
+    b: { name: 'Ruột Đỏ', cost: 180, desc: 'Máu dày, tự lành, cây xung quanh đánh đau thêm 25%', mul: { hp: 1.8 }, set: { regen: 25, dmgAura: 0.25, auraRadius: 1 } },
   },
 ];
 

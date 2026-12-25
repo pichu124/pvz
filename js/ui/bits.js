@@ -47,5 +47,5 @@ export const homePic = (id) => svg(PIC[id] || PIC.the);
 // Nền thẻ cây theo họ, để nhìn màu là nhớ.
 export const plantField = (id) => {
   const a = PLANT[id].attack;
-  return a === 'sun' ? 'hoe' : a === 'wall' ? 'dat' : a === 'aura' ? 'tim' : id === 'bacha' ? 'cham' : a === 'lob' || a === 'trap' ? 'la' : id === 'ot' ? 'son' : 'cham';
+  return a === 'sun' ? 'hoe' : a === 'wall' ? 'dat' : a === 'aura' ? 'tim' : id === 'bacha' ? 'cham' : a === 'lob' || a === 'trap' ? 'la' : id === 'ot' || id === 'thanhlong' ? 'son' : id === 'khom' ? 'la' : 'cham';
 };

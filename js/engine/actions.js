@@ -6,6 +6,7 @@ import { sweep, removePlant } from './combat.js';
 import { link } from './combos.js';
 import { reroll, choose } from './cards.js';
 import { callEarly } from './waves.js';
+import { riverRow, boatAt } from './river.js';
 
 const live = (s) => s.status === 'play' && !s.cards.offer;
 const find = (s, uid) => s.plants.find((p) => p.uid === uid) || null;
@@ -18,6 +19,7 @@ export function canPlace(s, slotIndex, row, col) {
   if (!s.rows.includes(row) || !Number.isInteger(col) || col < 0 || col >= COLS) return { ok: false, reason: 'hang' };
   if ((s.def.blocked || []).some((b) => same(b, row, col))) return { ok: false, reason: 'chan' };
   if (!PLANT[slot.id].waterOk && (s.def.water || []).some((w) => same(w, row, col))) return { ok: false, reason: 'nuoc' };
+  if (riverRow(s, row) && !boatAt(s, row, col)) return { ok: false, reason: 'ghe' };
   if (s.plants.some((p) => p.row === row && p.col === col)) return { ok: false, reason: 'day' };
   if (slot.cd > 0) return { ok: false, reason: 'hoi' };
   if (s.sun < slot.cost) return { ok: false, reason: 'nang' };

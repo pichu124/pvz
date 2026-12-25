@@ -35,7 +35,7 @@ const $ = (q) => document.querySelector(q);
 const audio = A.createAudio();
 const nut = (cha, chu, lam) => { const b = document.createElement('button'); b.textContent = chu; b.onclick = () => { audio.unlock(); lam(b); }; $(cha).append(b); return b; };
 
-const TEN = { nha: 'Trang chủ', vuon: 'Vườn Nhà', ruong: 'Ruộng Nước', dem: 'Vườn Đêm', rung: 'Rừng Sương', trum: 'Trùm' };
+const TEN = { nha: 'Trang chủ', vuon: 'Vườn Nhà', ruong: 'Ruộng Nước', dem: 'Vườn Đêm', rung: 'Rừng Sương', cho: 'Chợ Nổi', trum: 'Trùm' };
 const nhac = A.TRACKS.map((id) => nut('#nhac', `${TEN[id]}: ${A.SONGS[id].title}`, (b) => { audio.music(id); nhac.forEach((x) => x.setAttribute('aria-pressed', x === b)); }));
 nut('#nhac', 'Dừng nhạc', () => { audio.music(null); nhac.forEach((x) => x.setAttribute('aria-pressed', false)); }).className = 'do';
 for (const [q, k] of [['#m', 'music'], ['#s', 'sfx']]) $(q).oninput = (e) => { e.target.nextElementSibling.value = e.target.value; audio.setLevels({ [k]: +e.target.value }); };

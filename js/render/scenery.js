@@ -1,10 +1,10 @@
-// Cảnh bốn khu vườn và tranh bìa. Hợp đồng: docs/CONTRACT.md mục 4.
+// Cảnh năm khu vườn và tranh bìa. Hợp đồng: docs/CONTRACT.md mục 4.
 import { GARDEN } from '../data/levels.js';
 import { SCENES } from './scenery/gardens.js';
 import { grain, put, rng, sheet } from './scenery/print.js';
 import { paintBoard } from './scenery/tiles.js';
 
-const SEED = { vuon: 11, ruong: 23, dem: 37, rung: 53 };
+const SEED = { vuon: 11, ruong: 23, dem: 37, rung: 53, cho: 67 };
 const cache = new WeakMap(); // layout -> { gardenId: ảnh dựng sẵn }
 const lastDef = {};          // paintAmbient không nhận def nên nhớ lại của lần vẽ nền gần nhất
 
