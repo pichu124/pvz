@@ -7,7 +7,7 @@ import { plantField } from './bits.js';
 import { PLANT } from '../data/plants.js';
 import { ENEMY } from '../data/enemies.js';
 import { int } from './format.js';
-import { canCallWave } from '../engine/battle.js';
+import { canCallWave, canRam } from '../engine/battle.js';
 
 const memo = () => { const m = {}; return (k, v, f) => { if (m[k] !== v) { m[k] = v; f(v); } }; };
 
@@ -17,6 +17,7 @@ export function createHud(app, state, act) {
   const seeds = h('div', { class: 'b-seeds', role: 'toolbar', 'aria-label': 'Hạt giống' });
   const btn = (cls, icon, label, fn, ...kids) => h('button', { type: 'button', class: `btn ${cls}`, 'aria-label': label, title: label, on: { click: fn } }, icon && svg(icon), ...kids);
   const shovel = btn('sq b-shovel', ICON.shovel, 'Xẻng: chạm vào cây để bán (S)', act.shovel);
+  const ramFill = h('i', { class: 'ram-fill' }), ram = state.def.rules?.noBuffalo ? null : btn('sq b-ram', null, 'Húc: hạ quái để đầy thanh (R)', act.ram, ramFill, svg(ICON.ram));
   const speedN = h('span', { class: 'btn-t' }, 'x1'), speed = btn('sq b-speed', null, 'Đổi tốc độ (F)', act.speed, speedN);
   const pause = btn('sq b-pause', ICON.pause, 'Tạm dừng (dấu cách)', act.pause);
   const bonus = h('span', { class: 'cost' }, itemFig('sun'), h('b', {}, '0'));
@@ -63,6 +64,11 @@ export function createHud(app, state, act) {
       c.set('on', ui.slot === i, (v) => { c.el.classList.toggle('on', v); c.el.setAttribute('aria-pressed', String(v)); });
     }
     set('shovel', ui.shovel, (v) => { shovel.classList.toggle('down', v); shovel.classList.toggle('son', v); shovel.setAttribute('aria-pressed', String(v)); });
+    if (ram) {
+      set('rage', Math.floor((s.rage || 0) * 100), (v) => { ramFill.style.transform = `scaleY(${v / 100})`; });
+      set('ramOn', canRam(s), (v) => { ram.classList.toggle('full', v); ram.setAttribute('aria-disabled', String(!v)); ram.title = v ? 'Húc: chọn một hàng cho trâu húc sạch (R)' : 'Húc: hạ quái để đầy thanh (R)'; ram.setAttribute('aria-label', ram.title); });
+      set('ramPick', !!ui.ram, (v) => { ram.classList.toggle('down', v); ram.classList.toggle('son', v); ram.setAttribute('aria-pressed', String(v)); });
+    }
     set('speed', ui.speed, (v) => { speedN.textContent = `x${v}`; speed.classList.toggle('hoe', v > 1); });
 
     const w = s.wave, more = w.total == null || w.index < w.total;
@@ -83,7 +89,7 @@ export function createHud(app, state, act) {
     bumpT = now;
     sun.animate([{ transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 180 });
   }
-  return { els: [...beams, sun, seeds, shovel, wave, call, speed, pause], sun, seeds, shovel, call, speed, update, bump, seedEl: (i) => cards[i]?.el };
+  return { els: [...beams, sun, seeds, ram, shovel, wave, call, speed, pause].filter(Boolean), sun, seeds, shovel, ram, call, speed, update, bump, seedEl: (i) => cards[i]?.el };
 }
 
 const BOSS_MARK = '<svg class="ic" viewBox="0 0 40 40" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M7 15L4 3L14 9C17 7 23 7 26 9L36 3L33 15C36 26 30 35 20 36C10 35 4 26 7 15Z" fill="#d83a26" stroke="#2a1a14" stroke-width="3.400"/><path d="M11 18L17 21M29 18L23 21" stroke="#2a1a14" stroke-width="4"/><path d="M15 29Q20 26 25 29" stroke="#2a1a14" stroke-width="3.400"/></svg>';

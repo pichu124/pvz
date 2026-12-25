@@ -1,5 +1,5 @@
 // Quái thường: đi, ăn, nhảy, lao, phun, bay, hồi máu cho đàn; và chuyện lọt vào nhà.
-import { ENEMY, BUFFALO } from '../data/enemies.js';
+import { ENEMY, BUFFALO, RAM } from '../data/enemies.js';
 import { COLS, REACH_FRONT, at, touching, isTrap, spanOf, covers } from './util.js';
 import { hurt, kill, damagePlant, applySlow } from './combat.js';
 import { fireSpit } from './shots.js';
@@ -190,6 +190,24 @@ export function stepEnemies(c) {
     if (!e.dead && e.x <= BUFFALO.triggerX) reachHome(c, e);
     if (s.status !== 'play') return;
   }
+}
+
+/** Con trâu của chiêu Húc: chạy hết hàng, quái thường chết ngay, trùm mất một mảng máu và lùi lại. */
+export function stepRam(c) {
+  const { s, dt } = c, b = s.ram;
+  if (!b) return;
+  b.x += RAM.speed * dt;
+  for (const e of s.enemies) {
+    if (e.dead || !covers(e, b.row) || b.hit.includes(e.uid) || Math.abs(e.x - b.x) > BUFFALO_R + (e.boss ? 0.6 : 0)) continue;
+    b.hit.push(e.uid);
+    if (e.boss && e.hp > RAM.bossDmg) {
+      e.hp -= RAM.bossDmg; e.flash = 1;
+      if (!e.ph) e.x += 1;
+      c.ev.push({ t: 'hit', uid: e.uid, dmg: RAM.bossDmg, art: 'trau', crit: false, row: b.row, x: e.x });
+    } else { kill(c, e, null, 'ram'); b.n++; }
+  }
+  s.stats.bestRam = Math.max(s.stats.bestRam || 0, b.n);
+  if (b.x > COLS + 1.2) s.ram = null;
 }
 
 export function stepBuffalo(c, backAfter) {

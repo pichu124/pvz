@@ -1,7 +1,7 @@
 // Người chơi giả để đo độ khó. Chỉ dùng API công khai của engine và những gì người chơi nhìn thấy trên màn hình.
 // Giới hạn như người: tối đa một thao tác mỗi 0,7 giây, nhặt nắng 1 giây sau khi nó chạm đất, đôi lúc lơ đãng,
 // không tính trước đợt kế sẽ có gì ngoài danh sách quái hiện ở màn chọn cây.
-import { createBattle, step, place, upgrade, pickSun, pickCard, canPlace, upgradeInfo, effective, result } from '../js/engine/battle.js';
+import { createBattle, step, place, upgrade, pickSun, pickCard, canPlace, upgradeInfo, effective, result, ram, canRam } from '../js/engine/battle.js';
 import { PLANTS, PLANT } from '../js/data/plants.js';
 import { ENEMY } from '../js/data/enemies.js';
 import { CARD } from '../js/data/cards.js';
@@ -231,6 +231,8 @@ export function createBot({ seed = 1, upgrades = true } = {}) {
       const boss = s.enemies.find((e) => e.boss);
       if (put(s, wallAhead(s, w.row, boss ? boss.x : 8))) return true;
     }
+    // Thanh húc đầy: dùng khi có hàng sắp vỡ hoặc quá đông.
+    if (canRam(s)) { const w = list.filter((i) => i.foes.length).sort((a, b) => b.threat - a.threat)[0]; if (w && (w.close < 4 || w.threat > w.power * 12 || w.foes.length >= 5) && ram(s, w.r).ok) return true; }
     // 2. Heo sắp lao vào hàng không có tường.
     for (const i of list) if (i.heo && !i.walls.some((p) => p.hp > 900) && put(s, wallAhead(s, i.r, i.close))) return true;
     // 3. Hàng có quái mà chưa có cây đánh.

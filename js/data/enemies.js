@@ -46,3 +46,7 @@ export const BOSSES = [
 export const ENEMY = Object.fromEntries([...ENEMIES, ...BOSSES].map((e) => [e.id, e]));
 
 export const BUFFALO = { speed: 5.5, bossDmg: 1500, triggerX: -0.25, loseX: -0.85 };
+
+// Húc: hạ quái làm đầy thanh, bấm thì một con trâu khác lao dọc hàng được chọn, trâu giữ nhà vẫn còn nguyên.
+// perWave: dọn sạch một đợt được bấy nhiêu phần thanh, đợt nào cũng như nhau dù đông hay vắng.
+export const RAM = { perWave: 0.25, boss: 0.3, bossDmg: 900, speed: 7 };

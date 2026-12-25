@@ -117,5 +117,13 @@ const run = (s, open, fn) => {
 };
 export const pickCard = (s, cardId) => run(s, true, (c) => choose(c, cardId));
 export const rerollCards = (s) => run(s, true, reroll);
+/** Tung chiêu Húc vào một hàng: thanh phải đầy và chưa có con nào đang húc. */
+export const canRam = (s) => live(s) && (s.rage || 0) >= 1 && !s.ram && !s.def.rules?.noBuffalo;
+export function ram(s, row) {
+  if (!canRam(s) || !s.rows.includes(row)) return { ok: false, reason: 'huc', events: [] };
+  s.rage = 0;
+  s.ram = { row, x: -0.7, hit: [], n: 0 };
+  return { ok: true, events: [{ t: 'ram', row, x: -0.7 }] };
+}
 export const callWave = (s) => ({ bonus: 0, ...run(s, false, callEarly) });
 

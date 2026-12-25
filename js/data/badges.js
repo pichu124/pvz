@@ -31,6 +31,7 @@ export const BADGES = [
 
   { id: 'khong-trau', name: 'Trâu Ngủ Ngon', desc: 'Thắng mà không con trâu nào phải chạy', coins: 40, tier: 'dong', pic: ['enemy', 'trau'], when: ({ r, def }) => r.won && !r.buffaloUsed && !def.rules?.noBuffalo && !def.tutorial },
   { id: 'nguyen-vuon', name: 'Nguyên Vẹn', desc: 'Từ khu 2, thắng màn mà không mất cây nào', coins: 80, tier: 'bac', pic: ['plant', 'saurieng'], when: (c) => real(c) && !c.r.plantsLost },
+  { id: 'huc-tam', name: 'Dọn Đường', desc: 'Một cú húc hạ 8 con quái', coins: 90, tier: 'bac', pic: ['icon', 'ram'], when: ({ r }) => r.bestRam >= 8 },
   { id: 'thot-tim', name: 'Thót Tim', desc: 'Thắng sau khi ít nhất 4 con trâu đã chạy', coins: 50, tier: 'dong', pic: ['icon', 'heart'], when: ({ r }) => r.won && r.buffaloUsed >= 4 },
   { id: 'chi-tre', name: 'Lũy Tre Làng', desc: 'Hạ trùm mà cây đánh chỉ có Tre', coins: 180, tier: 'vang', pic: ['plant', 'tre'], when: ({ r }) => r.won && r.bosses > 0 && !!r.used && fighters(r).length === 1 && r.used.includes('tre') },
   { id: 'khong-sen', name: 'Nhịn Nắng', desc: 'Thắng màn chiến dịch mà không trồng Sen', coins: 80, tier: 'bac', pic: ['item', 'sun'], when: ({ r, mode, def }) => r.won && mode === 'campaign' && !def.tutorial && !!r.used && !r.used.includes('sen') },

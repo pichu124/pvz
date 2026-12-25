@@ -65,6 +65,6 @@ export function settingsScreen(app) {
     shell?.el,
     h('section', { class: 'paper stack' }, h('h2', {}, 'Mã lưu'), h('p', {}, app.persistent ? 'Tiến trình tự lưu trên máy này. Lấy mã để chép sang máy khác.' : 'Trình duyệt đang chặn lưu trên máy. Lấy mã trước khi đóng trang để không mất tiến trình.'), code, h('div', { class: 'row' }, exp, imp), note),
     h('section', { class: 'paper stack' }, h('h2', {}, 'Bắt đầu lại'), zone),
-    !inApp && h('section', { class: 'paper stack keys' }, h('h2', {}, 'Phím tắt trong trận'), h('dl', {}, [['1 đến 9', 'chọn hạt'], ['Mũi tên', 'đi trên sân, nhặt nắng'], ['Enter', 'trồng, mở bảng nâng cây'], ['U', 'nâng cây đang chọn'], ['S', 'xẻng'], ['N', 'gọi đợt sớm'], ['F', 'đổi tốc độ'], ['Dấu cách', 'tạm dừng'], ['Esc', 'đóng']].flatMap(([a, b]) => [h('dt', {}, a), h('dd', {}, b)])))));
+    !inApp && h('section', { class: 'paper stack keys' }, h('h2', {}, 'Phím tắt trong trận'), h('dl', {}, [['1 đến 9', 'chọn hạt'], ['Mũi tên', 'đi trên sân, nhặt nắng'], ['Enter', 'trồng, mở bảng nâng cây'], ['U', 'nâng cây đang chọn'], ['S', 'xẻng'], ['R', 'cho trâu húc một hàng'], ['N', 'gọi đợt sớm'], ['F', 'đổi tốc độ'], ['Dấu cách', 'tạm dừng'], ['Esc', 'đóng']].flatMap(([a, b]) => [h('dt', {}, a), h('dd', {}, b)])))));
   return { el, back, news: () => shell?.paint() };
 }

@@ -30,7 +30,7 @@ export function battleScreen(app, params) {
     // Phiên chợ: ai cũng cây gốc, cùng một đề, thì điểm mới so được với nhau.
     meta: mode === 'daily' ? DAILY.meta : { plants: app.save.plants, home: app.save.home }, seed: defOf(mode, id).seed ?? (Math.random() * 2 ** 32) >>> 0,
   });
-  const def = state.def, ui = { slot: null, hover: null, shovel: false, focus: null, calm: app.calm, speed: app.save.settings.speed, noCall: false };
+  const def = state.def, ui = { slot: null, hover: null, shovel: false, ram: false, focus: null, calm: app.calm, speed: app.save.settings.speed, noCall: false };
   let ready = false, paused = !!saved, over = false, dead = false, raf = 0, last = 0, acc = 0, pend = [], lastSave = 0, dealt = null, menu = null, cursor = null, noTapUntil = 0, killer = null;
 
   /* ---- Dựng khung ---- */
@@ -38,14 +38,14 @@ export function battleScreen(app, params) {
   const banner = h('div', { class: 'banner', role: 'status', 'aria-live': 'polite' }), boss = createBossBar(), veil = h('div', { class: 'veil' }, h('p', { class: 'd' }, 'Đang trải chiếu, pha màu…'));
   const stage = h('div', { class: 'stage' }, canvas, boss.el, banner, veil);
   const ghost = h('div', { class: 'ghost', hidden: true, 'aria-hidden': 'true' });
-  const hud = createHud(app, state, { shovel: toggleShovel, speed: cycleSpeed, pause: () => setPause(true), call: callWave, bindSeed });
+  const hud = createHud(app, state, { shovel: toggleShovel, ram: toggleRam, speed: cycleSpeed, pause: () => setPause(true), call: callWave, bindSeed });
   const pop = createPopover(app, { upgrade: doUpgrade, sell: doSell, close: closePop });
   const el = h('main', { class: `scr battle g-${state.garden}`, 'aria-label': 'Trận đấu' }, ...hud.els, stage, pop.el, ghost);
   const board = createBoard(canvas);
-  const tutor = createTutor({ app, stage, root: () => el, ui, state: () => state, layout: () => board.layout, seedEl: hud.seedEl, callEl: hud.call, canCall: () => E.canCallWave(state), bossTelling: boss.telling, info: (uid) => E.upgradeInfo(state, uid), popOpen: () => pop.uid != null, bossTell: boss.tell });
+  const tutor = createTutor({ app, stage, root: () => el, ui, state: () => state, layout: () => board.layout, seedEl: hud.seedEl, callEl: hud.call, ramEl: hud.ram, canRam: () => E.canRam(state), canCall: () => E.canCallWave(state), bossTelling: boss.telling, info: (uid) => E.upgradeInfo(state, uid), popOpen: () => pop.uid != null, bossTell: boss.tell });
   stage.append(...tutor.els);
   // Bấm nút bằng chuột hay tay xong thì trả bàn phím về sân, để dấu cách và Enter vẫn đúng việc.
-  el.addEventListener('click', (e) => { if (e.detail > 0 && [hud.seeds, hud.shovel, hud.call, hud.speed].some((b) => b.contains(e.target)) && pop.uid == null) canvas.focus({ preventScroll: true }); });
+  el.addEventListener('click', (e) => { if (e.detail > 0 && [hud.seeds, hud.shovel, hud.ram, hud.call, hud.speed].some((b) => b?.contains(e.target)) && pop.uid == null) canvas.focus({ preventScroll: true }); });
   el.append(tutor.hand);
 
   const emit = (r) => { if (r.events?.length) pend.push(...r.events); return r; };
@@ -53,7 +53,8 @@ export function battleScreen(app, params) {
   const busy = () => !ready || paused || over || !!state.cards.offer;
 
   /* ---- Hành động ---- */
-  function clearHold() { ui.slot = null; ui.shovel = false; if (!cursor) ui.hover = null; }
+  const aiming = () => ui.slot != null || ui.shovel || ui.ram;
+  function clearHold() { ui.slot = null; ui.shovel = ui.ram = false; if (!cursor) ui.hover = null; }
   function chooseSeed(i) {
     if (busy()) return;
     const slot = state.slots[i];
@@ -62,7 +63,7 @@ export function battleScreen(app, params) {
     if (ui.slot === i) { clearHold(); return; }
     if (slot.cd > 0) return deny('hoi');
     if (state.sun < slot.cost) return deny('nang');
-    ui.shovel = false; ui.slot = i;
+    ui.shovel = ui.ram = false; ui.slot = i;
     app.audio.ui('tap');
   }
   function plantAt(i, cell) {
@@ -72,7 +73,16 @@ export function battleScreen(app, params) {
     noTapUntil = performance.now() + 380; // chạm đúp lúc trồng không được mở luôn bảng nâng cấp
     return true;
   }
-  function toggleShovel() { if (busy()) return; closePop(); ui.slot = null; ui.shovel = !ui.shovel; app.audio.ui('tap'); }
+  function toggleRam() {
+    if (busy()) return;
+    if (!E.canRam(state)) return deny(state.ram ? 'Trâu đang húc rồi' : 'Hạ thêm quái cho trâu hăng lên đã');
+    const on = !ui.ram;
+    closePop(); clearHold(); ui.ram = on;
+    if (on && cursor) ui.hover = cursor;
+    app.audio.ui('tap');
+  }
+  function ramRow(row) { const r = emit(E.ram(state, row)); if (!r.ok) return; clearHold(); noTapUntil = performance.now() + 380; }
+  function toggleShovel() { if (busy()) return; closePop(); ui.slot = null; ui.ram = false; ui.shovel = !ui.shovel; app.audio.ui('tap'); }
   function doSell(uid) {
     const r = emit(E.sell(state, uid));
     if (!r.ok) return false;
@@ -129,7 +139,7 @@ export function battleScreen(app, params) {
     canvas.setPointerCapture?.(e.pointerId);
     const took = sweep(x, y);
     press = { id: e.pointerId, x, y, took, moved: false };
-    if (!took && (ui.slot != null || ui.shovel)) ui.hover = cellAt(x, y);
+    if (!took && aiming()) ui.hover = cellAt(x, y);
   });
   canvas.addEventListener('pointermove', (e) => {
     if (busy()) return;
@@ -138,7 +148,7 @@ export function battleScreen(app, params) {
       if (Math.hypot(x - press.x, y - press.y) > 12) press.moved = true;
       if (sweep(x, y)) press.took = true;
     } else if (e.pointerType === 'mouse') sweep(x, y); // chuột chỉ cần lướt qua nắng
-    if (e.pointerType === 'mouse' || press) { cursor = null; ui.hover = ui.slot != null || ui.shovel ? cellAt(x, y) : null; canvas.style.cursor = board.sunAt(x, y, state) != null || ui.slot != null || ui.shovel || board.plantAt(x, y, state) != null ? 'pointer' : ''; }
+    if (e.pointerType === 'mouse' || press) { cursor = null; ui.hover = aiming() ? cellAt(x, y) : null; canvas.style.cursor = board.sunAt(x, y, state) != null || aiming() || board.plantAt(x, y, state) != null ? 'pointer' : ''; }
   });
   canvas.addEventListener('pointerup', (e) => {
     if (press?.id !== e.pointerId) return;
@@ -153,6 +163,7 @@ export function battleScreen(app, params) {
   function tapField(x, y, moved) {
     const cell = cellAt(x, y);
     if (ui.slot != null) { if (cell) plantAt(ui.slot, cell); else clearHold(); return; }
+    if (ui.ram) { if (cell) ramRow(cell.row); else clearHold(); return; }
     const uid = board.plantAt(x, y, state);
     if (ui.shovel) { if (uid != null) doSell(uid); else ui.shovel = false; return; }
     if (performance.now() < noTapUntil || moved) return;
@@ -173,7 +184,7 @@ export function battleScreen(app, params) {
         d.on = true;
         node.setPointerCapture?.(e.pointerId);
         closePop();
-        ui.shovel = false; ui.slot = i; cursor = null;
+        ui.shovel = ui.ram = false; ui.slot = i; cursor = null;
         ghost.replaceChildren(plantFig(slot.id, {}));
         app.audio.ui('tap');
       }
@@ -226,11 +237,12 @@ export function battleScreen(app, params) {
   function key(e) {
     if (menu || dealt) return false;
     const k = e.key.toLowerCase(), inPop = pop.el.contains(document.activeElement), onBtn = document.activeElement?.tagName === 'BUTTON';
-    if (k === 'escape') { if (pop.uid != null) closePop(); else if (ui.slot != null || ui.shovel) clearHold(); else setPause(true); return true; }
+    if (k === 'escape') { if (pop.uid != null) closePop(); else if (aiming()) clearHold(); else setPause(true); return true; }
     if (k === ' ' && !onBtn) { setPause(true); return true; }
     if (busy()) return false;
     if (/^[1-9]$/.test(k)) { chooseSeed(Number(k) - 1); if (ui.slot != null && cursor) ui.hover = cursor; return true; }
     if (k === 's') { toggleShovel(); return true; }
+    if (k === 'r') { toggleRam(); return true; }
     if (k === 'f') { cycleSpeed(); return true; }
     if (k === 'n') { callWave(); return true; }
     if (k === 'u') {
@@ -247,6 +259,7 @@ export function battleScreen(app, params) {
     if (k === 'enter' && cursor && !onBtn) {
       gather();
       if (ui.slot != null) plantAt(ui.slot, cursor);
+      else if (ui.ram) ramRow(cursor.row);
       else { const p = plantOn(cursor); if (p) { if (ui.shovel) doSell(p.uid); else openPop(p.uid, true); } }
       return true;
     }

@@ -850,7 +850,7 @@ const SHOOT = { ot: ['ban-ot', 0.63], bacha: ['ban-bacha', 0.6], tre: ['ban-tre'
 /** Sự kiện cố ý để im. */
 export const SILENT = ['sunGone'];
 /** Sự kiện vẫn kêu khi quiet: người chơi cần biết. */
-const KEY_EVENTS = new Set(['place', 'upgrade', 'sell', 'sunPick', 'plantDie', 'waveStart', 'cardOffer', 'cardPick', 'buffalo', 'breach', 'win', 'lose', 'bossSkill', 'revive', 'molt']);
+const KEY_EVENTS = new Set(['place', 'upgrade', 'sell', 'sunPick', 'plantDie', 'waveStart', 'cardOffer', 'cardPick', 'buffalo', 'ram', 'ramReady', 'breach', 'win', 'lose', 'bossSkill', 'revive', 'molt']);
 
 /**
  * Một sự kiện -> danh sách tiếng: { s: mẫu } hoặc { j: câu nhạc ngắn } hoặc { n: nhạc cụ, deg }, kèm g độ to, r tốc độ, d trễ (giây).
@@ -909,6 +909,8 @@ export function cuesFor(e, mem = {}, now = 0) {
     case 'cardOffer': return [0, 0.09, 0.18].map((d, i) => ({ s: 'giay', g: 0.6, d, r: 0.95 + 0.08 * i })).concat({ j: 'the-chia', g: 0.9 });
     case 'cardPick': return [{ s: 'giay', g: 0.55 }, { j: 'the', g: 0.9 }];
     case 'buffalo': return [{ s: 'trau-chay', g: 0.72 }, { s: 'trau-ro', g: 0.7, d: 0.08 }];
+    case 'ram': return [{ s: 'tu-va', g: 0.6, r: 1.1 }, { s: 'trau-chay', g: 0.8 }, { s: 'trau-ro', g: 0.8, d: 0.08 }];
+    case 'ramReady': return [{ s: 'trau-ro', g: 0.5, r: 1.15 }, { s: 'chieng', g: 0.4, d: 0.1 }];
     case 'breach': return [{ s: 'cai', g: 0.85 }, { s: 'cay-chet', g: 0.6 }, { s: 'chieng', g: 0.6, r: 0.8 }];
     case 'win': return [{ j: 'thang', g: 0.84 }];
     case 'lose': return [{ j: 'thua', g: 0.88 }];

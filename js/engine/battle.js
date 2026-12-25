@@ -7,13 +7,13 @@ import { context, rnd, weighted, newUid } from './util.js';
 import { homeLevel, plantCost, seedCooldown } from './stats.js';
 import { stepPlants, spawnSun } from './plants.js';
 import { stepShots, stepPuddles } from './shots.js';
-import { stepEnemies, stepBuffalo } from './enemies.js';
+import { stepEnemies, stepBuffalo, stepRam } from './enemies.js';
 import { flushBooms, sweep } from './combat.js';
 import { stepWaves, firstWait, describeNext, callBlock, openWaves } from './waves.js';
 import { takeSun } from './actions.js';
 
 export { effective } from './stats.js';
-export { canPlace, place, upgrade, upgradeInfo, sell, pickSun, pickCard, rerollCards, callWave } from './actions.js';
+export { canPlace, place, upgrade, upgradeInfo, sell, pickSun, pickCard, rerollCards, callWave, ram, canRam } from './actions.js';
 
 /** Nút Gọi sớm có bấm được lúc này không. */
 export const canCallWave = (s) => s.status === 'play' && !s.cards.offer && callBlock(s) === null;
@@ -32,8 +32,9 @@ export function createBattle({ mode, def, garden, loadout = [], meta = {}, seed 
     sun: 0, lives: 0, slots: [], plants: [], enemies: [], shots: [], suns: [], puddles: [], warns: [],
     buffalo: rows.map((row) => ({ row, st: rules.noBuffalo ? 'none' : 'ready', x: -0.7, backT: 0, hit: [] })),
     wave: { index: 0, total: def.waves || null, timer: firstWait(def), gap: firstWait(def), left: 0, flagNext: false, bossAlive: false, offered: 0, at: 0 },
+    rage: 0, ram: null, // thanh húc (0..1) và con trâu đang húc
     cards: { owned: {}, offer: null, rerolls: 0 },
-    stats: { kills: 0, plantsLost: 0, buffaloUsed: 0, sunSpent: 0, sunEarned: 0, coins: 0, upgrades: 0, bosses: 0, calls: 0, used: [], mixes: [] },
+    stats: { kills: 0, plantsLost: 0, buffaloUsed: 0, sunSpent: 0, sunEarned: 0, coins: 0, upgrades: 0, bosses: 0, calls: 0, bestRam: 0, used: [], mixes: [] },
     // Phần dưới là sổ tay của engine, giao diện không cần đọc.
     seed: seed >>> 0, rng: seed >>> 0, nextUid: 1, loadout: ids, meta: { plants: { ...meta.plants }, home: { ...meta.home } },
     queue: [], skyT: sky.skyEvery * 0.5, beltT: 0,
@@ -81,6 +82,7 @@ export function step(s, dt) {
   if (s.status === 'play') {
     const lv = homeLevel(s, 'chuong');
     stepBuffalo(c, lv ? HOME_BY_ID.chuong.effect.buffaloBack[lv - 1] : 0);
+    stepRam(c);
     flushBooms(c);
   }
   // Trùm chết giữa lúc báo đòn thì vạch cảnh báo cũng phải tắt.
@@ -92,10 +94,10 @@ export function step(s, dt) {
 
 /** coins gồm xu nhặt từ quái và phần thưởng khi thắng; kill và reward tách sẵn cho phần tiến trình. */
 export function result(s) {
-  const won = s.status === 'won', { kills, plantsLost, buffaloUsed, upgrades, bosses, calls, used, mixes } = s.stats;
+  const won = s.status === 'won', { kills, plantsLost, buffaloUsed, upgrades, bosses, calls, bestRam, used, mixes } = s.stats;
   const stars = !won ? 0 : buffaloUsed === 0 && plantsLost <= 5 ? 3 : buffaloUsed <= 1 ? 2 : 1;
   const killCoins = Math.floor(s.stats.coins + 1e-6), reward = won ? s.def.reward || 0 : 0;
   const passed = Math.max(0, s.wave.index - openWaves(s).size); // đợt còn sót quái thì chưa qua
   return { won, stars, coins: killCoins + reward, waves: won ? s.wave.index : passed, kills, plantsLost, buffaloUsed, time: s.time, killCoins, reward,
-    upgrades, bosses, calls, used, mixes, maxed: s.plants.filter((p) => p.level === 3).length }; // phần này để xét huy hiệu
+    upgrades, bosses, calls, bestRam, used, mixes, maxed: s.plants.filter((p) => p.level === 3).length }; // phần này để xét huy hiệu
 }

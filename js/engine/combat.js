@@ -1,5 +1,6 @@
 // Sát thương, giáp, trạng thái, cái chết của cây và quái.
-import { ENEMY } from '../data/enemies.js';
+import { ENEMY, RAM } from '../data/enemies.js';
+import { waveBudget } from './waves.js';
 import { COLS, SIGHT_X, rnd, covers, grounded } from './util.js';
 import { statsOf, coinMul } from './stats.js';
 
@@ -45,6 +46,7 @@ export function kill(c, e, fx, kind) {
   s.stats.kills++;
   if (e.boss) s.stats.bosses = (s.stats.bosses || 0) + 1;
   c.ev.push({ t: 'die', id: e.id, uid: e.uid, boss: !!e.boss, row: e.row, x: e.x });
+  if (kind !== 'ram') addRage(c, e, def);
   const coin = def.coin * coinMul(s);
   s.stats.coins += coin;
   c.ev.push({ t: 'coin', n: Math.max(1, Math.round(coin)), row: e.row, x: e.x });
@@ -52,6 +54,14 @@ export function kill(c, e, fx, kind) {
   if (sun > 0) addSun(c, sun, e);
   // Con chết vì nổ thì không nổ tiếp: ở Vô Tận quái chen chúc, nổ dây chuyền sẽ dọn sạch mọi đợt.
   if (kind !== 'boom' && sp.boomChance > 0 && rnd(s) < sp.boomChance) c.booms.push({ row: e.row, x: e.x });
+}
+
+/** Hạ quái làm đầy thanh húc. Quái do chính cú húc hạ thì không tính, kẻo húc nối húc. */
+function addRage(c, e, def) {
+  const { s } = c, was = s.rage || 0;
+  if (was >= 1 || s.def.rules?.noBuffalo) return;
+  s.rage = Math.min(1, was + (e.boss ? RAM.boss : (RAM.perWave * def.cost) / (def.group || 1) / waveBudget(s, Math.max(1, e.w || 1))));
+  if (s.rage >= 1) c.ev.push({ t: 'ramReady' });
 }
 
 export function flushBooms(c) {

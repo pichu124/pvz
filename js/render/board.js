@@ -342,7 +342,7 @@ export function createBoard(canvas) {
       dying.push({ ...d, mode: 'slip', life: 0.35, st: { ...d.st, state: 'walk' } });
       return;
     }
-    const cow = state.buffalo.find((q) => q.st === 'run' && (q.row === e.row) && Math.abs(q.x - e.x) < 1.6);
+    const cow = [...state.buffalo, state.ram].find((q) => q && (q.st === 'run' || q === state.ram) && q.row === e.row && Math.abs(q.x - e.x) < 1.6);
     if (e.boss) dying.push({ ...d, mode: 'boss', life: 2.1, h, next: 0 });
     else if (cow) { dying.push({ ...d, mode: 'fling', life: 0.75, vx: (380 + Math.random() * 260) * u, vy: -(620 + Math.random() * 240) * u, vr: 9 + Math.random() * 6 }); fx.impact('trau', p.x, y - h * 0.5, p.y); }
     else if (r.ice === FROZEN) { fx.shatter(p.x, y, h); fx.inkPop(e.id, p.x, y - h * 0.45, p.y, 0.75, { pale: C.bang }); }
@@ -437,6 +437,7 @@ export function createBoard(canvas) {
         case 'waveStart': if (ev.flag || ev.boss) { fx.rumble(ev.boss ? 1.6 : 0.7); for (const row of state.rows) fx.dust(L.px(9.1), L.py(row), 4, { v: 1.8, size: 1.3, life: 1.3, delay: row * 0.05 }); } break;
         case 'cardPick': for (const r of plants.values()) { r.b.v = -5; fx.comb(L.px(r.col + 0.5), L.py(r.row) - 50 * u, 40, 72, 10, C.hoeSang, { life: 0.4, delay: r.col * 0.035 }); } break;
         case 'buffalo': { const x = L.px(-0.3), y = L.py(ev.row); fx.jolt(0.5); fx.dust(x, y, 6, { v: 2, size: 1.4 }); break; }
+        case 'ram': { const x = L.px(-0.3), y = L.py(ev.row); fx.jolt(0.65); fx.rumble(0.5); fx.dust(x, y, 9, { v: 2.2, size: 1.6 }); fx.word('Húc!', L.px(1.2), y - 80 * u, Math.max(22, 40 * u), C.hoeSang); break; }
         case 'breach': case 'lose': fx.breach(); fx.dust(L.px(-0.5), L.py(ev.row ?? 2), 6, { v: 2, size: 1.4 }); break;
       }
     }
@@ -733,6 +734,15 @@ export function createBoard(canvas) {
     if ((state.def?.blocked || []).some(([a, b]) => a === row && b === col)) return false;
     return !isWater(state, row, col) || !!PLANT[state.slots[slot]?.id]?.waterOk;
   }
+  /** Chọn hàng để húc: mọi hàng có vệt mờ, hàng đang nhắm sáng hẳn, mũi tên chạy về phía quái. */
+  function paintLane(row, on) {
+    const x = L.px(0), y = L.y0 + row * L.cellH, w = L.cellW * COLS, m = L.cellH * 0.1;
+    g.save(); g.globalAlpha = on ? 0.62 : 0.24; g.fillStyle = on ? C.hoe : C.hoeSang; g.fillRect(x, y + m, w, L.cellH - m * 2);
+    g.globalAlpha = on ? 1 : 0.5; g.strokeStyle = on ? C.son : C.diep; g.lineWidth = Math.max(2.4, 6 * u); g.lineCap = g.lineJoin = 'round'; g.beginPath();
+    const h = L.cellH * 0.17, step = L.cellW * 1.5, go = ((clock * (on ? 1.5 : 0.5)) % 1) * step, cy = y + L.cellH / 2;
+    for (let k = x + go; k < x + w - h; k += step) { g.moveTo(k, cy - h); g.lineTo(k + h, cy); g.lineTo(k, cy + h); }
+    g.stroke(); g.restore();
+  }
   function paintHints(state, ui) {
     for (const r of plants.values()) r.wig = false;
     const slot = ui.slot != null ? state.slots[ui.slot] : null, hv = ui.hover;
@@ -740,7 +750,7 @@ export function createBoard(canvas) {
       const a = 0.62 + 0.2 * Math.sin(clock * 3.2);
       for (const row of state.rows) for (let c = 0; c < COLS; c++) if (!(hv && hv.row === row && hv.col === c) && cellOpen(state, ui.slot, row, c)) tile(tiles.ok, row, c, a);
       if (hv) { const ok = cellOpen(state, ui.slot, hv.row, hv.col); if (ok) paintReach(PLANT[slot.id].attack, PLANT[slot.id].stats, hv.row, hv.col, state.rows, 0.85); tile(ok ? tiles.on : tiles.bad, hv.row, hv.col); }
-    } else if (ui.shovel && hv) { const r = findPlant(hv); if (r) { r.wig = true; tile(tiles.sell, hv.row, hv.col); } }
+    } else if (ui.ram) { for (const row of state.rows) paintLane(row, hv?.row === row ? 1 : 0); } else if (ui.shovel && hv) { const r = findPlant(hv); if (r) { r.wig = true; tile(tiles.sell, hv.row, hv.col); } }
     if (slot && ui.known) { // ô nào đặt xuống là ra chiêu ghép đã biết thì cắm dấu
       for (const p of state.plants) if (ui.known.includes(comboOf(slot.id, p.id)?.id)) for (const [r, c] of [[p.row, p.col - 1], [p.row, p.col + 1], [p.row - 1, p.col], [p.row + 1, p.col]]) if (c >= 0 && c < COLS && cellOpen(state, ui.slot, r, c)) knot(L.px(c + 0.5), L.y0 + (r + 0.5) * L.cellH, 1.25 + 0.12 * Math.sin(clock * 5));
     }
@@ -819,6 +829,15 @@ export function createBoard(canvas) {
       push(b.row * 10 + (b.st === 'run' ? 5 : 1), 4, { x, y, k, run: b.st === 'run' }, r);
     }
   }
+  let ramR = null;
+  function ramCow(state, dt) {
+    const b = state.ram;
+    if (!b) { ramR = null; return; }
+    const r = ramR || (ramR = { at: 0, dust: 0 }), k = u * 1.16, y = L.py(b.row) + 2 * u, x = L.px(Math.max(b.x, -0.8));
+    r.at += dt * 1.2;
+    if (dt > 0 && (r.dust -= dt) < 0) { r.dust = 0.035; fx.dust(x - 60 * k, y, 1, { v: 1.8, size: 1.5 }); fx.rumble(0.16); }
+    push(b.row * 10 + 5.5, 4, { x, y, k, run: true }, r);
+  }
   function drawCow(q, r) {
     if (!need('trau')) return;
     if (q.run) stampAt(fx.stamp('tailWind', C.diep, 'rgba(42,26,20,.5)'), q.x - 120 * q.k, q.y - 62 * q.k, q.k * 1.3, 0.95);
@@ -866,7 +885,7 @@ export function createBoard(canvas) {
     for (const e of state.enemies) { const r = foes.get(e.uid); push(e.boss ? (e.row + 1) * 10 + 4.6 : r.row * 10 + (e.air ? 7 : 4) + jitter(e.uid) / L.cellH, 1, e, r); }
     for (const q of dying) push(q.row * 10 + (q.plant ? 2 : 4.5), 2, q, null);
     for (const s of flying) push(s.kind === 'lob' ? 90 : s.row * 10 + 6, 3, s, shots.get(s.uid));
-    cows(state, dt);
+    cows(state, dt); ramCow(state, dt);
     for (const b of state.buffalo) if (b.st === 'ready') drawShadow(L.px(COW_X), L.py(b.row), 78 * u);
     order.sort((a, b) => a.k - b.k);
     for (const q of order) switch (q.f) {
