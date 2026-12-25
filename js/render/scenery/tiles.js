@@ -1,6 +1,6 @@
 // Mặt sân 5 x 9: ô bàn cờ dịu, đất khô chưa cày, ô ngập, gốc cây chắn.
 import { INK, C, TAU, cutRect, inkLine, mix, rng, stamp } from './print.js';
-import { lilyPad, reeds, rock, stump } from './props.js';
+import { lilyPad, maiPot, reeds, rock, stump } from './props.js';
 
 const inSet = (cells) => { const s = new Set((cells || []).map(([r, c]) => r * 9 + c)); return (r, c) => r >= 0 && r < 5 && c >= 0 && c < 9 && s.has(r * 9 + c); };
 
@@ -106,7 +106,7 @@ export function paintBoard(g, L, pal, def = {}) {
   for (const [row, c] of def.blocked || []) {
     const X = x0 + (c + 0.5) * W, Y = y0 + (row + 0.84) * H, s = Math.min(W / 108, H / 90);
     g.fillStyle = 'rgba(28,20,14,.26)'; g.beginPath(); g.ellipse(X + 3 * s, Y + 2 * s, 52 * s, 11 * s, 0, 0, TAU); g.fill();
-    stamp(g, pal.rocky ? rock() : stump(), X, Y, s, { min: 1.4 });
+    stamp(g, def.tet ? maiPot() : pal.rocky ? rock() : stump(), X, Y, s, { min: 1.4 });
   }
 }
 

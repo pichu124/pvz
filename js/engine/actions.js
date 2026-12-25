@@ -7,6 +7,7 @@ import { link } from './combos.js';
 import { reroll, choose } from './cards.js';
 import { callEarly } from './waves.js';
 import { riverRow, boatAt } from './river.js';
+import { openLixi } from './tet.js';
 
 const live = (s) => s.status === 'play' && !s.cards.offer;
 const find = (s, uid) => s.plants.find((p) => p.uid === uid) || null;
@@ -101,6 +102,7 @@ export function sell(s, plantUid) {
 /** Dùng chung cho nhặt tay và Gùi Hứng Nắng. */
 export function takeSun(s, u, ev) {
   s.suns.splice(s.suns.indexOf(u), 1);
+  if (u.lixi && !openLixi(s, u, ev)) return;
   s.sun += u.amount;
   s.stats.sunEarned += u.amount;
   ev.push({ t: 'sunPick', uid: u.uid, amount: u.amount, row: u.row, x: u.x });

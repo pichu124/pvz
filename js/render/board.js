@@ -459,6 +459,9 @@ export function createBoard(canvas) {
         case 'sunPick': pickAt(ev); break;
         case 'sunGone': { const s = suns.get(ev.uid); if (s) fx.puff(s.x, s.y, 3, C.hoeSang, { c2: C.hoeDam, size: 0.6 }); break; }
         case 'sunSpawn': if (ev.from === 'plant') { const y = L.py(ev.row) - 84 * u; fx.comb(L.px(ev.x), y, 16, 42, 9, C.hoeSang, { life: 0.3, w: 4 }); } break;
+        case 'phao': popPhao(ev); break;
+        case 'phaoHang': fx.puff(L.px(ev.x) + nudge(), L.py(ev.row) - 60 * u, 5, C.hoeSang, { c2: C.hoeDam }); fx.ring(L.px(ev.x) + nudge(), L.py(ev.row), 46 * u, C.son, { life: 0.5 }); break;
+        case 'lixi': fx.spray('petal', [C.hoeSang, C.hoe], 7, L.px(ev.x), L.py(ev.row) - 60 * u, { c2: C.hoeDam, v: [90, 220], g: 300, sway: 1.4, life: 0.9 }); break;
         case 'waveStart': if (ev.flag || ev.boss) { fx.rumble(ev.boss ? 1.6 : 0.7); for (const row of state.rows) fx.dust(L.px(9.1), L.py(row), 4, { v: 1.8, size: 1.3, life: 1.3, delay: row * 0.05 }); } break;
         case 'cardPick': for (const r of plants.values()) { r.b.v = -5; fx.comb(L.px(r.vc + 0.5), L.py(r.row) - 50 * u, 40, 72, 10, C.hoeSang, { life: 0.4, delay: r.col * 0.035 }); } break;
         case 'buffalo': { const x = L.px(-0.3), y = L.py(ev.row); fx.jolt(0.5); fx.dust(x, y, 6, { v: 2, size: 1.4 }); break; }
@@ -669,6 +672,25 @@ export function createBoard(canvas) {
       g.moveTo(x + Math.cos(0.15) * w * q, y + 1); g.ellipse(x, y, w * q, w * 0.2, 0, 0.15, Math.PI - 0.15);
       g.moveTo(x + w * 1.3 * q, y + 3 * u); g.lineTo(x + w * 1.55 * q, y + 3 * u); g.moveTo(x - w * 1.3 * q, y + 3 * u); g.lineTo(x - w * 1.5 * q, y + 3 * u); g.stroke();
     }
+  }
+  function drawPhao(p) {
+    const id = p.on ? 'day-phao' : 'neu';
+    if (need(id)) bank.draw(g, id, L.px(p.x) + nudge(), L.py(p.row) + 3 * u, u * 0.86, clock, { state: 'idle', seed: p.row * 0.23 }, { base });
+  }
+  /** Tết: cánh mai rơi lác đác, đêm giao thừa thì có pháo hoa trên trời. */
+  function festive(state, dt) {
+    if (dt <= 0) return;
+    if (Math.random() < dt * (calm ? 0.3 : 1.5)) fx.bit(fx.stamp('petal', C.hoeSang, C.hoeDam), Math.random() * L.w, -12, { g: 14, vy: 46, vx: -16, drag: 0.2, sway: 1.6, life: 6, size: 0.75, vr: 1.6 });
+    if (state.def.tet.sky && !calm && Math.random() < dt * 0.55) firework();
+  }
+  function firework() {
+    const x = L.w * (0.1 + 0.8 * Math.random()), y = L.y0 * (0.25 + 0.4 * Math.random()), c = [C.son, C.hoeSang, C.hongSang, C.laSang, C.bang][(Math.random() * 5) | 0];
+    fx.comb(x, y, 5, 34, 12, c, { life: 0.75, w: 4 }); fx.comb(x, y, 3, 18, 8, C.diep, { life: 0.5, w: 3, delay: 0.1 });
+  }
+  function popPhao(ev) {
+    const x = L.px(ev.x) + nudge(), y = L.py(ev.row);
+    fx.boom(x + 14 * u, y - 46 * u, ev.r * L.cellW, y);
+    for (let i = 0; i < 4; i++) fx.comb(x + (6 + (i % 2) * 22) * u, y - (92 - i * 20) * u, 6, 30, 7, i % 2 ? C.hoeSang : C.son, { life: 0.24, delay: 0.06 + i * 0.07, w: 4 });
   }
   const boatFit = () => Math.min(1.15, (L.cellW * 1.04) / (150 * u));
   function drawBoat(q) {
@@ -939,6 +961,7 @@ export function createBoard(canvas) {
     const flying = state.status === 'play' ? state.shots : NONE; // hết trận thì engine đứng yên, đạn không được treo giữa trời
     const joy = state.status === 'won';
     if (joy && dt > 0 && clock - wonAt < 4 && Math.random() < dt * (calm ? 10 : 34)) fx.bit(fx.stamp(Math.random() < 0.5 ? 'petal' : 'paper', [C.son, C.hoeSang, C.hong, C.laSang][(Math.random() * 4) | 0], C.diep), Math.random() * L.w, -20, { g: 40, vy: 130, drag: 0.4, sway: 1.8, life: 3.4, size: 1.2, vr: 3 });
+    if (state.tet) festive(state, dt);
     fx.update(dt, calm);
 
     const d = L.dpr, sx = fx.shake.x, sy = fx.shake.y;
@@ -970,6 +993,7 @@ export function createBoard(canvas) {
     order.length = 0; used = 0;
     for (const p of state.plants) push(p.row * 10 + (PLANT[p.id].attack === 'trap' ? 0 : 2), 0, p, plants.get(p.uid));
     for (const e of state.enemies) { const r = foes.get(e.uid); push(e.boss ? (e.row + 1) * 10 + 4.6 : r.row * 10 + (e.air ? 7 : 4) + jitter(e.uid) / L.cellH, 1, e, r); }
+    if (state.tet) for (const p of state.tet.phao) push(p.row * 10 + 1, 5, p, null);
     for (const q of dying) push(q.row * 10 + (q.plant ? 2 : 4.5), 2, q, null);
     for (const s of flying) push(s.kind === 'lob' ? 90 : s.row * 10 + 6, 3, s, shots.get(s.uid));
     cows(state, dt); ramCow(state, dt);
@@ -981,6 +1005,7 @@ export function createBoard(canvas) {
       case 2: drawCorpse(q.o, dt); break;
       case 3: drawShot(q.o, q.r); break;
       case 4: drawCow(q.o, q.r); break;
+      case 5: drawPhao(q.o); break;
     }
     drawLinks(state);
     bars(state);
@@ -994,6 +1019,7 @@ export function createBoard(canvas) {
     for (const s of state.suns) {
       const p = sunPos(s), left = sunLeft(s);
       if (left < 2.6 && Math.sin(left * 11) < -0.35) continue; // sắp tắt thì chớp
+      if (s.lixi) { if (need('lixi')) { const q = fx.stamp('halo', C.hoeSang, C.hoeDam); stampAt(q, p.x, p.y, sunSize(50) * p.k, 0.9, clock * 0.4); bank.draw(g, 'lixi', p.x, p.y, sunSize(60) * p.k, clock + s.uid, { state: 'idle' }, { base }); } continue; }
       drawSun(g, p.x, p.y, sunSize(s.amount) * p.k * (left < 0.4 ? Math.max(0.1, left / 0.4) : 1), 1);
     }
     paintCursor(state, ui);

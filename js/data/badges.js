@@ -3,7 +3,7 @@
 //   when(c) -> đúng hay sai: thành tích của đúng một trận, chỉ xét lúc trận vừa xong.
 // c = { s: bản lưu sau trận, open: số cây đã mở, r: kết quả trận, mode, def }. Ngoài trận thì chỉ có s và open.
 // decor: đồ trang trí hiện lên ở tranh bìa trang chủ (js/render/scenery/decor.js).
-import { LEVELS, CHALLENGES } from './levels.js';
+import { LEVELS, CHALLENGES, TET_LEVELS } from './levels.js';
 import { HARD_LEVELS } from './hard.js';
 import { PLANTS, PLANT } from './plants.js';
 import { PLANT_META } from './nursery.js';
@@ -54,6 +54,7 @@ export const BADGES = [
   { id: 'chua-du', name: 'Chúa Vườn Dữ', desc: 'Thắng hết Vườn Dữ', coins: 500, tier: 'vang', pic: ['enemy', 'heotinh'], of: ({ s }) => [Object.keys(s.hard).length, HARD_LEVELS.length] },
   { id: 'mua-bao', name: 'Vững Như Kiềng', desc: 'Thắng thử thách Mùa Bão', coins: 100, tier: 'bac', pic: ['icon', 'sam'], when: (c) => !!c.s.challenges['mua-bao'] },
   { id: 'thu-thach', name: 'Chịu Chơi', desc: 'Thắng mọi thử thách', coins: 250, tier: 'vang', pic: ['icon', 'bolt'], of: ({ s }) => [CHALLENGES.filter((c) => s.challenges[c.id]).length, CHALLENGES.length], decor: 'ga-trong' },
+  { id: 'an-tet', name: 'Ăn Tết Lớn', desc: 'Thắng cả ba màn Tết, chỉ mở dịp Tết', coins: 200, tier: 'vang', pic: ['item', 'lixi'], of: ({ s }) => [TET_LEVELS.filter((c) => s.challenges[c.id]).length, TET_LEVELS.length], decor: 'canh-mai' },
   { id: 'cho-quen', name: 'Khách Quen', desc: 'Đi phiên chợ 7 ngày', coins: 100, tier: 'bac', pic: ['icon', 'lantern'], of: ({ s }) => [s.daily.days, 7], decor: 'dieu' },
   { id: 'cho-ba-sao', name: 'Đắt Hàng', desc: 'Thắng phiên chợ với 3 sao', coins: 80, tier: 'bac', pic: ['item', 'coin'], when: ({ r, mode }) => r.won && mode === 'daily' && r.stars === 3 },
 
@@ -62,6 +63,6 @@ export const BADGES = [
   { id: 'gap-het', name: 'Quen Mặt', desc: 'Gặp đủ mọi loại quái và trùm', coins: 100, tier: 'bac', pic: ['enemy', 'buom'], of: ({ s }) => [s.seen.enemies.length, ENEMIES.length + BOSSES.length] },
 ];
 export const BADGE = Object.fromEntries(BADGES.map((b) => [b.id, b]));
-export const DECOR_NAME = { 'long-den': 'Dây đèn lồng', 'den-sao': 'Đèn ông sao', 'cau-vong': 'Cầu vồng', 'co-hoi': 'Cờ hội', 'ga-trong': 'Gà trống nóc nhà', dieu: 'Diều sáo' };
+export const DECOR_NAME = { 'long-den': 'Dây đèn lồng', 'den-sao': 'Đèn ông sao', 'cau-vong': 'Cầu vồng', 'co-hoi': 'Cờ hội', 'ga-trong': 'Gà trống nóc nhà', dieu: 'Diều sáo', 'canh-mai': 'Cành mai Tết' };
 /** Đồ trang trí đang có, theo huy hiệu đã nhận. */
 export const decorOf = (ids) => BADGES.filter((b) => b.decor && ids.includes(b.id)).map((b) => b.decor);

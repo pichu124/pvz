@@ -5,7 +5,7 @@ import * as A from '../js/audio.js';
 import { PLANTS } from '../js/data/plants.js';
 import { ENEMIES, BOSSES } from '../js/data/enemies.js';
 
-const EVENTS = ['place', 'upgrade', 'sell', 'shoot', 'hit', 'block', 'armorBreak', 'splash', 'spray', 'trap', 'freeze', 'burn', 'heal', 'bite', 'plantHit', 'plantDie', 'revive', 'die', 'jump', 'drift', 'charge', 'spit', 'bossSkill', 'molt', 'boom', 'sunSpawn', 'sunPick', 'sunGone', 'coin', 'waveStart', 'cardOffer', 'cardPick', 'buffalo', 'breach', 'win', 'lose'];
+const EVENTS = ['place', 'upgrade', 'sell', 'shoot', 'hit', 'block', 'armorBreak', 'splash', 'spray', 'trap', 'freeze', 'burn', 'heal', 'bite', 'plantHit', 'plantDie', 'revive', 'die', 'jump', 'drift', 'lixi', 'phaoHang', 'phao', 'charge', 'spit', 'bossSkill', 'molt', 'boom', 'sunSpawn', 'sunPick', 'sunGone', 'coin', 'waveStart', 'cardOffer', 'cardPick', 'buffalo', 'breach', 'win', 'lose'];
 const known = (c) => (c.j ? c.j in A.JINGLES : c.n ? !!A.pick(c.n, 80) : A.SAMPLE_NAMES.includes(c.s));
 
 test('đủ bảy bản nhạc, mỗi bản ít nhất 32 ô nhịp, khác nhịp và khác điệu', () => {

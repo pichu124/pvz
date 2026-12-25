@@ -366,3 +366,16 @@ export const hyacinth = once(() => [
   [oval(-16, -8, 11, 8) + oval(16, -8, 11, 8), C.la, true, 2.6], [oval(0, -6, 13, 8), C.laSang, true, 2.6], [oval(-7, -18, 8, 9) + oval(9, -17, 8, 9), C.laSang, true, 2.4],
   ['M1 -20V-36', null, C.laDam, 3], [oval(-3, -34, 5, 5) + oval(5, -34, 5, 5) + oval(1, -42, 5, 6), C.timSang, true, 2.2], [oval(1, -37, 2), C.hoeSang],
 ]);
+
+/** Chậu mai vàng ngày Tết, đứng thay gốc cây ở ô không trồng được. */
+export const maiPot = once(() => {
+  const bloom = (x, y, q) => { let d = ''; for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2 - 1.57; d += oval(x + Math.cos(a) * q, y + Math.sin(a) * q, q * 0.78); } return [[d, C.hoeSang, true, 2.2], [oval(x, y, q * 0.5), C.sonSang]]; };
+  const at = [[-30, -62, 6.5], [-14, -80, 7], [8, -88, 6.5], [27, -74, 7], [37, -54, 6], [-2, -64, 7], [18, -56, 6], [-22, -46, 5.5]];
+  return [
+    ['M0 -24C-2 -40 -14 -46 -26 -62M-3 -36C4 -52 4 -66 6 -88M0 -40C12 -48 24 -54 34 -58M-12 -50C-14 -62 -14 -70 -14 -80M12 -48C22 -58 26 -66 27 -74', null, INK, 8],
+    ['M0 -24C-2 -40 -14 -46 -26 -62M-3 -36C4 -52 4 -66 6 -88M0 -40C12 -48 24 -54 34 -58M-12 -50C-14 -62 -14 -70 -14 -80M12 -48C22 -58 26 -66 27 -74', null, C.dat, 3.6],
+    ['M-36 -72C-44 -78 -44 -84 -40 -88C-34 -84 -32 -78 -36 -72ZM18 -94C20 -102 26 -104 31 -102C30 -95 24 -92 18 -94ZM40 -66C48 -70 53 -67 54 -62C48 -59 43 -61 40 -66Z', C.laSang, true, 2.4],
+    ...at.flatMap(([x, y, q]) => bloom(x, y, q)),
+    ['M-30 -30H30L23 0H-23Z', C.cham, true, 4], ['M10 -30H30L23 0H8Z', C.chamDam], ['M-34 -36H34V-26H-34Z', C.chamSang, true, 3.4], ['M-9 -22H9V-6H-9Z', C.son, true, 2.6], ['M-4 -14H4M0 -18V-10', null, C.hoeSang, 2.4],
+  ];
+});

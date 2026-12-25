@@ -1,6 +1,7 @@
 // Sát thương, giáp, trạng thái, cái chết của cây và quái.
 import { ENEMY, RAM } from '../data/enemies.js';
 import { waveBudget } from './waves.js';
+import { lootLixi } from './tet.js';
 import { COLS, SIGHT_X, rnd, covers, grounded } from './util.js';
 import { statsOf, coinMul } from './stats.js';
 
@@ -52,6 +53,7 @@ export function kill(c, e, fx, kind) {
   c.ev.push({ t: 'coin', n: Math.max(1, Math.round(coin)), row: e.row, x: e.x });
   const sun = sp.sunOnKill + ((fx && fx.sunOnKill) || 0);
   if (sun > 0) addSun(c, sun, e);
+  lootLixi(c, e);
   // Con chết vì nổ thì không nổ tiếp: ở Vô Tận quái chen chúc, nổ dây chuyền sẽ dọn sạch mọi đợt.
   if (kind !== 'boom' && sp.boomChance > 0 && rnd(s) < sp.boomChance) c.booms.push({ row: e.row, x: e.x });
 }

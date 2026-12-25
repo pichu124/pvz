@@ -943,6 +943,9 @@ export function cuesFor(e, mem = {}, now = 0) {
       return [{ s, g: 0.8 }, { s: 'cai', g: 0.6 }];
     }
     case 'molt': return [{ s: 'lot-xac', g: 0.85 }, { s: 'gam-vuasau', g: 0.75, r: 1.2, d: 0.5 }];
+    case 'lixi': return [{ s: 'giay', g: 0.5, r: 1.25 }];
+    case 'phaoHang': return [{ s: 'giay', g: 0.45, r: 0.8 }];
+    case 'phao': return [0, 0.07, 0.13, 0.22, 0.29, 0.38, 0.5].map((d, i) => ({ s: 'phao', g: 0.7 - 0.04 * i, d, r: 1.35 - 0.06 * (i % 4) }));
     case 'boom': return [{ s: 'phao', g: 0.78 }];
     case 'sunSpawn': return [{ s: 'nang-roi', g: 0.45 }];
     case 'sunPick': return [{ n: 'chuong', k: 'nang', deg: climb('sun', 0.9, 9), g: 0.74 }];

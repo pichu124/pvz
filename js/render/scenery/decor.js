@@ -2,6 +2,19 @@
 import { C, INK, TAU, show, sprite, stamp } from './kit.js';
 import * as P from './props.js';
 
+const XUAN = [ // bao lì xì buộc chỉ treo trên cành mai
+  ['M0 -30V-14', null, INK, 2.4], ['M-13 -14H13V22H-13Z', C.son, true, 3], ['M-13 -14L0 -2L13 -14', C.sonSang, true, 2.4], [P.oval(0, 8, 6), C.hoeSang, true, 2.2],
+];
+const MAI = (() => { // cành mai đâm ngang từ mép tranh
+  const br = 'M-6 -6C30 4 60 30 96 38C124 44 148 38 176 52M44 22C58 10 76 6 92 -4M96 38C104 56 122 66 136 82M20 6C22 28 34 46 34 64M130 42C142 30 150 26 162 24', out = [[br, null, INK, 11], [br, null, C.dat, 5.4]];
+  for (const [x, y] of [[104, 30], [60, 40], [150, 60]]) out.push([`M${x} ${y}C${x - 8} ${y + 8} ${x - 6} ${y + 18} ${x + 2} ${y + 22}C${x + 10} ${y + 16} ${x + 8} ${y + 6} ${x} ${y}Z`, C.laSang, true, 2.4]);
+  for (const [x, y, q] of [[26, 8, 9], [50, 20, 10], [92, -4, 9], [72, 10, 7.5], [88, 38, 11], [120, 42, 9], [176, 52, 9], [162, 24, 8], [136, 82, 9], [116, 62, 7.5], [34, 64, 9], [28, 38, 7.5]]) {
+    let d = ''; for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU - 1.57 + x; d += P.oval(x + Math.cos(a) * q, y + Math.sin(a) * q, q * 0.78); }
+    out.push([d, C.hoeSang, true, 2.4], [P.oval(x, y, q * 0.46), C.sonSang]);
+  }
+  return out;
+})();
+
 const KITE = [ // diều sáo: hai cánh khum, bụng có mặt trời, trên lưng ba ống sáo
   ['M-6 34C-4 60 -14 74 -8 96M6 34C8 58 0 72 8 90', null, INK, 5.4], ['M-6 34C-4 60 -14 74 -8 96', null, C.son, 2.6], ['M6 34C8 58 0 72 8 90', null, C.hoe, 2.6],
   ['M-72 14C-52 -26 -22 -34 0 -34C22 -34 52 -26 72 14C44 -6 24 -2 0 34C-24 -2 -44 -6 -72 14Z', C.son, true, 4],
@@ -26,6 +39,7 @@ export function buildDecor(u, scale) {
   return {
     kite: sprite(KITE, u * 0.72, scale, [-78, -50, 78, 100]), flag: sprite(FLAG, u * 0.8, scale, [-4, -82, 58, 4]), star: sprite(STAR, u * 0.72, scale, [-36, -60, 36, 54]),
     lamp: [P.lantern(), P.lantern().map(([d, f, ...r]) => [d, f === C.hoe ? C.son : f === C.sonDam ? C.hoeDam : f, ...r])].map((p) => sprite(p, u * 0.78, scale, [-24, -3, 24, 60])),
+    mai: sprite(MAI, u * 1.15, scale, [-14, -24, 194, 100]), xuan: sprite(XUAN, u * 0.95, scale, [-18, -32, 18, 26]),
     body: sprite(h.body, k, scale, [-44, -74, 40, 3]), legs: sprite(h.legs, k, scale, [-10, -18, 14, 3]),
   };
 }
@@ -56,6 +70,11 @@ export function decorFront(g, M, D, at, own, T) {
   if (own.includes('ga-trong')) {
     const x = hx + (tall ? 84 : 92) * hs, y = hy - 149 * hs, crow = Math.max(0, Math.sin(T * 0.9) * 4 - 3.1);
     show(g, D.legs, x, y, 0, 1, 1); show(g, D.body, x, y - crow * 3 * u, -0.34 * crow, 1, 1);
+  }
+  if (own.includes('canh-mai')) {
+    const sway = 0.025 * Math.sin(T * 0.8), y = (tall ? 70 : 20) * u;
+    show(g, D.mai, w + 4 * u, y, sway, -1, 1);
+    for (const [dx, dy, ph] of [[-101, 74, 0], [-39, 104, 1.4]]) show(g, D.xuan, w + dx * u, y + (dy + 26) * u, 0.12 * Math.sin(T * 1.6 + ph), 1, 1);
   }
   if (own.includes('den-sao')) show(g, D.star, px + 32 * u, py + 74 * u, 0.09 * Math.sin(T * 1.3), 1, 1);
   if (own.includes('long-den')) {

@@ -9,6 +9,7 @@ import { nextLevel, endlessOpen, dailyOpen, dailyState, challengeOpen, CHALLENGE
 import { LEVEL, CHALLENGE, ENDLESS } from '../data/levels.js';
 import { dailyDef, dayText } from '../data/daily.js';
 import { decorOf } from '../data/badges.js';
+import { tetSeason } from '../data/tet.js';
 import { today } from './daily.js';
 import { news, useNew, installApp } from '../shell.js';
 
@@ -17,7 +18,7 @@ export const battleName = (b) => (b.mode === 'campaign' ? `Màn ${b.id}` : b.mod
 
 export function homeScreen(app) {
   const canvas = h('canvas', { class: 'poster', 'aria-hidden': 'true' });
-  const own = decorOf(app.save.badges);
+  const own = [...new Set([...decorOf(app.save.badges), ...(tetSeason(today()) ? ['canh-mai'] : [])])]; // mùa Tết thì nhà nào cũng có mai
   const saved = app.battle, next = nextLevel(app.save), wild = !next && nextLevel(app.save, 'hard'), fresh = !Object.keys(app.save.levels).length;
   const tap = (name, params) => () => { app.audio.ui('open'); app.go(name, params); };
 
@@ -38,7 +39,7 @@ export function homeScreen(app) {
     market,
     link('Chiến dịch', 'map', tap('map')),
     link('Vô tận', eo ? 'loop' : 'lock', () => { if (eo) tap('loadout', { mode: 'endless', id: ENDLESS.id })(); else { app.audio.ui('deny'); app.toast(`Qua màn ${ENDLESS.unlockAfter} để mở Vô tận`); } }, eo && best ? `${best} đợt` : null),
-    link('Thử thách', co ? 'bolt' : 'lock', tap('challenges')),
+    link('Thử thách', co ? 'bolt' : 'lock', tap('challenges'), tetSeason(today()) ? 'Tết!' : null),
     link('Vườn ươm', 'pot', tap('nursery')),
     link('Sổ tay', 'book', tap('almanac')), link('Cài đặt', 'gear', tap('settings')));
 
