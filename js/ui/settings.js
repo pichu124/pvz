@@ -13,8 +13,8 @@ export function soundControls(app) {
     const input = h('input', { type: 'range', min: '0', max: '10', step: '1', value: String(v), 'aria-label': text, style: { '--v': `${v * 10}%` }, on: { input: (e) => { const n = Number(e.target.value); e.target.style.setProperty('--v', `${n * 10}%`); out.textContent = n ? String(n) : 'tắt'; set(k, n / 10); }, change: () => app.audio.ui('tap') } });
     return h('label', { class: 'set-row' }, h('span', {}, text), input, out);
   };
-  const calm = h('button', { type: 'button', role: 'switch', class: 'switch', 'aria-checked': String(app.save.settings.calm), 'aria-label': 'Giảm chuyển động', on: { click: (e) => { const v = !app.save.settings.calm; set('calm', v); e.currentTarget.setAttribute('aria-checked', String(v)); app.audio.ui('tap'); } } }, h('i'));
-  return h('div', { class: 'stack' }, slider('music', 'Nhạc'), slider('sfx', 'Tiếng động'), h('div', { class: 'set-row' }, h('span', {}, 'Giảm chuyển động'), h('span', { class: 'grow' }), calm));
+  const calm = h('button', { type: 'button', role: 'switch', class: 'switch', 'aria-checked': String(app.calm), 'aria-label': 'Giảm chuyển động', disabled: app.calmBySystem, on: { click: (e) => { const v = !app.save.settings.calm; set('calm', v); e.currentTarget.setAttribute('aria-checked', String(v)); app.audio.ui('tap'); } } }, h('i'));
+  return h('div', { class: 'stack' }, slider('music', 'Nhạc'), slider('sfx', 'Tiếng động'), h('div', { class: 'set-row' }, h('span', {}, 'Giảm chuyển động', app.calmBySystem ? h('small', {}, 'Máy đang bật sẵn') : null), h('span', { class: 'grow' }), calm));
 }
 
 export function settingsScreen(app) {

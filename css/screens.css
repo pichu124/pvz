@@ -213,7 +213,7 @@
 /* ================= Cài đặt ================= */
 .set-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; padding: 18px var(--pad); align-content: start; max-width: 1040px; width: 100%; margin-inline: auto; }
 .set-body section { padding: 16px 20px 14px; align-content: start; } .set-body h2 { font-size: 25px; }
-.set-row { display: flex; align-items: center; gap: 14px; min-height: 48px; font-weight: 700; } .set-row > span:first-child { flex: 0 0 auto; min-width: 104px; } .set-row output { width: 34px; font: 400 20px/1 var(--display); text-align: right; }
+.set-row { display: flex; align-items: center; gap: 14px; min-height: 48px; font-weight: 700; } .set-row > span:first-child { flex: 0 0 auto; min-width: 104px; } .set-row small { display: block; font-size: 14px; font-weight: 500; } .switch:disabled { opacity: .6; } .set-row output { width: 34px; font: 400 20px/1 var(--display); text-align: right; }
 input[type='range'] { flex: 1; min-width: 0; height: 44px; margin: 0; background: none; appearance: none; -webkit-appearance: none; cursor: pointer; }
 input[type='range']::-webkit-slider-runnable-track { height: 18px; border: 3px solid var(--ink); border-radius: 9px; background: linear-gradient(var(--la), var(--la)) 0 / var(--v, 50%) 100% no-repeat, var(--giay); }
 input[type='range']::-moz-range-track { height: 12px; border: 3px solid var(--ink); border-radius: 9px; background: var(--giay); } input[type='range']::-moz-range-progress { height: 12px; background: var(--la); border-radius: 9px; }

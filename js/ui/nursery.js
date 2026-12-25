@@ -18,7 +18,7 @@ export function nurseryScreen(app, params) {
   const beam = app.beam('Vườn ươm', back), body = h('div', { class: 'nur-body' });
   const bar = h('div', { class: 'nur-tabs' });
 
-  function setTab(t) { tab = t; app.audio.ui('tap'); keepFocus(bar, draw); }
+  function setTab(t) { tab = params.tab = t; app.audio.ui('tap'); keepFocus(bar, draw); }
   function spend(r, after) {
     if (!r.ok) { app.audio.ui('deny'); app.toast(r.reason === 'xu' ? 'Chưa đủ xu. Chơi thêm vài màn nhé.' : 'Chưa mở được.'); return false; }
     app.audio.ui('buy');
@@ -48,7 +48,7 @@ export function nurseryScreen(app, params) {
     shelf.replaceChildren(...PLANTS.map((p) => {
       const st = plantState(app.save, p.id), ok = st === 'open', lv = app.save.plants[p.id] || 0;
       const can = ok ? lv < PLANT_META.max && app.save.coins >= PLANT_META.cost(lv) : st.need === 'coins' && st.ready && app.save.coins >= st.coins;
-      return h('button', { type: 'button', role: 'option', class: `pot-b c-${plantField(p.id)} ${ok ? '' : 'shut'}`, 'aria-selected': String(p.id === pick), 'aria-label': `${p.name}, ${ok ? `cấp ${lv}` : 'chưa có'}${can ? ', nâng được' : ''}`, data: { id: p.id }, on: { click: () => { pick = p.id; app.audio.ui('tap'); fill(); detail(); } } },
+      return h('button', { type: 'button', role: 'option', class: `pot-b c-${plantField(p.id)} ${ok ? '' : 'shut'}`, 'aria-selected': String(p.id === pick), 'aria-label': `${p.name}, ${ok ? `cấp ${lv}` : 'chưa có'}${can ? ', nâng được' : ''}`, data: { id: p.id }, on: { click: () => { pick = params.plant = p.id; app.audio.ui('tap'); fill(); detail(); } } },
         plantFig(p.id, {}, { line: !ok }), h('span', { class: 'pot-n' }, ok ? `Cấp ${lv}` : st.need === 'coins' ? 'Mua' : 'Khóa'), can ? h('span', { class: 'can' }, svg(ICON.up)) : null);
     }));
     shelf.scrollLeft = at; shelf.scrollTop = top;

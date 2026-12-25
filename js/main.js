@@ -44,6 +44,7 @@ export const app = {
   persistent: true,
 
   get calm() { return this.save.settings.calm || reduce.matches; },
+  get calmBySystem() { return reduce.matches; },
 
   update(next) {
     this.save = next;
@@ -130,7 +131,8 @@ function start(saved) {
 const wake = () => app.audio.unlock();
 addEventListener('pointerdown', wake, { capture: true });
 addEventListener('keydown', wake, { capture: true });
-root.addEventListener('click', (e) => { if (e.detail > 0 && performance.now() < (app.shield || 0)) { e.preventDefault(); e.stopPropagation(); } }, true);
+// Lần chạm thứ hai của một cú đúp chậm (detail > 1) được chắn lâu hơn một chạm mới.
+root.addEventListener('click', (e) => { if (e.detail > 0 && performance.now() < (app.shield || 0) + (e.detail > 1 ? 300 : 0)) { e.preventDefault(); e.stopPropagation(); } }, true);
 // Mở hai tab: tab này nhận tiến trình tab kia vừa ghi, không thì lần lưu sau sẽ đè mất.
 addEventListener('storage', (e) => {
   const what = changed(e);
@@ -141,7 +143,8 @@ addEventListener('storage', (e) => {
     app.applySettings();
   } else if (what !== 'battle') return;
   if (app.name !== 'battle') app.battle = loadBattle();
-  if (['home', 'map', 'nursery', 'challenges'].includes(app.name)) app.go(app.name, app.params);
+  // Trận bên kia lưu vài giây một lần, chỉ nút Chơi tiếp ở trang chủ cần biết.
+  if (app.name === 'home' || (what === 'save' && ['map', 'nursery', 'challenges'].includes(app.name))) app.go(app.name, app.params);
 });
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;

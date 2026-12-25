@@ -74,8 +74,8 @@ export function battleScreen(app, params) {
     const r = emit(E.sell(state, uid));
     if (!r.ok) return false;
     app.toast(r.refund ? `Bán cây, nhận lại ${r.refund} nắng` : 'Đã nhổ cây', 1300);
+    if (pop.uid != null) app.guardTap(); // bán từ bảng: chạm đúp không được rơi xuống hạt nằm sau bảng
     closePop();
-    app.guardTap();
     ui.shovel = false;
     return true;
   }
@@ -240,8 +240,8 @@ export function battleScreen(app, params) {
     }
     if (inPop) return false;
     const dir = { arrowup: [-1, 0], arrowdown: [1, 0], arrowleft: [0, -1], arrowright: [0, 1] }[k];
-    if (dir) { moveCursor(...dir); return true; }
-    if (k === 'enter' && cursor && (!onBtn || (ui.slot != null && hud.seeds.contains(document.activeElement)))) {
+    if (dir) { canvas.focus({ preventScroll: true }); moveCursor(...dir); return true; } // ra sân rồi thì Enter là trồng, không bấm lại nút vừa đứng
+    if (k === 'enter' && cursor && !onBtn) {
       gather();
       if (ui.slot != null) plantAt(ui.slot, cursor);
       else { const p = plantOn(cursor); if (p) { if (ui.shovel) doSell(p.uid); else openPop(p.uid, true); } }
@@ -303,7 +303,7 @@ export function battleScreen(app, params) {
     const { save: next, gained } = applyResult(app.save, { mode, id, result });
     app.keepBattle(null);
     app.update(next);
-    const go = () => { if (!dead) app.go('result', { mode, id, garden: state.garden, result, gained, upgrades: state.stats.upgrades, before: { hero, killer: near?.id || killer } }); };
+    const go = () => { if (dead) return; app.go('result', { mode, id, garden: state.garden, result, gained, upgrades: state.stats.upgrades, before: { hero, killer: near?.id || killer } }); app.guardTap(900); }; // đang chạm dở trên sân thì không lỡ tay bấm Màn tiếp
     if (gaveUp) go(); else setTimeout(go, app.calm ? 900 : 2300);
   }
 
