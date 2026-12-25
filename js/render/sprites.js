@@ -38,14 +38,16 @@ function rasterize(svg, w, h, scale) {
 }
 
 export class SpriteBank {
-  constructor() { this.map = new Map(); }
+  constructor() { this.map = new Map(); this.want = new Map(); }
 
   /** Nạp (hoặc nạp lại nếu cần nét hơn). scale: số điểm ảnh thật trên một đơn vị khung. */
   async load(sprites, scale) {
     await Promise.all(sprites.map(async (sp) => {
       const had = this.map.get(sp.id);
+      this.want.set(sp.id, scale);
       if (had && had.scale >= scale * 0.92 && had.scale <= scale * 2.2) return;
       const layers = await Promise.all(sp.layers.map(async (l) => ({ ...l, img: await rasterize(l.svg, sp.w, sp.h, scale), tint: new Map() })));
+      if (this.map.has(sp.id) && this.want.get(sp.id) !== scale) return; // cỡ này đã cũ: khung lại vừa đổi trong lúc nạp
       const entry = { sprite: sp, scale, layers, byId: Object.fromEntries(layers.map((l) => [l.id, l])) };
       this.finish(entry, sp); // xong hẳn mới thay, trong lúc chờ vẫn vẽ bằng bản cũ
       this.map.set(sp.id, entry);
