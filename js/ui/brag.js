@@ -3,6 +3,7 @@
 import { h, button, modal } from './dom.js';
 import { ICON } from './icons.js';
 import { PLANT_ART, ENEMY_ART } from './art.js';
+import { dress } from '../art/wear.js';
 import { INK, C } from '../art/ink.js';
 import { Puppets } from '../render/board.js';
 import { makeLayout } from '../render/layout.js';
@@ -40,7 +41,7 @@ export async function drawBrag(def, { score, stars, streak }) {
   const g = cv.getContext('2d'), show = "'Lalezar', 'Baloo 2', sans-serif", read = "'Be Vietnam Pro', 'Segoe UI', sans-serif";
   const bank = new Puppets(), cast = def.loadout.filter((id) => id !== 'sen' || def.loadout.length < 5).slice(0, 5), foes = [def.boss, ...Object.keys(def.pool).reverse()].filter(Boolean).slice(0, 3);
   await Promise.all([
-    bank.load([...cast.map((id) => PLANT_ART[id]), ...foes.map((id) => ENEMY_ART[id])], 2),
+    bank.load([...cast.map((id) => dress(PLANT_ART[id])), ...foes.map((id) => ENEMY_ART[id])], 2),
     Promise.race([Promise.all([document.fonts?.load(`400 40px 'Lalezar'`, 'Điểm phiên chợ 0123'), document.fonts?.load(`700 30px 'Be Vietnam Pro'`, 'Bạn được bao nhiêu')]).catch(() => {}), new Promise((ok) => setTimeout(ok, 1500))]),
   ]);
 

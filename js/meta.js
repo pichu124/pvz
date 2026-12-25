@@ -10,6 +10,7 @@ import { RUN } from './data/run.js';
 import { newRun, afterBattle, payout, normalizeRun, TOTAL_STOPS } from './run.js';
 import { RAID, RAIDS, RAID_BY_ID } from './data/raid.js';
 import { PETS, PET, PET_MAX } from './data/pets.js';
+import { WEAR, WEAR_BY_ID } from './data/wear.js';
 import { MAKER } from './data/maker.js';
 import { customDef, readMap, mapKey, mapMine, mapWon } from './custom.js';
 import { DAILY, dailyDef, dailyScore, dayNumber } from './data/daily.js';
@@ -35,6 +36,7 @@ export const newSave = () => ({
   duels: { wins: 0, best: {}, done: [] }, // best: điểm cao nhất theo khóa lời thách; done: lời thách đã thắng
   name: '', // tên ký dưới link gửi bạn bè
   pets: { own: {}, pick: '' }, // bạn đồng hành: cấp từng con và con đang dắt theo
+  wear: { own: [], on: {} }, // trang phục: món đã mua, và mỗi cây đang mặc gì { dau, mat, minh }
   maps: { mine: [], won: [] }, // màn tự chế: mine là id các màn của mình, won là khóa các màn đã qua
   raids: {}, // sao ở chế độ làm quái
   combos: [],
@@ -65,6 +67,17 @@ function dailyOf(x) {
 
 const mapsOf = (x) => { const r = isObj(x) ? x : {}; return { mine: ids(r.mine, (id) => !!readMap(id)).slice(0, MAKER.keep), won: ids(r.won, (k) => /^[0-9a-z]{1,8}$/.test(k)).slice(-200) }; };
 
+/** Món lạ, món chưa mua, món đeo sai chỗ đều bỏ. */
+const wearOf = (x) => {
+  const r = isObj(x) ? x : {}, own = WEAR.map((w) => w.id).filter((id) => Array.isArray(r.own) && r.own.includes(id)), on = {};
+  for (const [plant, set] of Object.entries(isObj(r.on) ? r.on : {})) {
+    if (!has(PLANT, plant) || !isObj(set)) continue;
+    const kept = Object.entries(set).filter(([slot, id]) => own.includes(id) && WEAR_BY_ID[id].slot === slot);
+    if (kept.length) on[plant] = Object.fromEntries(kept);
+  }
+  return { own, on };
+};
+
 const petsOf = (x) => { const r = isObj(x) ? x : {}, own = table(r.own, (k) => (has(PET, k) ? PET_MAX : 0)); return { own, pick: own[r.pick] ? r.pick : '' }; };
 
 const DUEL_KEEP = 60; // nhớ chừng này lời thách gần nhất
@@ -90,6 +103,7 @@ export function normalizeSave(raw) {
     challenges: Object.fromEntries(Object.entries(isObj(raw.challenges) ? raw.challenges : {}).filter(([k, v]) => v === true && has(CHALLENGE, k))),
     daily: dailyOf(raw.daily),
     pets: petsOf(raw.pets),
+    wear: wearOf(raw.wear),
     maps: mapsOf(raw.maps),
     raids: table(raw.raids, (id) => (has(RAID_BY_ID, id) ? 3 : 0)),
     duels: duelsOf(raw.duels),
@@ -185,6 +199,20 @@ export function upPet(save, id) {
   return { ok: true, save: { ...save, coins: save.coins - cost, pets: { own: { ...save.pets.own, [id]: lv + 1 }, pick: lv ? save.pets.pick : id } } };
 }
 export const petReady = (save) => PETS.some((p) => petOpen(save, p.id) && (save.pets.own[p.id] || 0) < PET_MAX && save.coins >= p.cost[save.pets.own[p.id] || 0]);
+
+/** Mặc hoặc cởi một món cho một cây; chỗ đó đang có món khác thì thay. */
+export function putOn(save, plant, id) {
+  const { [plant]: was = {}, ...rest } = save.wear.on, slot = WEAR_BY_ID[id].slot, { [slot]: old, ...set } = was;
+  if (old !== id && save.wear.own.includes(id)) set[slot] = id;
+  return { ...save, wear: { ...save.wear, on: Object.keys(set).length ? { ...rest, [plant]: set } : rest } };
+}
+/** Mua một món rồi mặc luôn cho cây đang chọn. */
+export function buyWear(save, plant, id) {
+  const w = has(WEAR_BY_ID, id) ? WEAR_BY_ID[id] : null;
+  if (!w || save.wear.own.includes(id)) return { ok: false, reason: 'max', save };
+  if (save.coins < w.cost) return { ok: false, reason: 'xu', save };
+  return { ok: true, save: putOn({ ...save, coins: save.coins - w.cost, wear: { ...save.wear, own: [...save.wear.own, id] } }, plant, id) };
+}
 
 /** Chỉ số gốc của cây sau khi nâng ở vườn ươm, kèm giá trồng và thời gian hồi hạt. Dùng để hiện trước và sau. */
 export function nurseryStats(id, lv) {

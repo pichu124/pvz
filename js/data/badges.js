@@ -8,6 +8,7 @@ import { mapWon } from '../custom.js';
 import { HARD_LEVELS } from './hard.js';
 import { PLANTS, PLANT } from './plants.js';
 import { PLANT_META } from './nursery.js';
+import { WEAR } from './wear.js';
 import { COMBOS } from './combos.js';
 import { ENEMIES, BOSSES } from './enemies.js';
 
@@ -69,6 +70,7 @@ export const BADGES = [
   { id: 'pha-lang', name: 'Phá Làng Phá Xóm', desc: 'Phá hết 10 vườn khi làm quái', coins: 250, tier: 'vang', pic: ['enemy', 'heo'], of: ({ s }) => [Object.keys(s.raids).length, 10] },
   { id: 'co-ban', name: 'Có Bạn Có Bè', desc: 'Đón cả ba con vật về nuôi', coins: 80, tier: 'bac', pic: ['pet', 'cho'], of: ({ s }) => [Object.keys(s.pets.own).length, 3] },
   { id: 'be-boi', name: 'Mát Tay Nuôi', desc: 'Nuôi một con vật lên cấp cao nhất', coins: 120, tier: 'vang', pic: ['pet', 'ga'], of: ({ s }) => [Math.max(0, ...Object.values(s.pets.own)), 5] },
+  { id: 'thoi-trang', name: 'Vườn Thời Trang', desc: 'Sắm đủ mọi món trang phục', coins: 100, tier: 'bac', pic: ['wear', 'non-la'], of: ({ s }) => [s.wear.own.length, WEAR.length] },
   { id: 'tho-ve', name: 'Tay Thợ Vườn', desc: 'Tự chế một màn và tự qua được', coins: 60, tier: 'bac', pic: ['item', 'ghe'], of: ({ s }) => [s.maps.mine.some((id) => mapWon(s, id)) ? 1 : 0, 1] },
   { id: 'du-cay', name: 'Đủ Mặt Cây', desc: 'Mở được mọi loại cây', coins: 120, tier: 'bac', pic: ['plant', 'chanh'], of: ({ open }) => [open, PLANTS.length] },
   { id: 'cay-cap-10', name: 'Cây Quý', desc: `Nâng một cây lên cấp ${PLANT_META.max} ở Vườn ươm`, coins: 150, tier: 'vang', pic: ['icon', 'pot'], of: ({ s }) => [Math.max(0, ...Object.values(s.plants)), PLANT_META.max] },

@@ -1,4 +1,5 @@
 // Vẽ trận đấu lên canvas. Chỉ đọc state, không sửa; mọi thứ nhớ thêm (độ nhún, xác đang đổ) nằm ở đây.
+import { dress } from '../art/wear.js';
 import { PET_ACT, PET_HOME } from '../data/pets.js';
 import { RAID } from '../data/raid.js';
 import { C, INK } from '../art/ink.js';
@@ -124,7 +125,7 @@ export function createBoard(canvas) {
 
   // ---- nạp ------------------------------------------------------------
   const bossK = () => (L.portrait ? Math.min(1.3, (L.cellH * 2.9) / (290 * u)) : Math.min(1, (L.cellH * 3.1) / (290 * u)));
-  const spriteOf = (id) => PLANT_ART[id] || ENEMY_ART[id] || ITEM_ART[id] || PET_ART[id];
+  const spriteOf = (id) => dress(PLANT_ART[id]) || ENEMY_ART[id] || ITEM_ART[id] || PET_ART[id];
 
   async function load(ids) {
     const px = u * L.dpr, small = [], big = [];

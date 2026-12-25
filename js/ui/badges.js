@@ -1,12 +1,12 @@
 // Huy hiệu: tấm triện tròn, trang trong Sổ tay, dải huy hiệu mới ở màn kết quả.
 import { h, svg } from './dom.js';
 import { ICON } from './icons.js';
-import { plantFig, enemyFig, petFig, itemFig } from './art.js';
+import { plantFig, enemyFig, petFig, wearFig, itemFig } from './art.js';
 import { BADGES, BADGE, DECOR_NAME } from '../data/badges.js';
 import { badgeProgress } from '../meta.js';
 import { int } from './format.js';
 
-const DRAW = { plant: (id, o) => plantFig(id, { level: 2 }, o), enemy: (id, o) => enemyFig(id, {}, o), pet: (id, o) => petFig(id, {}, o), item: (id, o) => itemFig(id, o), icon: (id) => svg(ICON[id]) };
+const DRAW = { plant: (id, o) => plantFig(id, { level: 2 }, o), enemy: (id, o) => enemyFig(id, {}, o), pet: (id, o) => petFig(id, {}, o), wear: (id, o) => wearFig(id, o), item: (id, o) => itemFig(id, o), icon: (id) => svg(ICON[id]) };
 export const medal = (b, on = true) => h('span', { class: `medal t-${on ? b.tier : 'off'} p-${b.pic[0]}`, 'aria-hidden': 'true' }, DRAW[b.pic[0]](b.pic[1], { line: !on }));
 
 export function badgeToast(app, ids) {

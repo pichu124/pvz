@@ -3,6 +3,7 @@ import { h, svg, button } from './dom.js';
 import { ICON } from './icons.js';
 import { logoSVG } from './logo.js';
 import { PLANT_ART, ENEMY_ART, ITEM_ART, itemFig } from './art.js';
+import { dress } from '../art/wear.js';
 import { Puppets } from '../render/board.js';
 import { paintTitle, titleScale, TITLE_SPRITES } from '../render/scenery.js';
 import { nextLevel, tripOpen, endlessOpen, dailyOpen, dailyState, challengeOpen, CHALLENGES } from '../meta.js';
@@ -57,7 +58,7 @@ export function homeScreen(app) {
   async function prepare() {
     if (!W) return;
     const all = { ...PLANT_ART, ...ENEMY_ART, ...ITEM_ART };
-    try { await bank.load(TITLE_SPRITES.map((id) => all[id]).filter(Boolean), Math.min(4, titleScale(W, H) * Math.min(2, devicePixelRatio || 1))); } catch (e) { console.error(e); }
+    try { await bank.load(TITLE_SPRITES.map((id) => dress(all[id])).filter(Boolean), Math.min(4, titleScale(W, H) * Math.min(2, devicePixelRatio || 1))); } catch (e) { console.error(e); }
     ready = true;
     if (!dead) paint(performance.now());
   }

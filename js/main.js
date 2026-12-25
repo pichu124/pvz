@@ -3,6 +3,7 @@ import './polyfill.js';
 import { h, svg, button, clamp } from './ui/dom.js';
 import { ICON } from './ui/icons.js';
 import { itemFig, setCalm } from './ui/art.js';
+import { setWorn } from './art/wear.js';
 import { int } from './ui/format.js';
 import { newSave, normalizeSave, applyResult, award } from './meta.js';
 import { badgeToast } from './ui/badges.js';
@@ -66,6 +67,7 @@ export const app = {
     this.audio.setLevels({ music: s.music, sfx: s.sfx });
     root.classList.toggle('calm', this.calm);
     setCalm(this.calm);
+    setWorn(this.save.wear.on);
   },
   keepBattle(b) { this.battle = b; if (!storeBattle(b) && b) this.persistent = false; },
   /** Bỏ trận dở để vào trận mới: xu đã nhặt và kỷ lục vẫn được tính. */

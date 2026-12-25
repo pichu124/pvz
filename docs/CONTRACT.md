@@ -138,6 +138,8 @@ Tự chế màn (`js/data/maker.js` số liệu, `js/custom.js` luật, `js/link
 
 Bạn đồng hành (`js/data/pets.js`, `js/engine/pets.js`, hình ở `js/art/pets/`): `createBattle({ meta: { pet: { id, lv } } })`, không có thì `state.pet` là null; làm quái luôn null. `state.pet = { id, lv, cd, act }`, `act = { t, uid, row, x, done }` khi con vật đang chạy: tới `PET_ACT.hit` thì ra tay, `PET_ACT.end` thì về tới chỗ nằm; phần vẽ suy vị trí từ đúng số đó. Sự kiện: `petGo`, `petBite`. Bản lưu: `save.pets = { own: { id: cấp }, pick }`. Vé thách mang theo con vật ở cuối mảng; link cũ thiếu ô này vẫn đọc được.
 
+Trang phục (`js/data/wear.js`, `js/art/wear.js`): chỉ là hình, engine không biết. `save.wear = { own: [id], on: { [cây]: { dau, mat, minh } } }`. `setWorn(save.wear.on)` gọi mỗi khi bản lưu đổi; `dress(sprite)` trả bản có thêm lớp trang phục, cùng id. Cây mới hoặc dáng mới thì thêm một dòng vào `FIT`.
+
 Trận không tra được đề theo id (chuyến đi buôn...) thì đưa thẳng `params.def`, `params.meta`, `params.seed` vào màn hình `battle`, và `def` vào `applyResult` lẫn màn hình `result`.
 
 Phiên chợ (`js/data/daily.js`): `dailyDef('2026-12-25')` sinh đề từ ngày trên máy người chơi, ai cũng như ai; trận dùng `DAILY.meta` thay cho Vườn ươm. `dailyState(save, ngày)` cho biết hôm nay đã đi, đã thắng, chuỗi ngày và thưởng kế tiếp. Đo độ khó: `node tools/daily.mjs`.

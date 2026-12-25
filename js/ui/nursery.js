@@ -1,13 +1,14 @@
 // Vườn ươm: nâng cây vĩnh viễn, mua cây mới, nâng nhà vườn.
 import { h, svg, button, once, tabs, keepFocus } from './dom.js';
 import { ICON } from './icons.js';
-import { plantFig, petFig, itemFig, printPlates } from './art.js';
+import { plantFig, petFig, wearFig, itemFig, printPlates } from './art.js';
 import { homePic, plantField } from './bits.js';
 import { PLANTS, PLANT } from '../data/plants.js';
 import { HOME, PLANT_META } from '../data/nursery.js';
 import { PETS, PET_MAX } from '../data/pets.js';
+import { WEAR, SLOTS } from '../data/wear.js';
 import { LEVEL } from '../data/levels.js';
-import { plantState, upPlant, upHome, upPet, pickPet, petOpen, buyPlant, nurseryStats } from '../meta.js';
+import { plantState, upPlant, upHome, upPet, pickPet, petOpen, buyWear, putOn, buyPlant, nurseryStats } from '../meta.js';
 import { diffStats, listStats, int, ROLE } from './format.js';
 
 const price = (n, poor) => h('span', { class: `cost ${poor ? 'poor' : ''}` }, itemFig('coin'), int(n));
@@ -30,9 +31,9 @@ export function nurseryScreen(app, params) {
   }
 
   function draw() {
-    bar.replaceChildren(tabs([['cay', 'Cây'], ['ban', 'Bạn nhỏ'], ['nha', 'Nhà vườn']], tab, setTab, 'Vườn ươm'));
-    body.replaceChildren(...(tab === 'cay' ? plants() : tab === 'ban' ? [pets()] : [homes()]));
-    body.dataset.tab = tab;
+    bar.replaceChildren(tabs([['cay', 'Cây'], ['do', 'Trang phục'], ['ban', 'Bạn nhỏ'], ['nha', 'Nhà vườn']], tab, setTab, 'Vườn ươm'));
+    body.replaceChildren(...(tab === 'cay' ? plants() : tab === 'do' ? closet() : tab === 'ban' ? [pets()] : [homes()]));
+    body.dataset.tab = tab === 'do' ? 'cay' : tab;
     if (tab === 'cay') detail();
   }
 
@@ -93,6 +94,29 @@ export function nurseryScreen(app, params) {
     })));
     paint();
     return list;
+  }
+
+  /** Tủ đồ: chọn cây bên trái, chạm món đồ để mặc hoặc cởi. */
+  function closet() {
+    const open = PLANTS.filter((p) => plantState(app.save, p.id) === 'open');
+    if (!open.some((p) => p.id === pick)) pick = open[0].id;
+    const rack = h('div', { class: 'shelf scroll', role: 'listbox', 'aria-label': 'Cây để thử đồ' }), room = h('section', { class: 'pane paper scroll closet' });
+    const paint = () => {
+      const at = [rack.scrollLeft, rack.scrollTop, room.scrollTop], wear = app.save.wear, on = wear.on[pick] || {};
+      keepFocus(rack, () => rack.replaceChildren(...open.map((p) => h('button', { type: 'button', role: 'option', class: `pot-b c-${plantField(p.id)}`, 'aria-selected': String(p.id === pick), 'aria-label': p.name, data: { id: p.id }, on: { click: () => { pick = params.plant = p.id; app.audio.ui('tap'); paint(); } } }, plantFig(p.id, {}), h('span', { class: 'pot-n' }, p.name)))));
+      keepFocus(room, () => room.replaceChildren(
+        h('div', { class: 'pane-top' }, h('div', { class: `portrait c-${plantField(pick)}` }, plantFig(pick, { level: 1 }, { live: true })), h('div', { class: 'grow' }, h('h2', {}, PLANT[pick].name), h('p', {}, 'Mua một lần, cây nào cũng mặc được. Chỉ để ngắm, không đổi sức đánh.'))),
+        ...SLOTS.map(([slot, name]) => h('section', { class: 'rail-s' }, h('h3', {}, name), h('div', { class: 'wears' }, WEAR.filter((w) => w.slot === slot).map((w) => {
+          const own = wear.own.includes(w.id), worn = on[slot] === w.id, poor = app.save.coins < w.cost;
+          return h('button', { type: 'button', class: `wear ${own ? 'own' : ''}`, 'aria-pressed': own ? String(worn) : null, 'aria-label': `${w.name}, ${own ? (worn ? 'đang mặc, chạm để cởi' : 'chạm để mặc') : `giá ${w.cost} xu`}`, data: { id: w.id },
+            on: { click: own ? () => { app.audio.ui('card'); app.update(putOn(app.save, pick, w.id)); paint(); } : once(() => spend(buyWear(app.save, pick, w.id), paint), 'uom', 450) } },
+          wearFig(w.id), h('b', {}, w.name), own ? h('span', { class: 'wear-s' }, worn ? 'Đang mặc' : 'Mặc') : price(w.cost, poor));
+        }))))));
+      [rack.scrollLeft, rack.scrollTop, room.scrollTop] = at;
+    };
+    paint();
+    shelf = rack;
+    return [rack, room];
   }
 
   function pets() {
