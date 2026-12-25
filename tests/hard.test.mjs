@@ -42,6 +42,6 @@ test('trùm Vườn Dữ ra chiêu mới, bản thường thì không', () => {
   ({ s } = boss('quachua', '3-5')); assert.equal(kinds(run(s, 4), 'steal')[0].n, 200); assert.equal(s.sun, 800);
   ({ s } = boss('heotinh', '4-5')); assert.ok(kinds(run(s, 13), 'charge').length >= 2);
   ({ s } = boss('heotinh', '4-5')); delete s.def.rules.fierce; assert.equal(kinds(run(s, 11), 'charge').length, 1);
-  const h = createBattle({ mode: 'hard', def: HARD_LEVEL['4-5'], loadout: ['ot'], seed: 5 }); assert.ok(hpMulAt(h, 11, true) > 2);
+  const h = createBattle({ mode: 'hard', def: HARD_LEVEL['4-5'], loadout: ['ot'], seed: 5 }); assert.equal(hpMulAt(h, 11, true), HARD_LEVEL['4-5'].rules.bossHp); assert.ok(HARD_LEVEL['4-5'].rules.bossHp > 1.5);
   assert.ok(checkBattle({ mode: 'hard', id: '4-5', state: h })); assert.equal(checkBattle({ mode: 'hard', id: '9-9', state: h }), null);
 });
