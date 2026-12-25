@@ -58,6 +58,8 @@ export const BADGES = [
   { id: 'cho-quen', name: 'Khách Quen', desc: 'Đi phiên chợ 7 ngày', coins: 100, tier: 'bac', pic: ['icon', 'lantern'], of: ({ s }) => [s.daily.days, 7], decor: 'dieu' },
   { id: 'cho-ba-sao', name: 'Đắt Hàng', desc: 'Thắng phiên chợ với 3 sao', coins: 80, tier: 'bac', pic: ['item', 'coin'], when: ({ r, mode }) => r.won && mode === 'daily' && r.stars === 3 },
 
+  { id: 'nhan-loi', name: 'Dám Chơi', desc: 'Thắng một lời thách của bạn bè', coins: 60, tier: 'dong', pic: ['icon', 'horn'], of: ({ s }) => [Math.min(1, s.duels.wins), 1] },
+  { id: 'chua-thua-ai', name: 'Chưa Ngán Ai', desc: 'Thắng 10 lời thách', coins: 200, tier: 'bac', pic: ['icon', 'horn'], of: ({ s }) => [Math.min(10, s.duels.wins), 10] },
   { id: 'len-duong', name: 'Lên Đường', desc: 'Hạ trùm chặng đầu trong một chuyến đi buôn', coins: 80, tier: 'dong', pic: ['icon', 'cart'], of: ({ s }) => [Math.min(5, s.trip.best), 5] },
   { id: 'tron-chuyen', name: 'Buôn May Bán Đắt', desc: 'Đi trọn một chuyến buôn', coins: 250, tier: 'vang', pic: ['icon', 'cart'], of: ({ s }) => [Math.min(1, s.trip.wins), 1] },
   { id: 'lai-lon', name: 'Lái Buôn Lão Luyện', desc: 'Đi trọn chuyến cấp 3', coins: 400, tier: 'vang', pic: ['item', 'seedbag'], of: ({ s }) => [Math.min(4, s.trip.tier), 4] },

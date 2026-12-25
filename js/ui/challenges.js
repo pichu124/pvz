@@ -4,6 +4,7 @@ import { ICON } from './icons.js';
 import { plantFig, enemyFig, itemFig } from './art.js';
 import { CHALLENGES, challengeOpen, REPLAY_RATE } from '../meta.js';
 import { TET_LEVELS, tetSeason, tetLine } from '../data/tet.js';
+import { pasteBox } from './duel.js';
 import { today } from './daily.js';
 import { int } from './format.js';
 
@@ -12,6 +13,7 @@ const COVER = {
   'ba-cay': (o) => [plantFig('ot', {}, { ...o, cls: 'c3a' }), plantFig('saurieng', {}, { ...o, cls: 'c3b' }), plantFig('sen', {}, { ...o, cls: 'c3c' })],
   'phien-cho': (o) => [itemFig('seedbag', { ...o, cls: 'c0' })],
   'loan-the': (o) => [plantFig('tre', { level: 2 }, { ...o, cls: 'card1' }), plantFig('chanh', { level: 2 }, { ...o, cls: 'card2' })],
+  'mua-bao': () => ['mua', 'sam', 'gio'].map((k, i) => h('span', { class: `troi t${i}` }, svg(ICON[k]))),
   'khong-trau': (o) => [enemyFig('trau', {}, { ...o, line: true, cls: 'cw' })],
   'tet-1': (o) => [itemFig('day-phao', { ...o, cls: 'tp1' }), itemFig('lixi', { ...o, cls: 'c0' }), itemFig('day-phao', { ...o, cls: 'tp2' })],
   'tet-2': (o) => [enemyFig('chuot', {}, { ...o, cls: 'b1' }), enemyFig('chuot', {}, { ...o, cls: 'b2' }), itemFig('lixi', { ...o, cls: 'tl' })],
@@ -32,5 +34,5 @@ export function challengesScreen(app) {
   };
   const tet = season && [h('header', { class: 'tet-band' }, itemFig('lixi'), h('div', {}, h('h2', {}, season.name), h('p', {}, `${tetLine(season)} Ba màn này chỉ mở tới hết ngày ${season.until}.`))), ...TET_LEVELS.map(card)];
   const list = [...(tet || []), ...CHALLENGES.map(card)];
-  return { el: h('main', { class: 'scr chals f-cham', 'aria-label': 'Thử thách' }, app.beam('Thử thách', back), h('div', { class: 'chal-list scroll' }, list)), back };
+  return { el: h('main', { class: 'scr chals f-cham', 'aria-label': 'Thử thách' }, app.beam('Thử thách', back), h('div', { class: 'chal-list scroll' }, list, pasteBox(app))), back };
 }

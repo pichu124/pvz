@@ -18,11 +18,12 @@ import { resultScreen } from './ui/result.js';
 import { nurseryScreen } from './ui/nursery.js';
 import { challengesScreen } from './ui/challenges.js';
 import { dailyScreen } from './ui/daily.js';
+import { duelScreen, openLink } from './ui/duel.js';
 import { tripScreen } from './ui/trip.js';
 import { almanacScreen } from './ui/almanac.js';
 import { settingsScreen } from './ui/settings.js';
 
-const SCREENS = { home: homeScreen, map: mapScreen, loadout: loadoutScreen, battle: battleScreen, result: resultScreen, nursery: nurseryScreen, challenges: challengesScreen, daily: dailyScreen, trip: tripScreen, almanac: almanacScreen, settings: settingsScreen };
+const SCREENS = { home: homeScreen, map: mapScreen, loadout: loadoutScreen, battle: battleScreen, result: resultScreen, nursery: nurseryScreen, challenges: challengesScreen, daily: dailyScreen, trip: tripScreen, duel: duelScreen, almanac: almanacScreen, settings: settingsScreen };
 const root = document.getElementById('app');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const SILENT = { unlock() {}, play() {}, ui() {}, music() {}, setLevels() {}, suspend() {}, resume() {} };
@@ -136,10 +137,20 @@ function start(saved) {
   if (s?.screen === 'battle' && app.battle) app.go('battle', { resume: app.battle });
   else if (s && ['map', 'nursery', 'almanac', 'challenges', 'daily', 'trip', 'settings'].includes(s.screen)) app.go(s.screen);
   else app.go('home');
+  hashLink();
   connect(app);
   if (award(app.save).got.length) app.update(app.save); // huy hiệu mới thêm mà tiến trình cũ đã đủ
   root.querySelector('.boot')?.remove();
 }
+
+/** Mở bằng link bạn bè gửi (#thach=...): đọc xong thì xóa khỏi thanh địa chỉ, tải lại trang không bị hỏi lần nữa. */
+function hashLink() {
+  const text = location.hash;
+  if (!/^#[a-z]+=/.test(text)) return;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch { /* khung không cho đổi địa chỉ */ }
+  if (!openLink(app, text)) app.toast('Link bạn gửi bị thiếu hoặc hỏng, xin link lại nhé', 3200);
+}
+addEventListener('hashchange', hashLink);
 
 const wake = () => app.audio.unlock();
 addEventListener('pointerdown', wake, { capture: true });

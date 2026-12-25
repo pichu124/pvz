@@ -17,6 +17,7 @@ import { CARD } from '../data/cards.js';
 import { PLANT } from '../data/plants.js';
 import { DAILY } from '../data/daily.js';
 import { COMBO, COMBO_COINS } from '../data/combos.js';
+import { ticketOf } from '../duel.js';
 import { applyResult, enemiesOf, findCombo, SPEEDS, isCamp } from '../meta.js';
 
 const DT = 1 / 60, MAX_STEPS = 5, SLOW = 0.25;
@@ -331,7 +332,7 @@ export function battleScreen(app, params) {
     const { save: next, gained } = applyResult(app.save, { mode, id, result, def });
     app.keepBattle(null);
     app.update(next);
-    const go = () => { if (dead) return; app.go(gained.trip && !gained.trip.over ? 'trip' : 'result', { mode, id, def, garden: state.garden, result, gained, upgrades: state.stats.upgrades, before: { hero, killer: near?.id || killer } }); app.guardTap(900); }; // đang chạm dở trên sân thì không lỡ tay bấm Màn tiếp
+    const go = () => { if (dead) return; app.go(gained.trip && !gained.trip.over ? 'trip' : 'result', { mode, id, def, garden: state.garden, result, gained, ticket: ticketOf(state, mode, id, result), upgrades: state.stats.upgrades, before: { hero, killer: near?.id || killer } }); app.guardTap(900); }; // đang chạm dở trên sân thì không lỡ tay bấm Màn tiếp
     if (gaveUp) go(); else setTimeout(go, app.calm ? 900 : 2300);
   }
 

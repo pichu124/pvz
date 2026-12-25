@@ -31,7 +31,7 @@ function summon(c, e, k, near) {
   if (n <= 0) return;
   c.ev.push({ t: 'bossSkill', id: e.id, kind: 'summon', uid: e.uid, row: e.row, x: e.x });
   // Quái gọi thêm: vô tận thì trâu theo đợt như cả đàn, chiến dịch giữ máu gốc để trùm không gánh hai lần độ khó.
-  const mul = s.mode === 'endless' ? hpMulAt(s, e.w, false) : 1;
+  const mul = s.def.bossEvery ? hpMulAt(s, e.w, false) : 1;
   const rows = near ? s.rows.filter((r) => Math.abs(r - e.row) <= 1) : s.rows.slice();
   for (let i = 0; i < n; i++) {
     const row = rows.splice(Math.floor(rnd(s) * rows.length), 1)[0] ?? pickOne(s, s.rows);

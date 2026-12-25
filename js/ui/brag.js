@@ -73,7 +73,7 @@ export async function drawBrag(def, { score, stars, streak }) {
   return cv;
 }
 
-async function copy(text) {
+export async function copy(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch { /* khung bị chặn: thử lối cũ */ }
   const t = h('textarea', { style: { position: 'fixed', opacity: '0' } });
   t.value = text; document.body.append(t); t.select();

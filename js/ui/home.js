@@ -15,7 +15,7 @@ import { today } from './daily.js';
 import { news, useNew, installApp } from '../shell.js';
 
 const bank = new Puppets();
-export const battleName = (b) => (b.mode === 'campaign' ? `Màn ${b.id}` : b.mode === 'hard' ? `Màn ${b.id} Dữ` : b.mode === 'endless' ? 'Vô tận' : b.mode === 'daily' ? `Phiên chợ ${dayText(b.id)}` : b.mode === 'run' ? 'Đi buôn' : CHALLENGE[b.id]?.name || 'Thử thách');
+export const battleName = (b) => (b.mode === 'campaign' ? `Màn ${b.id}` : b.mode === 'hard' ? `Màn ${b.id} Dữ` : b.mode === 'endless' ? 'Vô tận' : b.mode === 'daily' ? `Phiên chợ ${dayText(b.id)}` : b.mode === 'run' ? 'Đi buôn' : b.mode === 'duel' ? `Lời thách của ${b.state.def.duel.name || 'bạn'}` : CHALLENGE[b.id]?.name || 'Thử thách');
 
 export function homeScreen(app) {
   const canvas = h('canvas', { class: 'poster', 'aria-hidden': 'true' });

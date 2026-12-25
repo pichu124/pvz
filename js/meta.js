@@ -12,6 +12,7 @@ import { DAILY, dailyDef, dailyScore, dayNumber } from './data/daily.js';
 
 export const REPLAY_RATE = 0.4; // thắng lại màn cũ được 40% thưởng
 export const STAR_COINS = 20;
+export const DUEL_COINS = 60; // thắng một lời thách lần đầu
 export const SPEEDS = [1, 2, 3];
 
 export const newSave = () => ({
@@ -27,6 +28,8 @@ export const newSave = () => ({
   daily: { day: '', streak: 0, days: 0, went: false, won: false, score: 0, stars: 0, top: 0 },
   run: null, // chuyến đi buôn đang dở (js/run.js)
   trip: { runs: 0, wins: 0, best: 0, tier: 0 }, // tier: cấp chuyến cao nhất đã mở
+  duels: { wins: 0, best: {}, done: [] }, // best: điểm cao nhất theo khóa lời thách; done: lời thách đã thắng
+  name: '', // tên ký dưới link gửi bạn bè
   combos: [],
   badges: [],
   tally: { kills: 0, bosses: 0 },
@@ -53,6 +56,12 @@ function dailyOf(x) {
   return { day: r.day, streak: int(r.streak, 0, 99_999), days: int(r.days, 0, 99_999), went: r.went === true, won: r.won === true, score: int(r.score, 0, 1e6), stars: int(r.stars, 0, 3), top: int(r.top, 0, 1e6) };
 }
 
+const DUEL_KEEP = 60; // nhớ chừng này lời thách gần nhất
+function duelsOf(x) {
+  const r = isObj(x) ? x : {}, key = (k) => /^[0-9a-z]{1,8}$/.test(k);
+  return { wins: int(r.wins, 0, 1e6), best: Object.fromEntries(Object.entries(isObj(r.best) ? r.best : {}).filter(([k, v]) => key(k) && int(v, 0, 1e7)).slice(-DUEL_KEEP).map(([k, v]) => [k, int(v, 0, 1e7)])), done: ids(r.done, key).slice(-DUEL_KEEP) };
+}
+
 /** Nắn dữ liệu lạ (bản cũ, mã lưu bị sửa) về bản lưu hợp lệ. Không cứu được thì trả null. */
 export function normalizeSave(raw) {
   if (!isObj(raw) || raw.v !== 1) return null;
@@ -69,6 +78,8 @@ export function normalizeSave(raw) {
     endless: { best: int(en.best, 0, 1e6), kills: int(en.kills, 0, 1e9) },
     challenges: Object.fromEntries(Object.entries(isObj(raw.challenges) ? raw.challenges : {}).filter(([k, v]) => v === true && has(CHALLENGE, k))),
     daily: dailyOf(raw.daily),
+    duels: duelsOf(raw.duels),
+    name: typeof raw.name === 'string' ? raw.name.slice(0, 32) : '',
     run: normalizeRun(raw.run),
     trip: { runs: int(raw.trip?.runs, 0, 1e6), wins: int(raw.trip?.wins, 0, 1e6), best: int(raw.trip?.best, 0, TOTAL_STOPS), tier: int(raw.trip?.tier, 0, RUN.maxTier) },
     combos: ids(raw.combos, (id) => has(COMBO, id)),
@@ -210,6 +221,13 @@ export function applyResult(save, { mode, id, result, def = defAt(mode, id) }) {
       gained.trip = { over: x.over, won: x.won, stops: x.run.stops, tier: x.run.tier };
       if (x.over) { const end = closeRun(save, x.run, x.won); next.run = null; next.trip = end.save.trip; gained.coins += end.gained.coins; gained.record = end.gained.record; } else next.run = x.run;
     }
+  } else if (mode === 'duel') {
+    const score = dailyScore(result), target = def.duel.score, d = save.duels, old = d.best[id] || 0, beat = score > target, first = beat && !d.done.includes(id);
+    gained.duel = { score, target, beat };
+    gained.record = score > old;
+    if (first) gained.coins += DUEL_COINS;
+    const { [id]: _, ...rest } = d.best;
+    next.duels = duelsOf({ wins: d.wins + (first ? 1 : 0), best: { ...rest, [id]: Math.max(old, score) }, done: first ? [...d.done, id] : d.done });
   } else if (mode === 'daily') applyDaily(save, id, result, next, gained);
   else if (mode === 'endless') {
     const waves = Math.max(0, Math.floor(result.waves || 0));
