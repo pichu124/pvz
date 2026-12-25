@@ -4,6 +4,7 @@ import { PLANT } from '../data/plants.js';
 import { ENEMY } from '../data/enemies.js';
 import { SpriteBank, layerOn } from './sprites.js';
 import { makeLayout, ROWS, COLS } from './layout.js';
+import { createSky } from './weather.js';
 import { paintGround as paintScene, paintAmbient } from './scenery.js';
 import { PLANT_ART, ENEMY_ART, ITEM_ART } from '../art/index.js';
 import { linksOf } from '../engine/combos.js';
@@ -116,7 +117,7 @@ export function createBoard(canvas) {
   const plants = new Map(), foes = new Map(), shots = new Map(), suns = new Map(), herd = new Map();
   let dying = [], picked = [];
   const box = new Map(), ghosts = new Map(), loading = new Set();
-  const order = [];
+  const order = [], sky = createSky();
 
   // ---- nạp ------------------------------------------------------------
   const bossK = () => (L.portrait ? Math.min(1.3, (L.cellH * 2.9) / (290 * u)) : Math.min(1, (L.cellH * 3.1) / (290 * u)));
@@ -162,7 +163,7 @@ export function createBoard(canvas) {
   function reset() {
     for (const m of [plants, foes, shots, suns, herd]) m.clear();
     dying = []; picked = []; lastTime = -1; lastStatus = 'play'; wonAt = 0;
-    fx.clear();
+    fx.clear(); sky.clear();
   }
 
   let ids = [];
@@ -282,7 +283,8 @@ export function createBoard(canvas) {
     for (const [uid, r] of foes) if (r.seen !== frame) { foes.delete(uid); buryFoe(r, state); }
     for (const s of state.shots) {
       let r = shots.get(s.uid);
-      if (!r) { shots.set(s.uid, (r = { x: s.x, row0: s.row, t: 0 })); if (s.kind === 'shot' || s.kind === 'lance') r.row0 = sourceRow(state, s); }
+      if (!r) { shots.set(s.uid, (r = { x: s.x, row0: s.row, row: s.row, t: 0 })); if (s.kind === 'shot' || s.kind === 'lance') r.row0 = sourceRow(state, s); }
+      if (r.row !== s.row && s.kind !== 'lob') { r.row0 = r.row; r.row = s.row; r.t = 0; } // gió vừa thổi dạt
       r.seen = frame; r.t += dt;
     }
     for (const [uid, r] of shots) if (r.seen !== frame) shots.delete(uid);
@@ -437,6 +439,7 @@ export function createBoard(canvas) {
         case 'waveStart': if (ev.flag || ev.boss) { fx.rumble(ev.boss ? 1.6 : 0.7); for (const row of state.rows) fx.dust(L.px(9.1), L.py(row), 4, { v: 1.8, size: 1.3, life: 1.3, delay: row * 0.05 }); } break;
         case 'cardPick': for (const r of plants.values()) { r.b.v = -5; fx.comb(L.px(r.col + 0.5), L.py(r.row) - 50 * u, 40, 72, 10, C.hoeSang, { life: 0.4, delay: r.col * 0.035 }); } break;
         case 'buffalo': { const x = L.px(-0.3), y = L.py(ev.row); fx.jolt(0.5); fx.dust(x, y, 6, { v: 2, size: 1.4 }); break; }
+        case 'bolt': { const x = L.px(ev.x), y = L.py(ev.row); sky.bolt(x, y); fx.jolt(0.45); fx.pop(fx.stamp('bang', C.diep, C.hoeSang), x, y - 24 * u, { size: 1.8, life: 0.26 }); fx.ring(x, y, 92 * u, C.hoeSang, { life: 0.4, w: 9, sq: 0.44 }); fx.spray('clod', [C.dat, C.datDam], 5, x, y, { dir: -Math.PI / 2, spread: 2.6, v: [140, 300], floor: y, life: 0.5 }); break; }
         case 'ram': { const x = L.px(-0.3), y = L.py(ev.row); fx.jolt(0.65); fx.rumble(0.5); fx.dust(x, y, 9, { v: 2.2, size: 1.6 }); fx.word('Húc!', L.px(1.2), y - 80 * u, Math.max(22, 40 * u), C.hoeSang); break; }
         case 'breach': case 'lose': fx.breach(); fx.dust(L.px(-0.5), L.py(ev.row ?? 2), 6, { v: 2, size: 1.4 }); break;
       }
@@ -871,6 +874,7 @@ export function createBoard(canvas) {
     // mặt đất
     for (const p of state.puddles) { const s = fx.stamp('sap', C.hoe, C.hoeDam), k = Math.min(1, p.ttl / 0.5), w = Math.max(p.r * L.cellW, 50 * u) / 38; g.save(); g.translate(L.px(p.x) + nudge(), L.py(p.row)); g.scale(w * k, Math.min(w, u * 1.7) * k); g.drawImage(s.img, -s.hw, -s.hh, s.hw * 2, s.hh * 2); g.restore(); }
     for (const w of state.warns) paintWarn(w);
+    sky.ground(g, L, state, clock);
     paintHints(state, ui);
     fx.draw(g, true);
     g.setTransform(d, 0, 0, d, sx * d, sy * d);
@@ -900,6 +904,7 @@ export function createBoard(canvas) {
     // Cây che mất dấu trên đất nên chỉ thêm một mũi nhọn trên đầu cây sắp bị bổ.
     for (const w of state.warns) if (w.kind === 'swoop' && w.col != null) { const k = clamp(w.t / w.dur); stampAt(fx.stamp('dive', C.son, C.hongSang), L.px(w.col + 0.5), L.py(w.row) - (136 - Math.abs(Math.sin(clock * (6 + 6 * k))) * 20) * u, Math.max(u, 0.6) * (1 + 0.35 * k)); }
     paintAmbient(g, L, scene.garden, clock, 'front', calm);
+    sky.front(g, L, state, clock, dt, calm);
     fx.draw(g, false);
     g.setTransform(d, 0, 0, d, sx * d, sy * d);
 

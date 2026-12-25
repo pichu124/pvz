@@ -48,6 +48,7 @@ export const BADGES = [
   { id: 'vo-tan-10', name: 'Trụ Được', desc: 'Qua 10 đợt Vô tận', coins: 60, tier: 'dong', pic: ['icon', 'loop'], of: ({ s }) => [s.endless.best, 10] },
   { id: 'vo-tan-20', name: 'Lì Lợm', desc: 'Qua 20 đợt Vô tận', coins: 130, tier: 'bac', pic: ['icon', 'loop'], of: ({ s }) => [s.endless.best, 20] },
   { id: 'vo-tan-35', name: 'Bất Khuất', desc: 'Qua 35 đợt Vô tận', coins: 300, tier: 'vang', pic: ['icon', 'loop'], of: ({ s }) => [s.endless.best, 35] },
+  { id: 'mua-bao', name: 'Vững Như Kiềng', desc: 'Thắng thử thách Mùa Bão', coins: 100, tier: 'bac', pic: ['icon', 'sam'], when: (c) => !!c.s.challenges['mua-bao'] },
   { id: 'thu-thach', name: 'Chịu Chơi', desc: 'Thắng mọi thử thách', coins: 250, tier: 'vang', pic: ['icon', 'bolt'], of: ({ s }) => [CHALLENGES.filter((c) => s.challenges[c.id]).length, CHALLENGES.length], decor: 'ga-trong' },
   { id: 'cho-quen', name: 'Khách Quen', desc: 'Đi phiên chợ 7 ngày', coins: 100, tier: 'bac', pic: ['icon', 'lantern'], of: ({ s }) => [s.daily.days, 7], decor: 'dieu' },
   { id: 'cho-ba-sao', name: 'Đắt Hàng', desc: 'Thắng phiên chợ với 3 sao', coins: 80, tier: 'bac', pic: ['item', 'coin'], when: ({ r, mode }) => r.won && mode === 'daily' && r.stars === 3 },

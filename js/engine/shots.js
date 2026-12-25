@@ -1,6 +1,7 @@
 // Đạn đang bay: bắn thẳng, lao tre, múi ném, nước hôi của bọ xít.
 import { PLANT } from '../data/plants.js';
 import { newUid, covers, grounded, touching, SIGHT_X, ROWS } from './util.js';
+import { drift } from './weather.js';
 import { hurt, onHit, splash, applyStun, damagePlant } from './combat.js';
 
 const HIT_R = 0.28, BOSS_R = 0.85, OUT_X = 9.75;
@@ -117,6 +118,7 @@ export function stepShots(c) {
       if (p) { damagePlant(c, p, k.dmg, null); k.done = true; } else if (k.x < 0) k.done = true;
     } else {
       const from = k.x;
+      drift(c, k);
       k.x += k.fx.projSpeed * dt;
       sweepStraight(c, k, from, k.x);
       if (k.x > k.x1) k.done = true;

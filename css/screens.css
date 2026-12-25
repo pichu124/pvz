@@ -307,3 +307,7 @@ input[type='range']::-moz-range-thumb { width: 25px; height: 29px; background: v
 [data-mode='tall'] .almanac .tab { padding-inline: 11px; font-size: 18px; } [data-size='xs'] .almanac .tab { padding-inline: 8px; font-size: 16.5px; } [data-size='xs'] .almanac .tabs { gap: 4px; }
 [data-mode='rail'] .almanac .tab { padding-inline: 12px; font-size: 18px; }
 [data-mode='wide'] .medals { grid-template-columns: repeat(auto-fit, minmax(370px, 1fr)); gap: 12px 26px; }
+
+/* Dự báo thời tiết ở màn chọn cây */
+.skies { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .skies li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 9px; align-items: start; } .skies .ic { width: 34px; height: 34px; } .skies b { display: block; } .skies small { font-weight: 500; opacity: .8; }
+.note-fig > .ic { width: 100%; height: 100%; }

@@ -46,6 +46,7 @@ state = {
   warns: [{ kind: 'swoop'|'charge', row, col?, t, dur }],   // báo trước đòn của trùm
   buffalo: [{ row, st: 'ready'|'run'|'gone'|'none', x, backT }],
   rage: 0..1, ram: null | { row, x, hit: [uid], n },   // thanh húc, con trâu đang húc (n: số quái đã hạ)
+  weather: null | { kind: 'mua'|'gio'|'sam', t, dur, dir, next, bolts: [{ row, col, t, dur }] },
   wave: { index, total, timer, gap, left, flagNext, bossAlive },   // index: đợt hiện tại đếm từ 1, 0 là chưa bắt đầu; total null khi vô tận
   cards: { owned: {id: n}, offer: null | [id, id, id], rerolls },
   stats: { kills, plantsLost, buffaloUsed, sunSpent, sunEarned, coins, upgrades, bosses, calls, bestRam, used: [plantId], mixes: [id] },
@@ -67,6 +68,7 @@ state = {
 - **Trâu:** quái tới `BUFFALO.triggerX` thì trâu hàng đó chạy, giết mọi quái chạm phải (trùm mất `bossDmg`). Quái tới `loseX` thì trừ `lives`, hết thì thua; con lọt vào biến mất, riêng trùm còn `lives` thì bị đẩy lùi 3 ô chứ không biến mất.
 - **Gọi sớm:** nhiều nhất hai đợt chồng nhau, để không ai gọi dồn cả màn rồi nhờ trâu dọn. Mỗi quái mang `w` là đợt của nó; vô tận tính một đợt là qua khi đợt đó sạch quái.
 - **Húc:** hạ quái thường cộng vào `rage` theo phần giá của nó trong ngân sách đợt đã thả nó, nên dọn sạch một đợt luôn được `RAM.perWave`; trùm được `RAM.boss`. Quái do cú húc hạ không cộng. Trùm trúng húc mất `RAM.bossDmg`. Màn `noBuffalo` không có. Sự kiện `ram{row,x}` `ramReady`.
+- **Thời tiết** (`js/data/weather.js`, `js/engine/weather.js`): màn ghi `weather: [[đợt, loại]]`, hoặc `weatherFrom` + `weatherEvery` (vô tận, Mùa Bão). Đợt bắt đầu là trời đổi. Mưa hồi máu cây và ngưng nắng trời; gió làm đạn thẳng bay quá `drift` ô dạt sang hàng bên (`shot.blown`) và quái bay chậm lại; sét báo trước rồi đánh cả quái lẫn cây. Sự kiện `weather{kind,on}` `boltWarn` `bolt{row,x}`.
 - **Đợt:** engine tự xếp theo `budget/growth/flags/pool/from`, tất định theo seed. Đợt kế bắt đầu khi hết `gap` giây, hoặc sớm hơn khi sân sạch (chờ thêm 3 giây). Đợt đầu bắt đầu sau 14 giây (màn 1-1 là 18). Quái một đợt ra rải trong 60% `gap`, không dồn hết vào một hàng. Trùm ra cùng đợt cuối (hoặc theo `rules.bosses`). Thắng khi hết đợt và sân sạch.
 - **Thẻ:** đưa ra đúng lúc đợt kế chuẩn bị bắt đầu nếu đợt vừa xong nằm trong `cardsAfter` (vô tận: mỗi `cardEvery` đợt). 3 thẻ khác nhau theo trọng số độ hiếm, bỏ thẻ đã đủ `max`, bỏ thẻ chỉ dành cho cây không mang theo.
 - **Sao, xu:** xem `docs/superpowers/specs/2026-12-25-giu-vuon-design.md`. `coins` = xu từ quái × hệ số, cộng `reward` khi thắng (thưởng lần đầu và sao do phần tiến trình tính).

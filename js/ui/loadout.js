@@ -8,6 +8,7 @@ import { LEVEL, CHALLENGE, ENDLESS, GARDENS, GARDEN } from '../data/levels.js';
 import { unlocked, slotCount, suggestLoadout, enemiesOf, plantState, nurseryStats } from '../meta.js';
 import { dailyDef } from '../data/daily.js';
 import { HOME_BY_ID } from '../data/nursery.js';
+import { WEATHER } from '../data/weather.js';
 import { ROLE, num } from './format.js';
 
 export const defOf = (mode, id) => (mode === 'campaign' ? LEVEL[id] : mode === 'endless' ? ENDLESS : mode === 'daily' ? dailyDef(id) : CHALLENGE[id]);
@@ -77,8 +78,11 @@ export function loadoutScreen(app, { mode, id }) {
   const facts = mode === 'endless' ? `Càng về sau càng đông. Trùm ra mỗi ${def.bossEvery} đợt.${app.save.endless.best ? ` Kỷ lục ${app.save.endless.best} đợt.` : ''}` : `${def.waves} đợt, vào trận có ${def.startSun + HOME_BY_ID.giong.effect.startSun * (app.save.home.giong || 0)} nắng.`;
   const tough = 1 + (def.hpPerWave || 0) * ((def.waves || 10) - def.hpFrom);
   const warn = tough < 1.5 ? '' : mode === 'endless' ? ` Quái mỗi đợt một lì đòn, tới đợt 10 đã gấp ${num(Math.round(tough))} lần máu ghi trong sổ tay.` : ` Quái mỗi đợt một lì đòn, đợt cuối gấp ${num(Math.round(tough * 2) / 2)} lần máu ghi trong sổ tay.`;
-  const brief = mode === 'endless' ? h('section', { class: 'brief endless paper scroll' }, h('h2', {}, 'Chọn khu vườn'), gardenPick, rule, h('p', {}, facts, warn), foeList(app, enemies))
-    : h('section', { class: 'brief paper scroll' }, h('h2', {}, 'Quái sắp tới'), foeList(app, enemies), h('p', {}, facts, warn), mode === 'challenge' ? h('p', { class: 'rule' }, h('b', {}, 'Luật: '), def.desc) : null, rule);
+  const skies = [...new Set((def.weather || []).map(([, k]) => k))];
+  const sky = skies.length ? h('ul', { class: 'skies' }, skies.map((k) => h('li', {}, svg(ICON[k]), h('span', {}, h('b', {}, `${WEATHER[k].name} `, h('small', {}, `đợt ${def.weather.filter(([, x]) => x === k).map(([w]) => w).join(', ')}`)), WEATHER[k].desc))))
+    : def.weatherEvery > 1 ? h('p', {}, `Từ đợt ${def.weatherFrom}, trời có thể đổ mưa, nổi gió hay giông sét.`) : null;
+  const brief = mode === 'endless' ? h('section', { class: 'brief endless paper scroll' }, h('h2', {}, 'Chọn khu vườn'), gardenPick, rule, h('p', {}, facts, warn), sky, foeList(app, enemies))
+    : h('section', { class: 'brief paper scroll' }, h('h2', {}, 'Quái sắp tới'), foeList(app, enemies), h('p', {}, facts, warn), mode === 'challenge' ? h('p', { class: 'rule' }, h('b', {}, 'Luật: '), def.desc) : null, sky, rule);
 
   const belt = !needsLoadout(def);
   if (belt) { say.textContent = app.battle ? 'Bạn còn một trận đang dở. Vào trận mới là khép trận đó, xu đã nhặt vẫn giữ.' : 'Chợ phát cây liên tục, không cần chọn trước.'; chosen = []; }

@@ -1,6 +1,7 @@
 // Xếp đợt quái theo ngân sách, thả quái, chuyển đợt, thắng trận.
 import { ENEMY } from '../data/enemies.js';
 import { SPAWN_X, nextRandom, rnd, weighted, newUid } from './util.js';
+import { turnSky } from './weather.js';
 import { makeOffer, cardDue } from './cards.js';
 
 export const FLAG_MUL = 1.7;    // khớp chú thích trong js/data/levels.js
@@ -114,6 +115,7 @@ function beginNext(c) {
   for (const u of planWave(s, w.index)) s.queue.push({ id: u.id, row: u.row, w: w.index, at: s.time + u.at, hp: hpMulAt(s, w.index, ENEMY[u.id].boss) * (u.tough || 1) });
   s.queue.sort((a, b) => a.at - b.at);
   c.ev.push({ t: 'waveStart', index: w.index, flag: isFlag(s, w.index), boss: bossOf(s, w.index) });
+  turnSky(c, w.index);
   describeNext(s);
 }
 

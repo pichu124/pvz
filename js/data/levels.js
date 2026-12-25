@@ -4,7 +4,7 @@
 // gap giây giữa hai đợt; flags đợt lớn (đếm từ 1, ngân sách x1.7);
 // pool trọng số từng loại quái; from: đợt sớm nhất loại đó xuất hiện (mặc định 1);
 // hpPerWave: từ sau đợt hpFrom, mỗi đợt quái thêm bấy nhiêu lần máu gốc (0.2 là thêm 20%; trùm và quái trùm gọi ra không tính, trừ vô tận);
-// cardsAfter: sau đợt nào thì được chọn thẻ; water/blocked: ô [hàng, cột].
+// weather: [đợt, loại trời] (js/data/weather.js); cardsAfter: sau đợt nào thì được chọn thẻ; water/blocked: ô [hàng, cột].
 
 export const GARDENS = [
   { id: 'vuon', name: 'Vườn Nhà', desc: 'Nắng đều, đất tốt.', skyEvery: 9, skyAmount: 25 },
@@ -24,21 +24,21 @@ export const LEVELS = [
   L('1-5', 'vuon', 'Vua Sâu', { waves: 9, budget: 2.2, growth: 1.24, hpPerWave: 0.4, pool: { sau: 3, kien: 2, chuot: 2 }, flags: [5], boss: 'vuasau', cardsAfter: [2, 5, 7], reward: 120 }),
 
   L('2-1', 'ruong', 'Nước lên', { waves: 9, budget: 2.4, growth: 1.29, hpPerWave: 0.15, pool: { sau: 3, chuot: 2, oc: 1 }, from: { oc: 3 }, flags: [5, 9], cardsAfter: [3, 6], water: [[2, 0], [2, 1], [2, 2], [2, 3]], reward: 70, meet: 'oc' }),
-  L('2-2', 'ruong', 'Ốc bám bờ', { waves: 9, budget: 2.6, growth: 1.29, hpPerWave: 0.4, pool: { sau: 2, kien: 2, oc: 2, chuot: 1 }, flags: [5, 9], cardsAfter: [3, 6], water: [[0, 1], [1, 1], [3, 1], [4, 1]], reward: 75 }),
+  L('2-2', 'ruong', 'Ốc bám bờ', { weather: [[4, 'mua'], [8, 'mua']], waves: 9, budget: 2.6, growth: 1.29, hpPerWave: 0.4, pool: { sau: 2, kien: 2, oc: 2, chuot: 1 }, flags: [5, 9], cardsAfter: [3, 6], water: [[0, 1], [1, 1], [3, 1], [4, 1]], reward: 75 }),
   L('2-3', 'ruong', 'Cào cào nhảy', { waves: 10, budget: 2.6, growth: 1.29, hpPerWave: 0.2, pool: { sau: 2, caocao: 2, oc: 1, chuot: 1 }, from: { caocao: 2 }, flags: [5, 10], cardsAfter: [3, 6, 8], water: [[1, 0], [1, 1], [3, 0], [3, 1]], reward: 80, meet: 'caocao' }),
-  L('2-4', 'ruong', 'Càng cua', { waves: 10, budget: 2.8, growth: 1.29, hpPerWave: 0.2, pool: { sau: 2, kien: 1, cua: 2, caocao: 1 }, from: { cua: 3 }, flags: [5, 10], cardsAfter: [3, 6, 8], water: [[2, 0], [2, 1], [2, 5], [2, 6]], reward: 85, meet: 'cua' }),
+  L('2-4', 'ruong', 'Càng cua', { weather: [[6, 'mua'], [9, 'mua']], waves: 10, budget: 2.8, growth: 1.29, hpPerWave: 0.2, pool: { sau: 2, kien: 1, cua: 2, caocao: 1 }, from: { cua: 3 }, flags: [5, 10], cardsAfter: [3, 6, 8], water: [[2, 0], [2, 1], [2, 5], [2, 6]], reward: 85, meet: 'cua' }),
   L('2-5', 'ruong', 'Cua Chúa', { waves: 10, budget: 3.2, growth: 1.29, hpPerWave: 0.75, pool: { sau: 2, cua: 1, oc: 1, chuot: 2 }, flags: [5], boss: 'cuachua', cardsAfter: [2, 4, 6, 8], water: [[0, 0], [0, 1], [4, 0], [4, 1]], reward: 160 }),
 
   L('3-1', 'dem', 'Trăng lên', { waves: 10, budget: 3, growth: 1.25, hpPerWave: 0.8, startSun: 200, pool: { sau: 3, chuot: 2, kien: 2 }, flags: [5, 10], cardsAfter: [3, 6, 8], reward: 85 }),
-  L('3-2', 'dem', 'Tiếng quạ', { waves: 10, budget: 3.4, growth: 1.25, hpPerWave: 0.5, startSun: 200, pool: { sau: 2, qua: 2, chuot: 1, caocao: 1 }, from: { qua: 2 }, flags: [5, 10], cardsAfter: [3, 6, 8], reward: 90, meet: 'qua' }),
-  L('3-3', 'dem', 'Phấn bướm', { waves: 11, budget: 3.8, growth: 1.25, hpPerWave: 0.7, startSun: 200, pool: { sau: 2, buom: 1, oc: 1, cua: 1, kien: 1 }, from: { buom: 3 }, flags: [6, 11], cardsAfter: [3, 6, 9], reward: 95, meet: 'buom' }),
-  L('3-4', 'dem', 'Mùi hôi trong đêm', { waves: 11, budget: 4, growth: 1.25, hpPerWave: 0.6, startSun: 200, pool: { sau: 2, boxit: 2, qua: 1, chuot: 1 }, from: { boxit: 2 }, flags: [6, 11], cardsAfter: [3, 6, 9], reward: 100, meet: 'boxit' }),
+  L('3-2', 'dem', 'Tiếng quạ', { weather: [[4, 'gio'], [8, 'gio']], waves: 10, budget: 3.4, growth: 1.25, hpPerWave: 0.5, startSun: 200, pool: { sau: 2, qua: 2, chuot: 1, caocao: 1 }, from: { qua: 2 }, flags: [5, 10], cardsAfter: [3, 6, 8], reward: 90, meet: 'qua' }),
+  L('3-3', 'dem', 'Phấn bướm', { weather: [[5, 'mua'], [9, 'gio']], waves: 11, budget: 3.8, growth: 1.25, hpPerWave: 0.7, startSun: 200, pool: { sau: 2, buom: 1, oc: 1, cua: 1, kien: 1 }, from: { buom: 3 }, flags: [6, 11], cardsAfter: [3, 6, 9], reward: 95, meet: 'buom' }),
+  L('3-4', 'dem', 'Mùi hôi trong đêm', { weather: [[4, 'sam'], [8, 'sam']], waves: 11, budget: 4, growth: 1.25, hpPerWave: 0.6, startSun: 200, pool: { sau: 2, boxit: 2, qua: 1, chuot: 1 }, from: { boxit: 2 }, flags: [6, 11], cardsAfter: [3, 6, 9], reward: 100, meet: 'boxit' }),
   L('3-5', 'dem', 'Quạ Chúa', { waves: 11, budget: 4.2, growth: 1.25, hpPerWave: 0.95, startSun: 225, pool: { sau: 2, qua: 2, buom: 1, chuot: 1 }, flags: [6], boss: 'quachua', cardsAfter: [2, 4, 7, 9], reward: 200 }),
 
-  L('4-1', 'rung', 'Vào rừng', { waves: 11, budget: 4.2, growth: 1.23, hpPerWave: 0.6, startSun: 200, pool: { sau: 2, caocao: 2, boxit: 1, kien: 1 }, flags: [6, 11], cardsAfter: [3, 6, 9], blocked: [[1, 4], [3, 4]], reward: 105 }),
+  L('4-1', 'rung', 'Vào rừng', { weather: [[5, 'gio'], [9, 'mua']], waves: 11, budget: 4.2, growth: 1.23, hpPerWave: 0.6, startSun: 200, pool: { sau: 2, caocao: 2, boxit: 1, kien: 1 }, flags: [6, 11], cardsAfter: [3, 6, 9], blocked: [[1, 4], [3, 4]], reward: 105 }),
   L('4-2', 'rung', 'Heo húc', { waves: 11, budget: 5.6, growth: 1.24, hpPerWave: 0.5, startSun: 200, pool: { sau: 2, heo: 1, chuot: 2, kien: 1 }, from: { heo: 4 }, flags: [6, 11], cardsAfter: [3, 6, 9], blocked: [[0, 3], [4, 3]], reward: 110, meet: 'heo' }),
-  L('4-3', 'rung', 'Trên trời dưới đất', { waves: 12, budget: 5, growth: 1.23, hpPerWave: 0.7, startSun: 200, pool: { qua: 2, buom: 1, cua: 2, oc: 1, caocao: 1 }, flags: [6, 12], cardsAfter: [3, 6, 9], blocked: [[2, 5]], reward: 120 }),
-  L('4-4', 'rung', 'Tổng tấn công', { waves: 12, budget: 5.8, growth: 1.23, hpPerWave: 0.75, startSun: 200, pool: { sau: 1, chuot: 1, oc: 1, caocao: 1, qua: 1, cua: 1, boxit: 1, buom: 1, heo: 1 }, flags: [4, 8, 12], cardsAfter: [2, 5, 8, 10], blocked: [[1, 2], [3, 6]], reward: 140 }),
+  L('4-3', 'rung', 'Trên trời dưới đất', { weather: [[4, 'gio'], [8, 'sam'], [11, 'gio']], waves: 12, budget: 5, growth: 1.23, hpPerWave: 0.7, startSun: 200, pool: { qua: 2, buom: 1, cua: 2, oc: 1, caocao: 1 }, flags: [6, 12], cardsAfter: [3, 6, 9], blocked: [[2, 5]], reward: 120 }),
+  L('4-4', 'rung', 'Tổng tấn công', { weather: [[3, 'mua'], [6, 'gio'], [10, 'sam']], waves: 12, budget: 5.8, growth: 1.23, hpPerWave: 0.75, startSun: 200, pool: { sau: 1, chuot: 1, oc: 1, caocao: 1, qua: 1, cua: 1, boxit: 1, buom: 1, heo: 1 }, flags: [4, 8, 12], cardsAfter: [2, 5, 8, 10], blocked: [[1, 2], [3, 6]], reward: 140 }),
   L('4-5', 'rung', 'Heo Tinh', { waves: 12, budget: 6, growth: 1.24, hpPerWave: 1.05, startSun: 200, pool: { sau: 1, chuot: 2, heo: 1, cua: 1, boxit: 1, kien: 2 }, flags: [6], boss: 'heotinh', cardsAfter: [2, 4, 6, 8, 10], blocked: [], reward: 300 }),
 ];
 export const LEVEL = Object.fromEntries(LEVELS.map((l) => [l.id, l]));
@@ -52,6 +52,7 @@ export const ENDLESS = {
   from: { kien: 2, chuot: 3, oc: 5, caocao: 6, qua: 8, cua: 9, boxit: 11, buom: 13, heo: 15 },
   flagEvery: 5, bossEvery: 10, bossOrder: ['vuasau', 'cuachua', 'quachua', 'heotinh'],
   cardEvery: 2, hpFrom: 3, hpPerWave: 0.9,
+  weatherFrom: 7, weatherEvery: 4,
   coinPerWave: 9,
   unlockAfter: '1-3',
 };
@@ -66,6 +67,8 @@ export const CHALLENGES = [
     rules: { belt: { every: 7, max: 8, pool: { ot: 4, bacha: 2, saurieng: 3, tre: 2, mit: 2, macco: 2, chanh: 2 } } }, startSun: 0, waves: 10, budget: 3, growth: 1.22, hpPerWave: 1.15, gap: 22, flags: [5, 10], cardsAfter: [3, 6], pool: { sau: 3, kien: 2, chuot: 2, oc: 1, caocao: 1 } },
   { id: 'loan-the', name: 'Loạn Thẻ', garden: 'dem', desc: 'Đợt nào cũng được chọn thẻ, nhưng quái đông gấp rưỡi.', after: '3-1', reward: 240,
     rules: { cardEveryWave: true, budgetMul: 1.5 }, startSun: 250, waves: 10, budget: 3, growth: 1.2, hpPerWave: 0.9, gap: 23, flags: [5, 10], cardsAfter: [], pool: { sau: 3, kien: 2, chuot: 2, qua: 1, caocao: 1 } },
+  { id: 'mua-bao', name: 'Mùa Bão', garden: 'ruong', desc: 'Đợt nào trời cũng trở: mưa, gió, sét thay nhau tới.', after: '3-4', reward: 260,
+    rules: {}, weatherFrom: 1, weatherEvery: 1, startSun: 225, waves: 10, budget: 3.4, growth: 1.22, hpPerWave: 1, gap: 23, flags: [5, 10], cardsAfter: [3, 6, 8], pool: { sau: 2, chuot: 2, qua: 2, caocao: 1, cua: 1 } },
   { id: 'khong-trau', name: 'Mất Trâu', garden: 'rung', desc: 'Không có trâu giữ nhà, quái chạy nhanh hơn 20%.', after: '4-1', reward: 280,
     rules: { noBuffalo: true, speedMul: 1.2 }, startSun: 200, waves: 9, budget: 3.6, growth: 1.2, hpPerWave: 0.6, gap: 24, flags: [5, 9], cardsAfter: [3, 6], pool: { sau: 2, chuot: 2, caocao: 1, cua: 1, boxit: 1 } },
   { id: 'bon-trum', name: 'Họp Mặt Trùm', garden: 'rung', desc: 'Bốn trùm lần lượt ra sân.', after: '4-5', reward: 600,

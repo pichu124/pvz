@@ -12,6 +12,7 @@ import { defOf } from './loadout.js';
 import { createBoard } from '../render/board.js';
 import * as E from '../engine/battle.js';
 import { ENEMY, BOSSES } from '../data/enemies.js';
+import { WEATHER } from '../data/weather.js';
 import { CARD } from '../data/cards.js';
 import { PLANT } from '../data/plants.js';
 import { DAILY } from '../data/daily.js';
@@ -284,6 +285,7 @@ export function battleScreen(app, params) {
   function hear(events) {
     for (const ev of events) {
       if (ev.t === 'combo') found(ev.id);
+      if (ev.t === 'weather' && ev.on) { const w = WEATHER[ev.kind]; shout(`${w.name}!`, 'flag', svg(ICON[w.id])); tutor.sky(w); }
       if (ev.t === 'waveStart') {
         if (ev.boss) shout(`${ENEMY[ev.boss].name} tới!`, 'boss', enemyFig(ev.boss, {}));
         else if (ev.flag) shout('Đợt lớn ập tới!', 'flag', svg(ICON.flag));

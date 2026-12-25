@@ -113,6 +113,8 @@ export function createTutor(env) {
       }
     },
     say,
+    /** Trời đổi lần đầu thì nói rõ nó làm gì. */
+    sky(w) { if (!seen(`t-${w.id}`)) { learn(`t-${w.id}`); say(svg(ICON[w.id]), w.name, w.desc, 6000); } },
     clearTip() { tip.hidden = hand.hidden = true; },
   };
 }

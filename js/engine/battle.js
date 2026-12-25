@@ -9,6 +9,7 @@ import { stepPlants, spawnSun } from './plants.js';
 import { stepShots, stepPuddles } from './shots.js';
 import { stepEnemies, stepBuffalo, stepRam } from './enemies.js';
 import { flushBooms, sweep } from './combat.js';
+import { stepWeather, blowing } from './weather.js';
 import { stepWaves, firstWait, describeNext, callBlock, openWaves } from './waves.js';
 import { takeSun } from './actions.js';
 
@@ -32,6 +33,7 @@ export function createBattle({ mode, def, garden, loadout = [], meta = {}, seed 
     sun: 0, lives: 0, slots: [], plants: [], enemies: [], shots: [], suns: [], puddles: [], warns: [],
     buffalo: rows.map((row) => ({ row, st: rules.noBuffalo ? 'none' : 'ready', x: -0.7, backT: 0, hit: [] })),
     wave: { index: 0, total: def.waves || null, timer: firstWait(def), gap: firstWait(def), left: 0, flagNext: false, bossAlive: false, offered: 0, at: 0 },
+    weather: null, // { kind, t, dur, dir, next, bolts: [{ row, col, t, dur }] }
     rage: 0, ram: null, // thanh húc (0..1) và con trâu đang húc
     cards: { owned: {}, offer: null, rerolls: 0 },
     stats: { kills: 0, plantsLost: 0, buffaloUsed: 0, sunSpent: 0, sunEarned: 0, coins: 0, upgrades: 0, bosses: 0, calls: 0, bestRam: 0, used: [], mixes: [] },
@@ -57,7 +59,7 @@ function stepSupply(c) {
     const every = rules.belt.every * c.d.sp.seedCdMul;
     if (s.beltT >= every) { s.beltT -= every; if (s.slots.length < rules.belt.max) dealSeed(s); }
   } else for (const slot of s.slots) if (slot.cd > 0) slot.cd = Math.max(0, slot.cd - dt);
-  if (!rules.noSky) {
+  if (!rules.noSky && !blowing(s, 'mua')) {
     s.skyT -= dt;
     if (s.skyT <= 0) { s.skyT += sky.skyEvery / (rules.skyMul || 1); spawnSun(c, 0.8 + rnd(s) * 7.2, s.rows[Math.floor(rnd(s) * s.rows.length)], sky.skyAmount, 'sky'); }
   }
@@ -75,6 +77,7 @@ export function step(s, dt) {
   const c = context(s, Math.min(dt, MAX_DT));
   s.time += c.dt;
   stepSupply(c);
+  stepWeather(c);
   stepPlants(c);
   stepShots(c);
   stepPuddles(c);

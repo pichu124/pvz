@@ -2,6 +2,8 @@
 import { ENEMY, BUFFALO, RAM } from '../data/enemies.js';
 import { COLS, REACH_FRONT, at, touching, isTrap, spanOf, covers } from './util.js';
 import { hurt, kill, damagePlant, applySlow } from './combat.js';
+import { WEATHER } from '../data/weather.js';
+import { blowing } from './weather.js';
 import { fireSpit } from './shots.js';
 import { stepBoss, repel } from './bosses.js';
 
@@ -22,7 +24,7 @@ export function setState(e, st, dur = 1) {
 const home = (e) => (e.air ? 'fly' : 'walk');
 
 export const slowFactor = (e) => (e.slowT > 0 ? 1 - e.slow : 1);
-export const pace = (c, e) => slowFactor(e) * e.sv * ((c.s.def.rules && c.s.def.rules.speedMul) || 1) * c.d.sp.enemySpeedMul;
+export const pace = (c, e) => slowFactor(e) * e.sv * ((c.s.def.rules && c.s.def.rules.speedMul) || 1) * c.d.sp.enemySpeedMul * (e.air && !e.boss && blowing(c.s, 'gio') ? WEATHER.gio.airMul : 1);
 
 function move(c, e, speed) {
   e.v = speed * pace(c, e);

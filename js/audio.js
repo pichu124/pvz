@@ -310,6 +310,9 @@ const DRAW = {
   }, 0.22),
   'phun': () => draw(0.26, (o) => { hiss(o, { dur: 0.05, d: 0.01, f: 2100, q: 0.7, g: 1.1, seed: 56 }); modes(o, [[300, 0.8, 0.05, 1.1, 0.05]], 0.012); hiss(o, { at: 0.03, dur: 0.2, d: 0.05, f: 1400, f1: 600, q: 2, g: 1, grain: 300, seed: 57 }); }, 0.17),
   'phao': () => draw(0.5, (o) => { hiss(o, { dur: 0.05, a: 0.0004, d: 0.006, type: 'hp', f: 900, g: 2.2, seed: 58 }); hiss(o, { dur: 0.45, d: 0.07, type: 'lp', f: 3800, f1: 600, g: 1.1, seed: 59 }); modes(o, [[150, 0.9, 0.05, 1, 0.015]]); }, 0.22),
+  'mua': () => draw(6, (o) => { hiss(o, { dur: 5.9, a: 0.6, d: 2.2, type: 'hp', f: 2600, g: 0.9, grain: 900, seed: 81 }); hiss(o, { dur: 5.9, a: 0.8, d: 2.2, f: 900, q: 0.5, g: 0.5, grain: 240, seed: 82 }); }, 0.09),
+  'gio': () => draw(4, (o) => { hiss(o, { dur: 3.9, a: 1.1, d: 1.1, f: 380, f1: 900, q: 2.2, g: 1.6, seed: 83 }); hiss(o, { at: 0.7, dur: 3.1, a: 0.9, d: 0.9, f: 900, f1: 420, q: 5, g: 1.1, seed: 84 }); }, 0.13),
+  'set': () => draw(2.2, (o) => { hiss(o, { dur: 0.1, a: 0.0005, d: 0.02, type: 'hp', f: 1500, g: 2.2, seed: 85 }); hiss(o, { at: 0.02, dur: 2.1, d: 0.5, type: 'lp', f: 1400, f1: 110, g: 2, grain: 60, seed: 86 }); modes(o, [[52, 1, 0.5, 0.4, 0.05]], 0.03); }, 0.26),
   'lot-xac': () => draw(0.9, (o) => { hiss(o, { dur: 0.55, a: 0.3, d: 0.06, f: 500, f1: 3600, q: 1.2, g: 1.5, grain: 160, seed: 60 }); hiss(o, { at: 0.42, dur: 0.35, d: 0.06, f: 900, f1: 300, q: 2, g: 1.6, seed: 61 }); modes(o, [[150, 0.8, 0.09, -0.4, 0.08]], 0.44); }, 0.21),
 
   // Trùm ra đòn
@@ -807,7 +810,7 @@ export const RULES = {
   trung: R(0.07, 3), 'trung-ot': R(0.065, 3, 1, 0.08), 'trung-bacha': R(0.08, 3, 1, 0.08), 'trung-tre': R(0.08, 3, 1, 0.07), 'trung-mit': R(0.12, 2, 2), 'trung-dua': R(0.12, 2, 2), 'chi-mang': R(0.15, 2, 2),
   'no-lua': R(0.13, 2, 2, 0.08), 'no-mit': R(0.14, 2, 2, 0.08), 'no-dua': R(0.16, 2, 2, 0.06), chan: R(0.1, 2, 1, 0.09), 'vo-giap': R(0.2, 2, 3), 'dong-bang': R(0.25, 2, 2), chay: R(0.4, 1, 0),
   nhai: R(0.17, 2, 1, 0.12), 'cay-dau': R(0.14, 2, 1, 0.1), 'cay-chet': R(0.2, 2, 4), 'chet-mem': R(0.09, 3, 2, 0.12), 'chet-nho': R(0.08, 3, 2, 0.12), 'chet-vo': R(0.12, 2, 2, 0.08), 'chet-bay': R(0.18, 2, 2, 0.08), 'chet-heo': R(0.25, 2, 3, 0.06), 'chet-trum': R(1, 1, 6, 0, true),
-  nhay: R(0.15, 2, 2, 0.12), 'heo-lao': R(0.4, 2, 4), phun: R(0.16, 2, 1, 0.1), phao: R(0.1, 3, 2, 0.12), 'lot-xac': R(0.6, 1, 5),
+  nhay: R(0.15, 2, 2, 0.12), 'heo-lao': R(0.4, 2, 4), phun: R(0.16, 2, 1, 0.1), mua: R(3, 2, 2, 0), gio: R(2, 2, 2, 0), set: R(0.3, 2, 4, 0.08), phao: R(0.1, 3, 2, 0.12), 'lot-xac': R(0.6, 1, 5),
   'gam-vuasau': R(1.2, 1, 5, 0.03, true), 'gam-cuachua': R(1.2, 1, 5, 0.03, true), 'gam-quachua': R(1.2, 1, 5, 0.03, true), 'gam-heotinh': R(1.2, 1, 5, 0.03, true),
   'nang-roi': R(0.5, 1, 0, 0.02, true), nang: R(0.05, 4, 3, 0, true), xu: R(0.11, 3, 2, 0.02), trong: R(0.08, 2, 4), nho: R(0.1, 2, 4), giay: R(0.05, 4, 4, 0.07), go: R(0.04, 2, 4, 0.03), 'go-tram': R(0.05, 3, 4, 0),
   'trau-ro': R(0.7, 1, 5, 0.04, true), 'trau-chay': R(0.35, 2, 5, 0.03), 'tu-va': R(2, 1, 5, 0, true), chieng: R(1.5, 2, 5, 0, true), cai: R(0.08, 4, 5, 0, true), tung: R(0.05, 4, 4, 0), cac: R(0.05, 3, 4, 0), mo: R(0.05, 4, 4, 0),
@@ -911,6 +914,8 @@ export function cuesFor(e, mem = {}, now = 0) {
     case 'buffalo': return [{ s: 'trau-chay', g: 0.72 }, { s: 'trau-ro', g: 0.7, d: 0.08 }];
     case 'ram': return [{ s: 'tu-va', g: 0.6, r: 1.1 }, { s: 'trau-chay', g: 0.8 }, { s: 'trau-ro', g: 0.8, d: 0.08 }];
     case 'ramReady': return [{ s: 'trau-ro', g: 0.5, r: 1.15 }, { s: 'chieng', g: 0.4, d: 0.1 }];
+    case 'weather': return !e.on ? [] : e.kind === 'mua' ? [{ s: 'mua', g: 0.8 }, { s: 'mua', g: 0.7, d: 4.6 }, { s: 'mua', g: 0.6, d: 9.2 }] : e.kind === 'gio' ? [{ s: 'gio', g: 0.9 }, { s: 'gio', g: 0.7, d: 3.4 }] : [{ s: 'set', g: 0.5, r: 0.7 }];
+    case 'bolt': return [{ s: 'set', g: 0.8 }];
     case 'breach': return [{ s: 'cai', g: 0.85 }, { s: 'cay-chet', g: 0.6 }, { s: 'chieng', g: 0.6, r: 0.8 }];
     case 'win': return [{ j: 'thang', g: 0.84 }];
     case 'lose': return [{ j: 'thua', g: 0.88 }];
