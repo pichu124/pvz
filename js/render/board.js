@@ -1,5 +1,6 @@
 // Vẽ trận đấu lên canvas. Chỉ đọc state, không sửa; mọi thứ nhớ thêm (độ nhún, xác đang đổ) nằm ở đây.
 import { dress } from '../art/wear.js';
+import { DIEU } from '../data/fest.js';
 import { PET_ACT, PET_HOME } from '../data/pets.js';
 import { RAID } from '../data/raid.js';
 import { C, INK } from '../art/ink.js';
@@ -221,11 +222,13 @@ export function createBoard(canvas) {
   const pc = (p) => (plants.get(p.uid)?.vc ?? p.col) + 0.5;
   const WADE = 13, UNDER = 62; // chân lội dưới nước, và cá lặn chỉ hở vây
 
+  let kite = null; // con diều đang quắp quái
   function foePos(e, r) {
     if (e.boss) return { x: L.px(e.x + (r.ox || 0)) + nudge() * 1.4, y: L.py(r.row + 0.82), lift: e.air ? AIR.quachua * u + Math.sin(clock * 1.7) * 6 * u : 0, k: bossK() };
     let lift = 0;
     if (e.air) lift = (AIR[e.id] || 24) * u + Math.sin(clock * 2.3 + r.seed * TAU) * 5 * u;
     else if (e.st === 'jump' && e.stDur > 0) lift = Math.sin(clamp(e.stT / e.stDur) * Math.PI) * 66 * u; // hình tự nhún 46, thêm cho qua đầu cây
+    if (kite?.uid === e.uid) lift += Math.sin(clamp(kite.t / DIEU.dur) * Math.PI) * 60 * u;
     return { x: L.px(e.x + (r.ox || 0)) + nudge(), y: L.py(r.row) + jitter(e.uid), lift: lift - (r.sink || 0) * u, k: 1 };
   }
   function sunPos(s) {
@@ -466,6 +469,8 @@ export function createBoard(canvas) {
         case 'sunGone': { const s = suns.get(ev.uid); if (s) fx.puff(s.x, s.y, 3, C.hoeSang, { c2: C.hoeDam, size: 0.6 }); break; }
         case 'sunSpawn': if (ev.from === 'plant') { const y = L.py(ev.row) - 84 * u; fx.comb(L.px(ev.x), y, 16, 42, 9, C.hoeSang, { life: 0.3, w: 4 }); } break;
         case 'phao': popPhao(ev); break;
+        case 'lanHit': { const s = foeSpot(ev); fx.pop(fx.stamp('bang', C.hoeSang, C.son), s.x, s.y - 40 * u, { size: 1.1, life: 0.3 }); fx.dust(s.x, s.floor, 3, { v: 1.4 }); break; }
+        case 'tha': fx.dust(L.px(ev.x) + nudge(), L.py(ev.row), 5, { v: 1.4, size: 1.2 }); fx.jolt(0.15); break;
         case 'phaoHang': fx.puff(L.px(ev.x) + nudge(), L.py(ev.row) - 60 * u, 5, C.hoeSang, { c2: C.hoeDam }); fx.ring(L.px(ev.x) + nudge(), L.py(ev.row), 46 * u, C.son, { life: 0.5 }); break;
         case 'lixi': fx.spray('petal', [C.hoeSang, C.hoe], 7, L.px(ev.x), L.py(ev.row) - 60 * u, { c2: C.hoeDam, v: [90, 220], g: 300, sway: 1.4, life: 0.9 }); break;
         case 'waveStart': if (ev.flag || ev.boss) { fx.rumble(ev.boss ? 1.6 : 0.7); for (const row of state.rows) fx.dust(L.px(9.1), L.py(row), 4, { v: 1.8, size: 1.3, life: 1.3, delay: row * 0.05 }); } break;
@@ -688,6 +693,29 @@ export function createBoard(canvas) {
     if (dt <= 0) return;
     if (Math.random() < dt * (calm ? 0.3 : 1.5)) fx.bit(fx.stamp('petal', C.hoeSang, C.hoeDam), Math.random() * L.w, -12, { g: 14, vy: 46, vx: -16, drag: 0.2, sway: 1.6, life: 6, size: 0.75, vr: 1.6 });
     if (state.def.tet.sky && !calm && Math.random() < dt * 0.55) firework();
+  }
+  /** Trung Thu, mùa hè: hoa giấy theo con lân, diều lượn trên trời hoặc đang quắp quái. */
+  function feast(state, dt) {
+    const l = state.fest.lan;
+    if (l && dt > 0 && Math.random() < dt * (calm ? 4 : 16)) fx.bit(fx.stamp(Math.random() < 0.5 ? 'petal' : 'paper', [C.son, C.hoeSang, C.laSang][(Math.random() * 3) | 0], C.diep), L.px(l.x) - 50 * u, L.py(l.row) - 90 * u * Math.random(), { g: 120, vy: -60, vx: -60, drag: 0.8, sway: 1, life: 1.4, size: 0.8, vr: 5 });
+  }
+  function drawKite(state) {
+    const k = state.fest?.dieu;
+    if (!k || !need('dieu')) return;
+    const e = k.uid && state.enemies.find((q) => q.uid === k.uid), r = e && foes.get(e.uid);
+    if (e && r) {
+      const p = foePos(e, r), top = p.y - p.lift - 96 * u, down = clamp(k.t / 0.25);
+      g.strokeStyle = INK; g.lineWidth = Math.max(1.5, 3 * u); g.beginPath(); g.moveTo(p.x, top + 26 * u); g.lineTo(p.x, top - 40 * u * down); g.stroke();
+      bank.draw(g, 'dieu', p.x, top - 46 * u - (1 - down) * 120 * u, 0.85 * u, clock, {}, { base, rot: 0.12 * Math.sin(clock * 5) });
+    } else bank.draw(g, 'dieu', L.w * (0.62 + 0.12 * Math.sin(clock * 0.5)), Math.max(34 * u, L.y0 * 0.42) + 9 * u * Math.sin(clock * 1.3), 0.6 * u, clock, {}, { base, rot: 0.16 * Math.sin(clock * 0.9) });
+  }
+  /** Vệt sáng của đèn kéo quân trên hàng đang được soi, mờ dần lúc sang hàng khác. */
+  function paintBeam(d) {
+    const y = L.y0 + d.row * L.cellH, w = L.px(9) - L.px(0), x = L.px(0), k = Math.min(1, d.t / 0.3, (5 - d.t) / 0.3 + 0.15);
+    g.save(); g.globalAlpha = 0.34 * Math.max(0, k); g.fillStyle = C.hoeSang; g.fillRect(x, y + 3 * u, w, L.cellH - 6 * u);
+    g.globalAlpha = 0.3 * Math.max(0, k); g.fillStyle = C.datDam;
+    for (let i = 0; i < 4; i++) { const px = x + ((i / 4 + clock * 0.05) % 1) * w, py = y + L.cellH * 0.62; g.beginPath(); g.ellipse(px, py, 20 * u, 8 * u, 0, 0, TAU); g.ellipse(px + 21 * u, py - 11 * u, 9 * u, 6 * u, -0.6, 0, TAU); g.fill(); g.fillRect(px - 15 * u, py, 4 * u, 17 * u); g.fillRect(px + 10 * u, py, 4 * u, 17 * u); }
+    g.restore();
   }
   function firework() {
     const x = L.w * (0.1 + 0.8 * Math.random()), y = L.y0 * (0.25 + 0.4 * Math.random()), c = [C.son, C.hoeSang, C.hongSang, C.laSang, C.bang][(Math.random() * 5) | 0];
@@ -990,12 +1018,14 @@ export function createBoard(canvas) {
     if (state.time < lastTime - 1e-6) reset();
     lastTime = state.time;
     if (events && events.length) handle(events, state);
+    kite = state.fest?.dieu || null;
     sync(state, dt);
     if (state.status !== lastStatus) { lastStatus = state.status; if (state.status === 'won') wonAt = clock; if (state.status !== 'play') state.shots.forEach(fizzle); }
     const flying = state.status === 'play' ? state.shots : NONE; // hết trận thì engine đứng yên, đạn không được treo giữa trời
     const joy = state.status === 'won';
     if (joy && dt > 0 && clock - wonAt < 4 && Math.random() < dt * (calm ? 10 : 34)) fx.bit(fx.stamp(Math.random() < 0.5 ? 'petal' : 'paper', [C.son, C.hoeSang, C.hong, C.laSang][(Math.random() * 4) | 0], C.diep), Math.random() * L.w, -20, { g: 40, vy: 130, drag: 0.4, sway: 1.8, life: 3.4, size: 1.2, vr: 3 });
     if (state.tet) festive(state, dt);
+    if (state.fest) feast(state, dt);
     fx.update(dt, calm);
 
     const d = L.dpr, sx = fx.shake.x, sy = fx.shake.y;
@@ -1017,6 +1047,7 @@ export function createBoard(canvas) {
       if (need('ghe')) for (const b of state.river.boats) b.cols.forEach((c, i) => drawBoat({ row: b.row, c: c + shift(b.row), i: i + b.row * 3 }));
       g.setTransform(d, 0, 0, d, sx * d, sy * d);
     }
+    if (state.fest?.den) paintBeam(state.fest.den);
     paintHints(state, ui);
 
     // bóng đổ vẽ hết trước, để không đè lên nhân vật hàng bên
@@ -1028,6 +1059,7 @@ export function createBoard(canvas) {
     for (const p of state.plants) push(p.row * 10 + (PLANT[p.id].attack === 'trap' ? 0 : 2), 0, p, plants.get(p.uid));
     for (const e of state.enemies) { const r = foes.get(e.uid); push(e.boss ? (e.row + 1) * 10 + 4.6 : r.row * 10 + (e.air ? 7 : 4) + jitter(e.uid) / L.cellH, 1, e, r); }
     if (state.tet) for (const p of state.tet.phao) push(p.row * 10 + 1, 5, p, null);
+    if (state.fest) { for (const [row, c] of state.def.fest.den || []) push(row * 10 + 2, 7, { id: 'den-keo', x: L.px(c + 0.5), y: L.py(row) + 6 * u, k: 0.78 * u, at: clock }, null); const l = state.fest.lan; if (l) { drawShadow(L.px(l.x), L.py(l.row), 130 * u); push(l.row * 10 + 5, 7, { id: 'lan', x: L.px(l.x), y: L.py(l.row) + 4 * u, k: 0.95 * u, at: clock }, null); } }
     for (const q of dying) push(q.row * 10 + (q.plant ? 2 : 4.5), 2, q, null);
     for (const s of flying) push(s.kind === 'lob' ? 90 : s.row * 10 + 6, 3, s, shots.get(s.uid));
     cows(state, dt); ramCow(state, dt); petAt(state, dt);
@@ -1041,6 +1073,7 @@ export function createBoard(canvas) {
       case 4: drawCow(q.o, q.r); break;
       case 5: drawPhao(q.o); break;
       case 6: drawPet(q.o); break;
+      case 7: if (need(q.o.id)) bank.draw(g, q.o.id, q.o.x, q.o.y, q.o.k, q.o.at, {}, { base }); break;
     }
     drawLinks(state);
     bars(state);
@@ -1048,6 +1081,7 @@ export function createBoard(canvas) {
     for (const w of state.warns) if (w.kind === 'swoop' && w.col != null) { const k = clamp(w.t / w.dur); stampAt(fx.stamp('dive', C.son, C.hongSang), L.px(w.col + 0.5 + shift(w.row)), L.py(w.row) - (136 - Math.abs(Math.sin(clock * (6 + 6 * k))) * 20) * u, Math.max(u, 0.6) * (1 + 0.35 * k)); }
     paintAmbient(g, L, scene.garden, clock, 'front', calm);
     sky.front(g, L, state, clock, dt, calm);
+    drawKite(state);
     fx.draw(g, false);
     g.setTransform(d, 0, 0, d, sx * d, sy * d);
 

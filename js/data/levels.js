@@ -8,6 +8,7 @@
 // river: các dãy ghe { row, cols: cột lúc đầu, swing: trôi xa nhất mấy ô, dir }, riverEvery: mấy giây trôi một ô.
 
 import { TET_LEVELS } from './tet.js';
+import { FEST_LEVELS } from './fest.js';
 
 export const GARDENS = [
   { id: 'vuon', name: 'Vườn Nhà', desc: 'Nắng đều, đất tốt.', skyEvery: 9, skyAmount: 25 },
@@ -87,5 +88,5 @@ export const CHALLENGES = [
   { id: 'bon-trum', name: 'Họp Mặt Trùm', garden: 'rung', desc: 'Bốn trùm lần lượt ra sân.', after: '4-5', reward: 600,
     rules: { bosses: { 3: 'vuasau', 6: 'cuachua', 9: 'quachua', 12: 'heotinh' } }, startSun: 400, waves: 12, budget: 6, growth: 1.27, hpPerWave: 1.12, gap: 28, flags: [], cardsAfter: [2, 4, 6, 8, 10], pool: { sau: 2, chuot: 1, oc: 1, cua: 1, qua: 1, boxit: 1 } },
 ].map((c) => ({ hpFrom: 2, rows: [0, 1, 2, 3, 4], water: [], blocked: [], ...c }));
-export { TET_LEVELS };
-export const CHALLENGE = Object.fromEntries([...CHALLENGES, ...TET_LEVELS].map((c) => [c.id, c]));
+export { TET_LEVELS, FEST_LEVELS };
+export const CHALLENGE = Object.fromEntries([...CHALLENGES, ...TET_LEVELS, ...FEST_LEVELS].map((c) => [c.id, c]));

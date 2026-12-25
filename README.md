@@ -11,6 +11,7 @@ Game thủ thành theo hàng chạy trên trình duyệt: cây trái Việt Nam 
 - **Tự chế màn:** đặt sông, đặt gốc cây, chọn quái, trùm và trời. Tự qua được thì gửi link cho bạn bè chơi, không cần máy chủ.
 - **Bạn đồng hành:** gà nhặt nắng, chó cắn con quái mò tới sát nhà, mèo bắt chuột. Nuôi ở Vườn ươm, mỗi con năm cấp.
 - **Trang phục cho cây:** nón lá, khăn đóng, kính râm, áo dài, khăn rằn… mua một lần, cây nào cũng mặc được, chỉ để ngắm.
+- **Trung Thu và mùa hè:** đèn kéo quân soi từng hàng, lân múa húc quái, diều quắp quái thả ra xa. Trung Thu mở từ 30 ngày trước rằm tháng Tám, mùa hè mở từ tháng 6 tới hết tháng 8.
 - **Màn Tết:** ba màn có chậu mai, dây pháo và bao lì xì, tự mở trước Tết 45 ngày và đóng sau rằm tháng Giêng.
 - **Nâng cấp ba tầng:** ngay trong trận (cấp 3 rẽ hai nhánh), thẻ chọn giữa các đợt, và Vườn ươm nâng vĩnh viễn bằng xu.
 

@@ -140,6 +140,8 @@ Bạn đồng hành (`js/data/pets.js`, `js/engine/pets.js`, hình ở `js/art/p
 
 Trang phục (`js/data/wear.js`, `js/art/wear.js`): chỉ là hình, engine không biết. `save.wear = { own: [id], on: { [cây]: { dau, mat, minh } } }`. `setWorn(save.wear.on)` gọi mỗi khi bản lưu đổi; `dress(sprite)` trả bản có thêm lớp trang phục, cùng id. Cây mới hoặc dáng mới thì thêm một dòng vào `FIT`.
 
+Theo mùa (`js/data/fest.js`, `js/engine/fest.js`): `SEASONS` kê mọi dịp kể cả Tết, `seasonsOn(khóa ngày)` trả những dịp đang mở. `def.fest = { den: [[row, col]], lan: true, dieu: true }`; `state.fest = { den: { row, t }, lanT, lan: { row, x, hit }, dieu: { cd, uid, t, x0, x1 } }`, null ở trận khác. Sự kiện: `den`, `lan`, `lanHit`, `dieu`, `tha`. Thêm dịp mới: thêm một mục vào `SEASONS`, màn vào `FEST_LEVELS`.
+
 Trận không tra được đề theo id (chuyến đi buôn...) thì đưa thẳng `params.def`, `params.meta`, `params.seed` vào màn hình `battle`, và `def` vào `applyResult` lẫn màn hình `result`.
 
 Phiên chợ (`js/data/daily.js`): `dailyDef('2026-12-25')` sinh đề từ ngày trên máy người chơi, ai cũng như ai; trận dùng `DAILY.meta` thay cho Vườn ươm. `dailyState(save, ngày)` cho biết hôm nay đã đi, đã thắng, chuỗi ngày và thưởng kế tiếp. Đo độ khó: `node tools/daily.mjs`.

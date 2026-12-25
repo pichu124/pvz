@@ -3,7 +3,7 @@
 //   when(c) -> đúng hay sai: thành tích của đúng một trận, chỉ xét lúc trận vừa xong.
 // c = { s: bản lưu sau trận, open: số cây đã mở, r: kết quả trận, mode, def }. Ngoài trận thì chỉ có s và open.
 // decor: đồ trang trí hiện lên ở tranh bìa trang chủ (js/render/scenery/decor.js).
-import { LEVELS, CHALLENGES, TET_LEVELS } from './levels.js';
+import { LEVELS, CHALLENGES, TET_LEVELS, FEST_LEVELS } from './levels.js';
 import { mapWon } from '../custom.js';
 import { HARD_LEVELS } from './hard.js';
 import { PLANTS, PLANT } from './plants.js';
@@ -19,6 +19,7 @@ const fighters = (r) => (r.used || []).filter((id) => HITS.includes(PLANT[id].at
 /** Màn chiến dịch từ khu thứ hai trở đi: khu đầu dễ quá, không tính là thành tích. */
 const real = ({ r, mode, def }) => r.won && mode === 'campaign' && def.garden !== 'vuon';
 
+const festWon = (s, id) => FEST_LEVELS.filter((l) => l.season === id && s.challenges[l.id]).length;
 export const BADGES = [
   { id: 'mo-hang', name: 'Mở Hàng', desc: 'Thắng màn đầu tiên', coins: 30, tier: 'dong', pic: ['plant', 'sen'], of: ({ s }) => [Math.min(1, s.levels['1-1'] || 0), 1] },
   { id: 'chu-vuon', name: 'Chủ Vườn', desc: 'Qua hết Vườn Nhà', coins: 60, tier: 'dong', pic: ['enemy', 'vuasau'], of: passed('vuon'), decor: 'long-den' },
@@ -68,6 +69,8 @@ export const BADGES = [
 
   { id: 'nhap-vai', name: 'Nhập Vai', desc: 'Phá được vườn đầu tiên khi làm quái', coins: 40, tier: 'dong', pic: ['enemy', 'sau'], of: ({ s }) => [Math.min(1, Object.keys(s.raids).length), 1] },
   { id: 'pha-lang', name: 'Phá Làng Phá Xóm', desc: 'Phá hết 10 vườn khi làm quái', coins: 250, tier: 'vang', pic: ['enemy', 'heo'], of: ({ s }) => [Object.keys(s.raids).length, 10] },
+  { id: 'pha-co', name: 'Phá Cỗ', desc: 'Thắng cả hai màn Trung Thu, chỉ mở dịp rằm tháng Tám', coins: 150, tier: 'vang', pic: ['item', 'den-keo'], of: ({ s }) => [festWon(s, 'trang'), 2] },
+  { id: 'nghi-he', name: 'Nghỉ Hè', desc: 'Thắng cả hai màn mùa hè, chỉ mở từ tháng 6 tới tháng 8', coins: 150, tier: 'vang', pic: ['item', 'dieu'], of: ({ s }) => [festWon(s, 'he'), 2] },
   { id: 'co-ban', name: 'Có Bạn Có Bè', desc: 'Đón cả ba con vật về nuôi', coins: 80, tier: 'bac', pic: ['pet', 'cho'], of: ({ s }) => [Object.keys(s.pets.own).length, 3] },
   { id: 'be-boi', name: 'Mát Tay Nuôi', desc: 'Nuôi một con vật lên cấp cao nhất', coins: 120, tier: 'vang', pic: ['pet', 'ga'], of: ({ s }) => [Math.max(0, ...Object.values(s.pets.own)), 5] },
   { id: 'thoi-trang', name: 'Vườn Thời Trang', desc: 'Sắm đủ mọi món trang phục', coins: 100, tier: 'bac', pic: ['wear', 'non-la'], of: ({ s }) => [s.wear.own.length, WEAR.length] },

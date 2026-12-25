@@ -14,6 +14,7 @@ import { stepWaves, firstWait, describeNext, callBlock, openWaves } from './wave
 import { takeSun } from './actions.js';
 import { openRiver, stepRiver } from './river.js';
 import { openTet, stepTet } from './tet.js';
+import { openFest, stepFest } from './fest.js';
 import { openPet, stepPet } from './pets.js';
 import { openRaid, stepRaid, raidStars } from './raid.js';
 
@@ -39,6 +40,7 @@ export function createBattle({ mode, def, garden, loadout = [], meta = {}, seed 
     wave: { index: 0, total: def.waves || null, timer: firstWait(def), gap: firstWait(def), left: 0, flagNext: false, bossAlive: false, offered: 0, at: 0 },
     river: openRiver(def), // { t, boats: [{ row, cols, off, dir, swing }] }
     tet: openTet(def), // { phao: [{ row, x, on }] }, chỉ có ở màn Tết
+    fest: openFest(def), // Trung Thu, mùa hè: đèn kéo quân, lân, diều
     pet: null, // { id, lv, cd, act }, con vật dắt theo
     weather: null, // { kind, t, dur, dir, next, bolts: [{ row, col, t, dur }] }
     rage: 0, ram: null, // thanh húc (0..1) và con trâu đang húc
@@ -94,6 +96,7 @@ export function step(s, dt) {
   stepPuddles(c);
   stepEnemies(c);
   stepTet(c);
+  stepFest(c);
   stepPet(c);
   if (s.status === 'play') {
     const lv = homeLevel(s, 'chuong');

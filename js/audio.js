@@ -947,6 +947,10 @@ export function cuesFor(e, mem = {}, now = 0) {
     }
     case 'molt': return [{ s: 'lot-xac', g: 0.85 }, { s: 'gam-vuasau', g: 0.75, r: 1.2, d: 0.5 }];
     case 'lixi': return [{ s: 'giay', g: 0.5, r: 1.25 }];
+    case 'den': return [{ s: 'giay', g: 0.18, r: 1.4 }];
+    case 'lan': return [0, 0.16, 0.32, 0.4, 0.56, 0.72, 0.88, 0.96].map((d, i) => ({ s: 'trong', g: 0.5, d, r: i % 3 ? 1.15 : 0.9 }));
+    case 'lanHit': return [{ s: 'trong', g: 0.6 }];
+    case 'dieu': return [{ s: 'gio', g: 0.35, r: 1.4 }];
     case 'phaoHang': return [{ s: 'giay', g: 0.45, r: 0.8 }];
     case 'phao': return [0, 0.07, 0.13, 0.22, 0.29, 0.38, 0.5].map((d, i) => ({ s: 'phao', g: 0.7 - 0.04 * i, d, r: 1.35 - 0.06 * (i % 4) }));
     case 'boom': return [{ s: 'phao', g: 0.78 }];

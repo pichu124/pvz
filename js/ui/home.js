@@ -12,6 +12,7 @@ import { dailyDef, dayText } from '../data/daily.js';
 import { RUN } from '../data/run.js';
 import { decorOf } from '../data/badges.js';
 import { tetSeason } from '../data/tet.js';
+import { seasonsOn } from '../data/fest.js';
 import { today } from './daily.js';
 import { news, useNew, installApp } from '../shell.js';
 
@@ -42,7 +43,7 @@ export function homeScreen(app) {
     link('Chiến dịch', 'map', tap('map')),
     link('Đi buôn', tripOpen(app.save) ? 'cart' : 'lock', () => { if (tripOpen(app.save)) tap('trip')(); else { app.audio.ui('deny'); app.toast(`Qua màn ${RUN.after} để mở Đi buôn`); } }, app.save.run ? `bến ${app.save.run.stops + 1}` : null),
     link('Vô tận', eo ? 'loop' : 'lock', () => { if (eo) tap('loadout', { mode: 'endless', id: ENDLESS.id })(); else { app.audio.ui('deny'); app.toast(`Qua màn ${ENDLESS.unlockAfter} để mở Vô tận`); } }, eo && best ? `${best} đợt` : null),
-    link('Thử thách', co ? 'bolt' : 'lock', tap('challenges'), tetSeason(today()) ? 'Tết!' : null),
+    link('Thử thách', co ? 'bolt' : 'lock', tap('challenges'), seasonsOn(today())[0]?.tag || null),
     link('Vườn ươm', 'pot', tap('nursery')),
     link('Sổ tay', 'book', tap('almanac')));
   const gear = button(null, tap('settings'), { cls: 'sq home-gear', icon: ICON.gear, aria: 'Cài đặt', title: 'Cài đặt' });

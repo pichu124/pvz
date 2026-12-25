@@ -103,7 +103,7 @@ export function paintBoard(g, L, pal, def = {}) {
   inkLine(g, cellsEdge(L, on, rim, rad), Math.max(1.4, 2.6 * u), pal.line);
 
   if ((def.water || []).length || (def.river || []).length) paintWater(g, L, pal, water, u, r, river);
-  for (const [row, c] of def.blocked || []) {
+  for (const [row, c] of def.fest?.den ? [] : def.blocked || []) { // đèn kéo quân là hình động, board.js vẽ
     const X = x0 + (c + 0.5) * W, Y = y0 + (row + 0.84) * H, s = Math.min(W / 108, H / 90);
     g.fillStyle = 'rgba(28,20,14,.26)'; g.beginPath(); g.ellipse(X + 3 * s, Y + 2 * s, 52 * s, 11 * s, 0, 0, TAU); g.fill();
     stamp(g, def.tet ? maiPot() : pal.rocky ? rock() : stump(), X, Y, s, { min: 1.4 });

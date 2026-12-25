@@ -40,7 +40,7 @@ export function createTutor(env) {
   const g = GARDEN[st.garden], rules = st.def.rules || {};
   if (raid) { if (st.time < 1) say(enemyFig(st.def.raid.foes[0], {}), st.def.name, st.def.desc, 7000); }
   else if (st.time < 1) {
-    if (st.mode === 'challenge') say(itemFig(st.tet ? 'lixi' : 'seedbag'), st.def.name, st.def.desc, 6000);
+    if (st.mode === 'challenge') say(itemFig(st.tet ? 'lixi' : st.fest ? (st.fest.den ? 'den-keo' : 'dieu') : 'seedbag'), st.def.name, st.def.desc, 6000);
     if (st.garden !== 'vuon' && !seen(`g-${st.garden}`)) { learn(`g-${st.garden}`); say(itemFig('sun'), g.name, g.desc, 6000); }
     if (st.def.id === '1-2' && st.slots.some((s) => s.id === 'saurieng') && !seen('tuong')) { learn('tuong'); say(plantFig('saurieng', {}), 'Sầu Riêng đỡ đòn', 'Trồng phía trước, cây sau sẽ được yên.'); }
   }

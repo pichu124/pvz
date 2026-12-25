@@ -3,6 +3,7 @@ import { ENEMY } from '../data/enemies.js';
 import { SPAWN_X, nextRandom, rnd, weighted, newUid } from './util.js';
 import { turnSky } from './weather.js';
 import { tetWave } from './tet.js';
+import { festWave } from './fest.js';
 import { makeOffer, cardDue } from './cards.js';
 
 export const FLAG_MUL = 1.7;    // khớp chú thích trong js/data/levels.js
@@ -118,6 +119,7 @@ function beginNext(c) {
   c.ev.push({ t: 'waveStart', index: w.index, flag: isFlag(s, w.index), boss: bossOf(s, w.index) });
   turnSky(c, w.index);
   tetWave(c, w.index);
+  festWave(c, w.index);
   describeNext(s);
 }
 
