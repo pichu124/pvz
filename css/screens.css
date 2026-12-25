@@ -311,3 +311,9 @@ input[type='range']::-moz-range-thumb { width: 25px; height: 29px; background: v
 /* Dự báo thời tiết ở màn chọn cây */
 .skies { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .skies li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 9px; align-items: start; } .skies .ic { width: 34px; height: 34px; } .skies b { display: block; } .skies small { font-weight: 500; opacity: .8; }
 .note-fig > .ic { width: 100%; height: 100%; }
+
+/* Bản đồ: chọn Vườn thường hay Vườn Dữ */
+.map-swap { position: absolute; z-index: 6; left: 50%; top: 6px; transform: translateX(-50%); }
+.map.fierce .scene { filter: sepia(.35) hue-rotate(-28deg) saturate(1.5) brightness(.86); }
+[data-mode='tall'] .scr.map { grid-template-rows: auto auto minmax(0, 1fr); }
+[data-mode='tall'] .map-swap { position: static; transform: none; display: flex; justify-content: center; padding-top: 10px; }

@@ -12,7 +12,7 @@ Quái chạm cây khi `-0.2 <= enemy.x - (col + 0.5) <= 0.62`.
 
 ```js
 createBattle(cfg) -> state
-// cfg = { mode: 'campaign'|'endless'|'challenge'|'daily', def, garden, loadout: [plantId], meta: { plants: {id: cấp}, home: {id: cấp} }, seed }
+// cfg = { mode: 'campaign'|'hard'|'endless'|'challenge'|'daily', def, garden, loadout: [plantId], meta: { plants: {id: cấp}, home: {id: cấp} }, seed }
 // def là phần tử của LEVELS / CHALLENGES hoặc ENDLESS. garden: id, lấy từ def.garden nếu có.
 step(state, dt) -> events[]          // dt tối đa 1/20 giây; người gọi dùng bước 1/60
 place(state, slotIndex, row, col)    -> { ok, reason?, events }
@@ -112,7 +112,7 @@ createBoard(canvas) -> {
 ## 5. Tiến trình: `js/meta.js` (thuần) và `js/save.js`
 
 ```js
-newSave() -> { v: 1, coins, levels: {id: số sao}, plants: {id: cấp}, bought: [id], home: {id: cấp}, endless: { best, kills }, challenges: {id: true}, daily: { day, streak, days, went, won, score, stars, top }, combos: [id], badges: [id], tally: { kills, bosses }, seen: { enemies: [id], tips: [id] }, loadout: [id], settings: { music, sfx, calm, speed } }
+newSave() -> { v: 1, coins, levels: {id: số sao}, hard: {id: số sao Vườn Dữ}, plants: {id: cấp}, bought: [id], home: {id: cấp}, endless: { best, kills }, challenges: {id: true}, daily: { day, streak, days, went, won, score, stars, top }, combos: [id], badges: [id], tally: { kills, bosses }, seen: { enemies: [id], tips: [id] }, loadout: [id], settings: { music, sfx, calm, speed } }
 unlocked(save) -> [plantId]       plantState(save, id) -> 'open' | { need: 'level', level } | { need: 'coins', coins, ready }
 slotCount(save)                   levelOpen(save, id)      challengeOpen(save, id)      endlessOpen(save)
 buyPlant(save, id) / upPlant(save, id) / upHome(save, id) -> { ok, reason?, save }
@@ -120,6 +120,8 @@ applyResult(save, { mode, id, result }) -> { save, gained: { coins, stars, plant
 award(save, battle?) -> { save, got: [id] }   // trao huy hiệu vừa đủ điều kiện; app.update tự gọi khi không ở trong trận
 load() / store(save) / exportCode(save) / importCode(text)   // save.js; localStorage bọc try/catch, mã lỗi thì trả null
 ```
+
+Vườn Dữ (`js/data/hard.js`): `HARD_LEVELS` sinh từ `LEVELS` theo công thức, mode `'hard'`, mở sau 4-5. `campOf(save, mode)` trả danh sách màn và bảng sao; `isCamp`, `defAt` dùng chung. `rules.fierce` bật chiêu `FIERCE` của trùm (`bossSkill` kind `bind` `bubble` `steal`), `rules.bossHp` nhân máu trùm. Đo bằng `node tools/balance.mjs --only hard`.
 
 Phiên chợ (`js/data/daily.js`): `dailyDef('2026-12-25')` sinh đề từ ngày trên máy người chơi, ai cũng như ai; trận dùng `DAILY.meta` thay cho Vườn ươm. `dailyState(save, ngày)` cho biết hôm nay đã đi, đã thắng, chuỗi ngày và thưởng kế tiếp. Đo độ khó: `node tools/daily.mjs`.
 

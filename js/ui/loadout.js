@@ -4,14 +4,14 @@ import { ICON } from './icons.js';
 import { plantFig, itemFig } from './art.js';
 import { foeList, gardenText, plantField } from './bits.js';
 import { PLANTS, PLANT } from '../data/plants.js';
-import { LEVEL, CHALLENGE, ENDLESS, GARDENS, GARDEN } from '../data/levels.js';
-import { unlocked, slotCount, suggestLoadout, enemiesOf, plantState, nurseryStats } from '../meta.js';
-import { dailyDef } from '../data/daily.js';
+import { GARDENS, GARDEN } from '../data/levels.js';
+import { unlocked, slotCount, suggestLoadout, enemiesOf, defAt, isCamp, plantState, nurseryStats } from '../meta.js';
+import { FIERCE } from '../data/hard.js';
 import { HOME_BY_ID } from '../data/nursery.js';
 import { WEATHER } from '../data/weather.js';
 import { ROLE, num } from './format.js';
 
-export const defOf = (mode, id) => (mode === 'campaign' ? LEVEL[id] : mode === 'endless' ? ENDLESS : mode === 'daily' ? dailyDef(id) : CHALLENGE[id]);
+export const defOf = defAt;
 
 /** Trận băng chuyền không chọn cây: chợ phát gì dùng nấy. */
 export const needsLoadout = (def) => !def.rules?.belt;
@@ -26,8 +26,8 @@ export function loadoutScreen(app, { mode, id }) {
   if (!chosen.length) chosen = suggestLoadout(app.save, def, slots);
   let garden = def.garden || app.params.garden || 'vuon';
 
-  const back = () => app.go(mode === 'campaign' ? 'map' : mode === 'challenge' ? 'challenges' : 'home', mode === 'campaign' ? { id } : {});
-  const title = mode === 'campaign' ? `${id}. ${def.name}` : def.name;
+  const back = () => app.go(isCamp(mode) ? 'map' : mode === 'challenge' ? 'challenges' : 'home', isCamp(mode) ? { id, mode } : {});
+  const title = isCamp(mode) ? `${id}${mode === 'hard' ? ' Dữ' : ''}. ${def.name}` : def.name;
   const grid = h('div', { class: 'packs', role: 'group', 'aria-label': 'Cây đã mở' }), tray = h('ol', { class: 'tray-slots', 'aria-label': 'Cây mang theo' });
   const say = h('p', { class: 'say', 'aria-live': 'polite' });
   const start = button('Vào vườn', () => {
@@ -82,7 +82,7 @@ export function loadoutScreen(app, { mode, id }) {
   const sky = skies.length ? h('ul', { class: 'skies' }, skies.map((k) => h('li', {}, svg(ICON[k]), h('span', {}, h('b', {}, `${WEATHER[k].name} `, h('small', {}, `đợt ${def.weather.filter(([, x]) => x === k).map(([w]) => w).join(', ')}`)), WEATHER[k].desc))))
     : def.weatherEvery > 1 ? h('p', {}, `Từ đợt ${def.weatherFrom}, trời có thể đổ mưa, nổi gió hay giông sét.`) : null;
   const brief = mode === 'endless' ? h('section', { class: 'brief endless paper scroll' }, h('h2', {}, 'Chọn khu vườn'), gardenPick, rule, h('p', {}, facts, warn), sky, foeList(app, enemies))
-    : h('section', { class: 'brief paper scroll' }, h('h2', {}, 'Quái sắp tới'), foeList(app, enemies), h('p', {}, facts, warn), mode === 'challenge' ? h('p', { class: 'rule' }, h('b', {}, 'Luật: '), def.desc) : null, sky, rule);
+    : h('section', { class: 'brief paper scroll' }, h('h2', {}, 'Quái sắp tới'), foeList(app, enemies), h('p', {}, facts, warn), mode === 'challenge' ? h('p', { class: 'rule' }, h('b', {}, 'Luật: '), def.desc) : null, def.hard && def.boss ? h('p', { class: 'rule' }, h('b', {}, `Chiêu mới, ${FIERCE[def.boss].name}: `), FIERCE[def.boss].desc) : null, sky, rule);
 
   const belt = !needsLoadout(def);
   if (belt) { say.textContent = app.battle ? 'Bạn còn một trận đang dở. Vào trận mới là khép trận đó, xu đã nhặt vẫn giữ.' : 'Chợ phát cây liên tục, không cần chọn trước.'; chosen = []; }

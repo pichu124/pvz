@@ -13,18 +13,19 @@ import { today } from './daily.js';
 import { news, useNew, installApp } from '../shell.js';
 
 const bank = new Puppets();
-export const battleName = (b) => (b.mode === 'campaign' ? `Màn ${b.id}` : b.mode === 'endless' ? 'Vô tận' : b.mode === 'daily' ? `Phiên chợ ${dayText(b.id)}` : CHALLENGE[b.id]?.name || 'Thử thách');
+export const battleName = (b) => (b.mode === 'campaign' ? `Màn ${b.id}` : b.mode === 'hard' ? `Màn ${b.id} Dữ` : b.mode === 'endless' ? 'Vô tận' : b.mode === 'daily' ? `Phiên chợ ${dayText(b.id)}` : CHALLENGE[b.id]?.name || 'Thử thách');
 
 export function homeScreen(app) {
   const canvas = h('canvas', { class: 'poster', 'aria-hidden': 'true' });
   const own = decorOf(app.save.badges);
-  const saved = app.battle, next = nextLevel(app.save), fresh = !Object.keys(app.save.levels).length;
+  const saved = app.battle, next = nextLevel(app.save), wild = !next && nextLevel(app.save, 'hard'), fresh = !Object.keys(app.save.levels).length;
   const tap = (name, params) => () => { app.audio.ui('open'); app.go(name, params); };
 
   const main = saved
     ? { t: 'Chơi tiếp', sub: `${battleName(saved)}, ${saved.state.wave.index ? `đợt ${saved.state.wave.index}` : 'chưa vào đợt'}`, go: tap('battle', { resume: saved }) }
     : fresh ? { t: 'Bắt đầu', sub: LEVEL['1-1'].name, go: tap('battle', { mode: 'campaign', id: '1-1', loadout: ['sen', 'ot'] }) }
       : next ? { t: 'Chơi tiếp', sub: `Màn ${next.id}: ${next.name}`, go: tap('loadout', { mode: 'campaign', id: next.id }) }
+        : wild ? { t: 'Chơi tiếp', sub: `Vườn Dữ, màn ${wild.id}`, go: tap('loadout', { mode: 'hard', id: wild.id }) }
         : { t: 'Chơi tiếp', sub: 'Vô tận', go: tap('loadout', { mode: 'endless', id: ENDLESS.id }) };
 
   const link = (text, icon, go, note) => h('button', { type: 'button', class: 'btn plank', on: { click: go } }, svg(ICON[icon]), h('span', { class: 'btn-t' }, text), note && h('small', {}, note));

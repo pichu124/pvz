@@ -1,5 +1,6 @@
 // Bốn trùm. Mỗi đòn chạy qua các pha (e.ph): báo trước, ra đòn, lui về; hết pha thì đi và ăn như quái thường.
 import { COLS, rnd, pickOne, at, isTrap, isWall, touching, clamp, REACH_FRONT } from './util.js';
+import { FIERCE } from '../data/hard.js';
 import { damagePlant } from './combat.js';
 import { spawnEnemy, hpMulAt } from './waves.js';
 import { pace } from './enemies.js';
@@ -48,6 +49,29 @@ function stomp(c, e, k) {
   }
 }
 
+/** Chiêu thêm của trùm ở Vườn Dữ, ra kèm đòn quen thuộc. */
+function fierce(c, e) {
+  const { s } = c, f = s.def.rules?.fierce && FIERCE[e.id];
+  if (!f) return;
+  if (f.bind) {
+    const free = s.plants.filter((p) => !p.dead && !isTrap(p) && p.stunT <= 0);
+    for (let i = 0; i < f.bind && free.length; i++) {
+      const p = free.splice(Math.floor(rnd(s) * free.length), 1)[0];
+      p.stunT = f.time;
+      skill(c, e, 'bind', { row: p.row, x: p.col + 0.5, plant: p.uid });
+    }
+  } else if (f.shield) {
+    for (const q of s.enemies) {
+      if (q.dead || q.boss || q.shell > 0) continue;
+      q.shield = Math.max(q.shield, f.shield); q.maxShield = Math.max(q.maxShield, f.shield);
+      skill(c, e, 'bubble', { row: q.row, x: q.x, foe: q.uid });
+    }
+  } else if (f.steal) {
+    const n = Math.min(f.max, Math.floor(s.sun * f.steal));
+    if (n > 0) { s.sun -= n; skill(c, e, 'steal', { n, row: e.trow, x: e.tcol + 0.5 }); }
+  }
+}
+
 function startSkill(c, e, k) {
   const { s } = c;
   e.skT = k.every;
@@ -85,6 +109,7 @@ function dashSwoop(c, e, k) {
   skill(c, e, 'swoop', { row: e.trow, col: e.tcol, x: e.tcol + 0.5 });
   const p = at(c, e.trow, e.tcol);
   if (p && !p.dead && !isTrap(p)) damagePlant(c, p, k.swoop, null);
+  fierce(c, e);
   startBack(c, e, k);
 }
 
@@ -144,6 +169,7 @@ export function stepBoss(c, e, def) {
       if (!e.did && e.pt >= CAST / 2) {
         e.did = true;
         if (k.stunRange) stomp(c, e, k);
+        if (!k.warn) fierce(c, e);
         summon(c, e, k, e.id === 'vuasau');
       }
       if (e.pt >= CAST) endPhase(e);
@@ -165,7 +191,11 @@ export function stepBoss(c, e, def) {
     case 'back': {
       const f = Math.min(1, e.pt / e.stDur);
       e.x = e.bx + (e.hx - e.bx) * f;
-      if (f >= 1) endPhase(e);
+      if (f >= 1) {
+        endPhase(e);
+        const again = s.def.rules?.fierce && FIERCE[e.id]?.again;
+        if (again) { e.again = !e.again; if (e.again) e.skT = again; }
+      }
       break;
     }
   }

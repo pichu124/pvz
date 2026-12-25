@@ -1,6 +1,7 @@
 // Tiến trình ngoài trận: mở cây, mở màn, vườn ươm, thưởng. Hàm thuần, không sửa bản lưu truyền vào.
 import { PLANTS, PLANT } from './data/plants.js';
 import { LEVELS, LEVEL, ENDLESS, CHALLENGES, CHALLENGE } from './data/levels.js';
+import { HARD, HARD_LEVELS, HARD_LEVEL } from './data/hard.js';
 import { PLANT_META, HOME, HOME_BY_ID, BASE_SLOTS } from './data/nursery.js';
 import { ENEMY } from './data/enemies.js';
 import { COMBO, COMBO_COINS } from './data/combos.js';
@@ -15,6 +16,7 @@ export const newSave = () => ({
   v: 1,
   coins: 0,
   levels: {},
+  hard: {}, // sao ở Vườn Dữ
   plants: {},
   bought: [],
   home: {},
@@ -56,6 +58,7 @@ export function normalizeSave(raw) {
     v: 1,
     coins: int(raw.coins, 0, 9_999_999),
     levels: table(raw.levels, (k) => (has(LEVEL, k) ? 3 : 0)),
+    hard: table(raw.hard, (k) => (has(HARD_LEVEL, k) ? 3 : 0)),
     plants: table(raw.plants, (k) => (known(k) ? PLANT_META.max : 0)),
     bought: ids(raw.bought, (id) => known(id) && !!PLANT[id].unlock.coins),
     home: table(raw.home, (k) => (has(HOME_BY_ID, k) ? HOME_BY_ID[k].max : 0)),
@@ -88,7 +91,13 @@ export function plantState(save, id) {
 export const unlocked = (save) => PLANTS.filter((p) => plantState(save, p.id) === 'open').map((p) => p.id);
 export const slotCount = (save) => BASE_SLOTS + (save.home['o-cay'] || 0) * HOME_BY_ID['o-cay'].effect.slots;
 
-export function levelOpen(save, id) {
+export const hardOpen = (save) => won(save, HARD.after);
+/** Hai chiến dịch dùng chung bản đồ: thường (save.levels) và Vườn Dữ (save.hard). */
+export const campOf = (save, mode) => (mode === 'hard' ? { list: HARD_LEVELS, stars: save.hard } : { list: LEVELS, stars: save.levels });
+export const isCamp = (mode) => mode === 'campaign' || mode === 'hard';
+
+export function levelOpen(save, id, mode) {
+  if (mode === 'hard') { const i = HARD_LEVELS.findIndex((l) => l.id === id); return hardOpen(save) && i >= 0 && (i === 0 || save.hard[id] > 0 || save.hard[HARD_LEVELS[i - 1].id] > 0); }
   const i = LEVELS.findIndex((l) => l.id === id);
   return i === 0 || (i > 0 && (won(save, id) || won(save, LEVELS[i - 1].id)));
 }
@@ -97,8 +106,8 @@ export const dailyOpen = (save) => won(save, DAILY.after);
 export const endlessOpen = (save) => won(save, ENDLESS.unlockAfter);
 
 /** Màn nên chơi tiếp: màn đầu tiên đã mở mà chưa thắng; xong hết thì null. */
-export const nextLevel = (save) => LEVELS.find((l) => !won(save, l.id)) || null;
-export const levelAfter = (id) => LEVELS[LEVELS.findIndex((l) => l.id === id) + 1] || null;
+export const nextLevel = (save, mode) => { const c = campOf(save, mode); return c.list.find((l) => !(c.stars[l.id] > 0)) || null; };
+export const levelAfter = (id, mode) => { const { list } = campOf(newSave(), mode); return list[list.findIndex((l) => l.id === id) + 1] || null; };
 
 export function buyPlant(save, id) {
   const st = has(PLANT, id) ? plantState(save, id) : null;
@@ -170,13 +179,13 @@ export function applyResult(save, { mode, id, result }) {
   const next = { ...save, endless: { ...save.endless } };
   const gained = { coins: Math.max(0, Math.round(result.coins || 0)), stars: 0, plants: [], first: false, record: false };
 
-  if (mode === 'campaign' && result.won) {
-    const old = save.levels[id] || 0, stars = Math.min(3, Math.max(1, result.stars || 1));
+  if (isCamp(mode) && result.won) {
+    const key = mode === 'hard' ? 'hard' : 'levels', old = save[key][id] || 0, stars = Math.min(3, Math.max(1, result.stars || 1));
     gained.first = old === 0;
     gained.stars = Math.max(0, stars - old);
-    if (!gained.first) gained.coins -= Math.round(LEVEL[id].reward * (1 - REPLAY_RATE));
+    if (!gained.first) gained.coins -= Math.round(defAt(mode, id).reward * (1 - REPLAY_RATE));
     gained.coins += gained.stars * STAR_COINS;
-    next.levels = { ...save.levels, [id]: Math.max(old, stars) };
+    next[key] = { ...save[key], [id]: Math.max(old, stars) };
   } else if (mode === 'challenge' && result.won) {
     gained.first = !save.challenges[id];
     if (!gained.first) gained.coins -= Math.round(CHALLENGE[id].reward * (1 - REPLAY_RATE));
@@ -200,7 +209,8 @@ export function applyResult(save, { mode, id, result }) {
   return { save: done, gained };
 }
 
-const defAt = (mode, id) => (mode === 'campaign' ? LEVEL[id] : mode === 'challenge' ? CHALLENGE[id] : mode === 'daily' ? dailyDef(id) : ENDLESS);
+/** Đề của một trận theo chế độ. */
+export const defAt = (mode, id) => (mode === 'campaign' ? LEVEL[id] : mode === 'hard' ? HARD_LEVEL[id] : mode === 'challenge' ? CHALLENGE[id] : mode === 'daily' ? dailyDef(id) : ENDLESS);
 
 /** Trao mọi huy hiệu vừa đủ điều kiện, kèm xu. battle: { r, mode, def } khi vừa xong trận; không có thì chỉ xét loại đếm dần. */
 export function award(save, battle = null) {

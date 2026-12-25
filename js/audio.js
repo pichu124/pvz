@@ -897,6 +897,9 @@ export function cuesFor(e, mem = {}, now = 0) {
     case 'bossSkill': {
       const s = DRAW[`gam-${e.id}`] ? `gam-${e.id}` : 'gam-vuasau';
       if (e.kind === 'dazed') return [{ s: 'trung-dua', g: 0.8 }, { s: 'nhay', g: 0.6, d: 0.12 }, { s: 'dong-bang', g: 0.45, d: 0.22 }]; // đâm đầu choáng váng: tin vui cho người chơi
+      if (e.kind === 'bind') return [{ s: 'giay', g: 0.7, r: 0.8 }];
+      if (e.kind === 'bubble') return [{ s: 'chan', g: 0.5, r: 1.4 }];
+      if (e.kind === 'steal') return [{ s: 'xu', g: 0.6, r: 0.7 }];
       if (e.kind === 'summon' || e.kind === 'shield') return [{ s, g: 0.55, r: 1.14 }, ...(e.kind === 'shield' ? [{ s: 'chan', g: 0.6, d: 0.1 }] : [])];
       return [{ s, g: 0.8 }, { s: 'cai', g: 0.6 }];
     }

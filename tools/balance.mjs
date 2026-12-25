@@ -1,6 +1,6 @@
 // Đo độ khó: cho người chơi giả đi hết chiến dịch theo thứ tự, mua Vườn ươm bằng đúng số xu kiếm được.
 //
-//   node tools/balance.mjs [--seeds 24] [--no-upgrades] [--no-nursery] [--only campaign,challenge,endless]
+//   node tools/balance.mjs [--seeds 24] [--no-upgrades] [--no-nursery] [--only campaign,hard,challenge,endless]
 //                          [--patch thu.mjs] [--jobs 4] [--first 1] [--json]
 //
 // --patch: file mjs có export default (data) => {...}; sửa thẳng LEVELS, PLANTS... trong bộ nhớ để thử số mới,
@@ -14,6 +14,7 @@ import { resolve } from 'node:path';
 import * as plants from '../js/data/plants.js';
 import * as enemies from '../js/data/enemies.js';
 import * as levels from '../js/data/levels.js';
+import * as hard from '../js/data/hard.js';
 import * as cards from '../js/data/cards.js';
 import * as nursery from '../js/data/nursery.js';
 import { newSave, applyResult, unlocked, plantState, slotCount, buyPlant, upPlant, upHome } from '../js/meta.js';
@@ -64,11 +65,11 @@ export function shop(save, bag, used) {
 
 function journey(seed, o) {
   let save = newSave();
-  const bag = { kept: 0 }, out = { seed, levels: {}, challenges: {}, endless: {} };
+  const bag = { kept: 0 }, out = { seed, levels: {}, hard: {}, challenges: {}, endless: {} };
   let used = ['sen', 'ot'];
   const battle = (mode, def, garden, at) => {
     const loadout = chooseLoadout(def, unlocked(save), slotCount(save));
-    if (mode === 'campaign') used = loadout;
+    if (mode === 'campaign' || mode === 'hard') used = loadout;
     return playBattle({ mode, def, garden, loadout, meta: { plants: save.plants, home: save.home }, seed: seed * 1009 + at }, { upgrades: o.upgrades });
   };
   const only = o.only.split(',');
@@ -76,12 +77,12 @@ function journey(seed, o) {
     if (only.includes('challenge')) CHALLENGES.forEach((c, i) => { if (c.after === id) out.challenges[c.id] = battle('challenge', c, c.garden, 5000 + i * 17); });
     if (only.includes('endless')) for (const [tag, at] of [['sau khu 1', '1-5'], ['sau khu 2', '2-5'], ['sau khu 4', '4-5']]) if (at === id) out.endless[tag] = battle('endless', ENDLESS, 'vuon', 7000 + at.charCodeAt(0));
   };
-  LEVELS.forEach((def, li) => {
+  const camp = (mode, book, field, base) => (def, li) => {
     const rec = { tries: 0, first: false, stuck: false, plays: [] };
     for (let t = 0; t < TRIES; t++) {
       if (o.nursery) save = shop(save, bag, used);
-      const r = battle('campaign', def, def.garden, li * 31 + t);
-      const got = applyResult(save, { mode: 'campaign', id: def.id, result: r });
+      const r = battle(mode, def, def.garden, base + li * 31 + t);
+      const got = applyResult(save, { mode, id: def.id, result: r });
       save = got.save;
       bag.kept += got.gained.coins * 0.5;
       rec.tries++;
@@ -89,11 +90,13 @@ function journey(seed, o) {
       if (t === 0) rec.first = r.won;
       if (r.won) break;
     }
-    if (!save.levels[def.id]) { rec.stuck = true; save = { ...save, levels: { ...save.levels, [def.id]: 1 } }; } // kẹt hẳn thì vẫn cho đi tiếp để đo màn sau
+    if (!save[field][def.id]) { rec.stuck = true; save = { ...save, [field]: { ...save[field], [def.id]: 1 } }; } // kẹt hẳn thì vẫn cho đi tiếp để đo màn sau
     rec.nursery = Object.values(save.plants).reduce((a, b) => a + b, 0);
-    out.levels[def.id] = rec;
-    sides(def.id);
-  });
+    out[book][def.id] = rec;
+    if (mode === 'campaign') sides(def.id);
+  };
+  LEVELS.forEach(camp('campaign', 'levels', 'levels', 0));
+  if (only.includes('hard')) hard.HARD_LEVELS.forEach(camp('hard', 'hard', 'hard', 9000));
   out.end = { coins: save.coins, plants: save.plants, home: save.home, bought: save.bought };
   return out;
 }
@@ -101,7 +104,7 @@ function journey(seed, o) {
 async function applyPatch(o) {
   if (!o.patch) return;
   const mod = await import(pathToFileURL(resolve(o.patch)).href);
-  mod.default({ ...plants, ...enemies, ...levels, ...cards, ...nursery });
+  mod.default({ ...plants, ...enemies, ...levels, ...hard, ...cards, ...nursery });
 }
 
 const direct = isMainThread && process.argv[1] === fileURLToPath(import.meta.url);
@@ -125,11 +128,11 @@ function report(runs, o) {
   const median = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
   const pad = (v, n) => String(v).padStart(n), line = (...c) => console.log(c.join(' '));
   console.log(`\n${o.seeds} người chơi giả, nâng cấp trong trận: ${o.upgrades ? 'có' : 'KHÔNG'}, vườn ươm: ${o.nursery ? 'có' : 'KHÔNG'}${o.patch ? `, số thử: ${o.patch}` : ''}`);
-  if (o.only.includes('campaign')) {
+  for (const [name, list, book] of [['campaign', LEVELS, 'levels'], ['hard', hard.HARD_LEVELS, 'hard']]) if (o.only.includes(name)) {
     line('màn ', pad('thắng', 6), pad('lượt', 5), pad('kẹt', 4), pad('sao', 4), pad('trâu', 5), pad('mất cây', 8), pad('phút', 5), pad('xu', 5), pad('nâng', 5), pad('nắng', 6), pad('ươm', 4));
     let g = [];
-    LEVELS.forEach((def, i) => {
-      const rs = runs.map((r) => r.levels[def.id]), firsts = rs.map((r) => r.plays[0]), wins = rs.flatMap((r) => r.plays.filter((p) => p.won));
+    list.forEach((def, i) => {
+      const rs = runs.map((r) => r[book][def.id]), firsts = rs.map((r) => r.plays[0]), wins = rs.flatMap((r) => r.plays.filter((p) => p.won));
       g.push(avg(rs.map((r) => +r.first)));
       line(def.id.padEnd(4), pad(pct(g.at(-1)), 6), pad(avg(rs.map((r) => r.tries)).toFixed(1), 5), pad(rs.filter((r) => r.stuck).length || '', 4), pad(avg(wins.map((p) => p.stars)).toFixed(1), 4), pad(avg(firsts.map((p) => p.buffalo)).toFixed(1), 5),
         pad(avg(firsts.map((p) => p.lost)).toFixed(1), 8), pad(avg(wins.length ? wins.map((p) => p.minutes) : firsts.map((p) => p.minutes)).toFixed(1), 5), pad(Math.round(avg(rs.map((r) => r.plays.reduce((a, p) => a + p.coins, 0)))), 5), pad(avg(firsts.map((p) => p.ups)).toFixed(0), 5), pad(avg(firsts.map((p) => p.sun)).toFixed(0), 6), pad(avg(rs.map((r) => r.nursery)).toFixed(0), 4));

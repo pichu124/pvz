@@ -17,7 +17,7 @@ import { CARD } from '../data/cards.js';
 import { PLANT } from '../data/plants.js';
 import { DAILY } from '../data/daily.js';
 import { COMBO, COMBO_COINS } from '../data/combos.js';
-import { applyResult, enemiesOf, findCombo, SPEEDS } from '../meta.js';
+import { applyResult, enemiesOf, findCombo, SPEEDS, isCamp } from '../meta.js';
 
 const DT = 1 / 60, MAX_STEPS = 5, SLOW = 0.25;
 const WHY = { nang: 'Chưa đủ nắng', hoi: 'Hạt đang hồi', day: 'Ô này có cây rồi', nuoc: 'Ô ngập chỉ trồng được Sen', chan: 'Gốc cây chắn ô này', hang: 'Hàng này chưa có đất trồng', max: 'Cây đã lên cấp cao nhất', het: 'Hết lượt rồi' };
@@ -310,7 +310,7 @@ export function battleScreen(app, params) {
     const sure = () => { app.guardTap(700); quit.replaceChildren(h('p', { class: 'grow' }, endless ? 'Dừng ở đây và tính thưởng theo số đợt đã qua?' : 'Bỏ trận này? Xu nhặt được vẫn giữ.'), button(endless ? 'Kết thúc' : 'Bỏ', () => { menu.close(); menu = null; finish(true); }, { cls: 'son' }), button('Thôi', () => { quitRow(); quit.querySelector('button').focus(); }, { cls: 'hoe' })); quit.querySelectorAll('button')[1].focus(); };
     quitRow();
     menu = modal(el, h('div', { class: 'sheet stack pause' },
-      h('div', { class: 'row' }, h('div', { class: 'grow' }, h('h2', {}, 'Tạm dừng'), h('p', {}, `${mode === 'campaign' ? `Màn ${id}. ` : ''}${def.name}, ${state.wave.index ? `đợt ${state.wave.index}${state.wave.total ? `/${state.wave.total}` : ''}` : 'chưa vào đợt'}`)), button('Chơi tiếp', () => setPause(false), { cls: 'son big', icon: ICON.play })),
+      h('div', { class: 'row' }, h('div', { class: 'grow' }, h('h2', {}, 'Tạm dừng'), h('p', {}, `${isCamp(mode) ? `Màn ${id}${def.hard ? ' Dữ' : ''}. ` : ''}${def.name}, ${state.wave.index ? `đợt ${state.wave.index}${state.wave.total ? `/${state.wave.total}` : ''}` : 'chưa vào đợt'}`)), button('Chơi tiếp', () => setPause(false), { cls: 'son big', icon: ICON.play })),
       owned.length ? h('ul', { class: 'owned', 'aria-label': 'Thẻ đang có' }, owned.map(([c, n]) => h('li', { class: `r-${CARD[c].rarity}`, title: CARD[c].desc }, h('span', { class: 'own-pic' }, cardPic(CARD[c])), h('span', {}, h('b', {}, CARD[c].name, n > 1 ? ` x${n}` : ''), h('small', {}, CARD[c].desc))))) : null,
       soundControls(app), quit), { label: 'Tạm dừng', onEsc: () => setPause(false), focus: '.big' });
     menu.el.addEventListener('keydown', (e) => { if (e.key === ' ' && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'INPUT') { e.preventDefault(); setPause(false); } });
@@ -419,7 +419,7 @@ export function battleScreen(app, params) {
     board.draw(state, [], 0, ui);
     veil.remove();
     if (document.hidden && !paused) paused = true;
-    if (paused && !menu) { paused = false; setPause(true); } else { music(); canvas.focus({ preventScroll: true }); if (state.time === 0) shout(mode === 'campaign' ? `Màn ${id}. ${def.name}` : def.name, 'open'); }
+    if (paused && !menu) { paused = false; setPause(true); } else { music(); canvas.focus({ preventScroll: true }); if (state.time === 0) shout(isCamp(mode) ? `Màn ${id}${def.hard ? ' Dữ' : ''}. ${def.name}` : def.name, 'open'); }
   }
 
   return {

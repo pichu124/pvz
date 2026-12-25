@@ -158,6 +158,7 @@ export function createBoard(canvas) {
     const q = ground.getContext('2d');
     q.setTransform(L.dpr, 0, 0, L.dpr, 0, 0);
     paintScene(q, L, scene.garden, scene.def);
+    if (scene.def?.hard) { q.globalCompositeOperation = 'multiply'; q.globalAlpha = 0.42; q.fillStyle = C.sonSang; q.fillRect(0, 0, L.w, L.h); q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; } // Vườn Dữ: trời đỏ
   }
 
   function reset() {
@@ -516,6 +517,10 @@ export function createBoard(canvas) {
       fx.pop(fx.stamp('bang', C.hoeSang, C.diep), x, y, { size: 2.6, life: 0.4 }); fx.comb(x, y, 50, 160, 14, C.diep, { life: 0.45, w: 10 });
       fx.spray('star', [C.hoeSang, C.diep], 8, x, y, { v: [180, 420], g: 420, size: 1.1, life: 0.9 }); fx.word('Choáng!', s.x, s.y - s.h * 0.9, Math.max(20, 40 * u), C.hoeSang, { life: 1.2 });
     } else if (kind === 'shield') { fx.comb(s.x + s.l * 0.5, s.y - s.h * 0.4, 30, 96, 12, C.sonSang, { life: 0.5, w: 8 }); if (s.r) s.r.b.v = 4; }
+    else if (kind === 'bind' || kind === 'bubble') { // Vườn Dữ: tơ trói cây, bọt bọc quái
+      const x = L.px(ev.x), y = L.py(ev.row) - 44 * u, c = kind === 'bind' ? C.giay : C.bang;
+      fx.ring(x, y, 62 * u, c, { life: 0.5, w: 9, sq: 1 }); fx.comb(x, y, 18, 64, 12, c, { life: 0.4, w: 6 }); fx.word(kind === 'bind' ? 'Trói!' : 'Bọt!', x, y - 46 * u, Math.max(15, 24 * u), c, { life: 0.8 });
+    } else if (kind === 'steal') fx.word(`Mất ${ev.n} nắng`, L.px(ev.x), L.py(ev.row) - 120 * u, Math.max(18, 32 * u), C.hoeSang, { life: 1.3 });
     else { // gọi quân
       fx.jolt(0.3); fx.ring(s.x, s.floor, 190 * u, fx.gore(ev.id)[0], { life: 0.55, w: 9 });
       fx.comb(s.x + s.l * 0.3, s.y - s.h * 0.55, 50, 130, 12, C.diep, { life: 0.4, w: 8 });
