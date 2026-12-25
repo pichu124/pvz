@@ -9,6 +9,8 @@ import { BADGES, BADGE } from './data/badges.js';
 import { RUN } from './data/run.js';
 import { newRun, afterBattle, payout, normalizeRun, TOTAL_STOPS } from './run.js';
 import { RAID, RAIDS, RAID_BY_ID } from './data/raid.js';
+import { MAKER } from './data/maker.js';
+import { customDef, readMap, mapKey, mapMine, mapWon } from './custom.js';
 import { DAILY, dailyDef, dailyScore, dayNumber } from './data/daily.js';
 
 export const REPLAY_RATE = 0.4; // thắng lại màn cũ được 40% thưởng
@@ -31,6 +33,7 @@ export const newSave = () => ({
   trip: { runs: 0, wins: 0, best: 0, tier: 0 }, // tier: cấp chuyến cao nhất đã mở
   duels: { wins: 0, best: {}, done: [] }, // best: điểm cao nhất theo khóa lời thách; done: lời thách đã thắng
   name: '', // tên ký dưới link gửi bạn bè
+  maps: { mine: [], won: [] }, // màn tự chế: mine là id các màn của mình, won là khóa các màn đã qua
   raids: {}, // sao ở chế độ làm quái
   combos: [],
   badges: [],
@@ -58,6 +61,8 @@ function dailyOf(x) {
   return { day: r.day, streak: int(r.streak, 0, 99_999), days: int(r.days, 0, 99_999), went: r.went === true, won: r.won === true, score: int(r.score, 0, 1e6), stars: int(r.stars, 0, 3), top: int(r.top, 0, 1e6) };
 }
 
+const mapsOf = (x) => { const r = isObj(x) ? x : {}; return { mine: ids(r.mine, (id) => !!readMap(id)).slice(0, MAKER.keep), won: ids(r.won, (k) => /^[0-9a-z]{1,8}$/.test(k)).slice(-200) }; };
+
 const DUEL_KEEP = 60; // nhớ chừng này lời thách gần nhất
 function duelsOf(x) {
   const r = isObj(x) ? x : {}, key = (k) => /^[0-9a-z]{1,8}$/.test(k);
@@ -80,6 +85,7 @@ export function normalizeSave(raw) {
     endless: { best: int(en.best, 0, 1e6), kills: int(en.kills, 0, 1e9) },
     challenges: Object.fromEntries(Object.entries(isObj(raw.challenges) ? raw.challenges : {}).filter(([k, v]) => v === true && has(CHALLENGE, k))),
     daily: dailyOf(raw.daily),
+    maps: mapsOf(raw.maps),
     raids: table(raw.raids, (id) => (has(RAID_BY_ID, id) ? 3 : 0)),
     duels: duelsOf(raw.duels),
     name: typeof raw.name === 'string' ? raw.name.slice(0, 32) : '',
@@ -123,6 +129,8 @@ export function levelOpen(save, id, mode) {
 }
 /** Màn làm quái mở lần lượt; màn đầu mở sau khi qua RAID.after. */
 export const raidOpen = (save, id) => { const n = RAIDS.findIndex((r) => r.id === id); return n === 0 ? won(save, RAID.after) : n > 0 && !!save.raids[RAIDS[n - 1].id]; };
+export { mapMine, mapWon };
+export const makerOpen = (save) => won(save, MAKER.after);
 export const challengeOpen = (save, id) => has(CHALLENGE, id) && (!CHALLENGE[id].after || won(save, CHALLENGE[id].after));
 export const dailyOpen = (save) => won(save, DAILY.after);
 export const tripOpen = (save) => won(save, RUN.after);
@@ -226,6 +234,14 @@ export function applyResult(save, { mode, id, result, def = defAt(mode, id) }) {
       gained.trip = { over: x.over, won: x.won, stops: x.run.stops, tier: x.run.tier };
       if (x.over) { const end = closeRun(save, x.run, x.won); next.run = null; next.trip = end.save.trip; gained.coins += end.gained.coins; gained.record = end.gained.record; } else next.run = x.run;
     }
+  } else if (mode === 'custom') {
+    gained.coins = Math.round(gained.coins * MAKER.coinRate);
+    if (result.won) {
+      const key = mapKey(readMap(id));
+      gained.first = !save.maps.won.includes(key);
+      if (gained.first && !mapMine(save, id)) gained.coins += MAKER.prize;
+      next.maps = { ...save.maps, won: [...save.maps.won.filter((k) => k !== key), key] };
+    }
   } else if (mode === 'raid') {
     if (result.won) {
       const old = save.raids[id] || 0, stars = Math.min(3, Math.max(1, result.stars || 1));
@@ -249,19 +265,19 @@ export function applyResult(save, { mode, id, result, def = defAt(mode, id) }) {
     next.endless = { best: Math.max(save.endless.best, waves), kills: Math.max(save.endless.kills, result.kills || 0) };
   }
 
-  next.tally = { kills: save.tally.kills + (result.kills || 0), bosses: save.tally.bosses + (result.bosses || 0) };
+  if (mode !== 'custom') next.tally = { kills: save.tally.kills + (result.kills || 0), bosses: save.tally.bosses + (result.bosses || 0) };
   gained.coins = Math.max(0, gained.coins);
   next.coins = save.coins + gained.coins;
   gained.plants = unlocked(next).filter((p) => !before.includes(p));
   // Cây vừa nhận tự vào ô trống của bộ đang dùng, khỏi quên mang đi thử.
   if (save.loadout.length) next.loadout = [...new Set([...save.loadout, ...gained.plants])].slice(0, Math.max(save.loadout.length, slotCount(next)));
-  const { save: done, got } = award(next, mode === 'raid' ? null : { r: result, mode, def });
+  const { save: done, got } = award(next, mode === 'raid' || mode === 'custom' ? null : { r: result, mode, def });
   gained.badges = got;
   return { save: done, gained };
 }
 
 /** Đề của một trận theo chế độ. */
-export const defAt = (mode, id) => (mode === 'campaign' ? LEVEL[id] : mode === 'hard' ? HARD_LEVEL[id] : mode === 'challenge' ? CHALLENGE[id] : mode === 'daily' ? dailyDef(id) : mode === 'endless' ? ENDLESS : mode === 'raid' ? RAID_BY_ID[id] : null);
+export const defAt = (mode, id) => (mode === 'campaign' ? LEVEL[id] : mode === 'hard' ? HARD_LEVEL[id] : mode === 'challenge' ? CHALLENGE[id] : mode === 'daily' ? dailyDef(id) : mode === 'endless' ? ENDLESS : mode === 'raid' ? RAID_BY_ID[id] : mode === 'custom' ? customDef(id) : null);
 
 /** Trao mọi huy hiệu vừa đủ điều kiện, kèm xu. battle: { r, mode, def } khi vừa xong trận; không có thì chỉ xét loại đếm dần. */
 export function award(save, battle = null) {

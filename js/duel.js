@@ -5,28 +5,14 @@ import { GARDEN } from './data/levels.js';
 import { PLANT_META, HOME_BY_ID } from './data/nursery.js';
 import { dailyScore } from './data/daily.js';
 import { defAt } from './meta.js';
+import { SITE, NAME_MAX, sum, pack, unpack, cleanName } from './link.js';
+import { readMap } from './custom.js';
 
-export const SITE = 'https://pichu124.github.io/pvz/';
-export const NAME_MAX = 16;
-const MODES = ['campaign', 'hard', 'challenge', 'daily', 'endless'];
+export { SITE, NAME_MAX, pack, unpack, cleanName };
+
+const MODES = ['campaign', 'hard', 'challenge', 'daily', 'endless', 'custom'];
 export const duelScore = dailyScore;
 
-/* ---- Chữ trong link: base64url của JSON, kèm tổng kiểm để biết link bị cắt cụt ---- */
-const sum = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
-export function pack(data) {
-  let bin = '';
-  for (const b of new TextEncoder().encode(JSON.stringify(data))) bin += String.fromCharCode(b);
-  const body = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  return `${body}.${sum(body)}`;
-}
-export function unpack(text) {
-  const m = /^([\w-]{4,6000})\.([0-9a-z]{1,8})$/.exec(text);
-  if (!m || sum(m[1]) !== m[2]) return null;
-  try { return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)))); } catch { return null; }
-}
-
-/** Tên người chơi gõ: bỏ ký tự điều khiển, gộp khoảng trắng, cắt ngắn. */
-export const cleanName = (x, max = NAME_MAX) => (typeof x === 'string' ? [...x.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, max).join('').trim() : '');
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const int = (x, lo, hi) => (Number.isFinite(x) ? Math.min(hi, Math.max(lo, Math.floor(x))) : lo);
 const levels = (x, table, max) => Object.fromEntries(Object.entries(x && typeof x === 'object' ? x : {}).filter(([k, v]) => has(table, k) && int(v, 0, max(k))).map(([k, v]) => [k, int(v, 0, max(k))]));
@@ -56,11 +42,13 @@ export const duelLink = (t) => `${SITE}#thach=${pack([1, t.mode, t.id, t.garden,
 /** Khóa của vé: cùng một lời thách thì chỉ thưởng một lần. */
 export const duelKey = (t) => sum(JSON.stringify([t.mode, t.id, t.garden, t.seed, t.score]));
 
-/** Đọc link, đoạn sau dấu # hoặc cả câu có link trong đó. Trả { ticket } hoặc null. */
+/** Đọc link, đoạn sau dấu # hoặc cả câu có link trong đó. Trả { ticket } (lời thách), { map: id } (màn tự chế) hoặc null. */
 export function readLink(text) {
-  const m = /#?(thach)=([\w.-]+)/.exec(String(text || '').replace(/[\u200b\n\r]/g, ''));
+  const m = /#?(thach|man)=([\w.-]+)/.exec(String(text || '').replace(/[\u200b\n\r]/g, ''));
   if (!m) return null;
-  const d = unpack(m[2].replace(/\.+$/, ''));
+  const body = m[2].replace(/\.+$/, '');
+  if (m[1] === 'man') return readMap(body) && { map: body };
+  const d = unpack(body);
   if (!Array.isArray(d) || d[0] !== 1) return null;
   const [, mode, id, garden, loadout, plants, home, seed, score, stars, name] = d, ticket = normalizeTicket({ mode, id, garden, loadout, plants, home, seed, score, stars, name });
   return ticket && { ticket };

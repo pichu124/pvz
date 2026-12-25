@@ -8,6 +8,7 @@ import { HARD_LEVEL } from './data/hard.js';
 import { CHARM } from './data/run.js';
 import { WEATHER } from './data/weather.js';
 import { dailyDef } from './data/daily.js';
+import { customDef } from './custom.js';
 import { RAID_BY_ID } from './data/raid.js';
 import { normalizeTicket } from './duel.js';
 import { disk } from './shell.js';
@@ -57,7 +58,7 @@ const all = (list, table, id = (x) => x.id) => Array.isArray(list) && list.every
 export function checkBattle(b) {
   const s = b && b.state;
   const ok = s && s.v === 1 && s.status === 'play' && s.wave && s.def && s.cards && GARDEN[s.garden]
-    && (b.mode === 'endless' || b.mode === 'run' || (b.mode === 'raid' && RAID_BY_ID[b.id] && s.raid) || (b.mode === 'duel' && normalizeTicket(s.def.duel)) || (b.mode === 'campaign' && LEVEL[b.id]) || (b.mode === 'hard' && HARD_LEVEL[b.id]) || (b.mode === 'challenge' && CHALLENGE[b.id]) || (b.mode === 'daily' && typeof b.id === 'string' && dailyDef(b.id)))
+    && (b.mode === 'endless' || b.mode === 'run' || (b.mode === 'custom' && customDef(b.id)) || (b.mode === 'raid' && RAID_BY_ID[b.id] && s.raid) || (b.mode === 'duel' && normalizeTicket(s.def.duel)) || (b.mode === 'campaign' && LEVEL[b.id]) || (b.mode === 'hard' && HARD_LEVEL[b.id]) || (b.mode === 'challenge' && CHALLENGE[b.id]) || (b.mode === 'daily' && typeof b.id === 'string' && dailyDef(b.id)))
     && all(s.def.charms || [], CHARM, (x) => x) && (!s.weather || WEATHER[s.weather.kind]) && all(s.plants, PLANT) && all(s.slots.filter((x) => !x.foe), PLANT) && all(s.slots.filter((x) => x.foe), ENEMY) && all(s.enemies, ENEMY) && all(s.queue, ENEMY)
     && all(Object.keys(s.cards.owned || {}), CARD, (x) => x) && all(s.cards.offer || [], CARD, (x) => x);
   return ok ? b : null;

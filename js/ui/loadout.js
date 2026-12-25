@@ -6,6 +6,7 @@ import { foeList, gardenText, plantField } from './bits.js';
 import { PLANTS, PLANT } from '../data/plants.js';
 import { GARDENS, GARDEN } from '../data/levels.js';
 import { unlocked, slotCount, suggestLoadout, enemiesOf, defAt, isCamp, plantState, nurseryStats } from '../meta.js';
+import { leaveMap } from './maker.js';
 import { FIERCE } from '../data/hard.js';
 import { HOME_BY_ID } from '../data/nursery.js';
 import { WEATHER } from '../data/weather.js';
@@ -26,7 +27,7 @@ export function loadoutScreen(app, { mode, id }) {
   if (!chosen.length) chosen = suggestLoadout(app.save, def, slots);
   let garden = def.garden || app.params.garden || 'vuon';
 
-  const back = () => app.go(isCamp(mode) ? 'map' : mode === 'challenge' ? 'challenges' : 'home', isCamp(mode) ? { id, mode } : {});
+  const back = () => mode === 'custom' ? leaveMap(app, id) : app.go(isCamp(mode) ? 'map' : mode === 'challenge' ? 'challenges' : 'home', isCamp(mode) ? { id, mode } : {});
   const title = isCamp(mode) ? `${id}${mode === 'hard' ? ' Dữ' : ''}. ${def.name}` : def.name;
   const grid = h('div', { class: 'packs', role: 'group', 'aria-label': 'Cây đã mở' }), tray = h('ol', { class: 'tray-slots', 'aria-label': 'Cây mang theo' });
   const say = h('p', { class: 'say', 'aria-live': 'polite' });

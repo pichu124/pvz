@@ -9,6 +9,9 @@ import { ENDLESS } from '../data/levels.js';
 import { levelAfter, isCamp, plantState, PLANTS, HOME } from '../meta.js';
 import { PLANT_META } from '../data/nursery.js';
 import { defOf } from './loadout.js';
+import { leaveMap, shareMap } from './maker.js';
+import { readMap } from '../custom.js';
+import { mapMine } from '../meta.js';
 import { dareButton } from './duel.js';
 import { duelBattle } from '../duel.js';
 import { RAIDS } from '../data/raid.js';
@@ -29,11 +32,11 @@ const TIP = {
 };
 
 export function resultScreen(app, { mode, id, def: given, garden, result, gained, ticket, upgrades = 0, before }) {
-  const def = given || defOf(mode, id), trip = gained.trip, duel = gained.duel, raid = mode === 'raid', camp = isCamp(mode), won = result.won, endless = mode === 'endless', daily = mode === 'daily';
+  const def = given || defOf(mode, id), trip = gained.trip, duel = gained.duel, raid = mode === 'raid', custom = mode === 'custom', own = custom && mapMine(app.save, id), camp = isCamp(mode), won = result.won, endless = mode === 'endless', daily = mode === 'daily';
   const next = raid ? (won && RAIDS[RAIDS.findIndex((r) => r.id === id) + 1]) || null : camp && won ? levelAfter(id, mode) : null;
   const again = () => (trip ? app.go('trip') : raid ? app.go('battle', { mode, id }) : duel ? app.go('battle', duelBattle(def.duel)) : daily ? app.go('battle', { mode, id, loadout: def.rules.belt ? [] : def.loadout, garden: def.garden }) : app.go(def.rules?.belt ? 'battle' : 'loadout', def.rules?.belt ? { mode, id, loadout: [] } : { mode, id, garden }));
-  const home = () => app.go(raid ? 'challenges' : trip || duel ? 'home' : camp ? 'map' : mode === 'challenge' ? 'challenges' : daily ? 'daily' : 'home', raid ? { tab: 'quai' } : camp ? { id: next?.id || id, mode } : {});
-  const title = trip ? (trip.won ? 'Trọn chuyến, về tới nhà!' : 'Chuyến đi dở dang') : raid ? (won ? 'Phá tan vườn rồi!' : 'Vườn vẫn đứng') : duel ? (duel.beat ? 'Thắng kèo rồi!' : 'Chưa vượt được') : daily && !won && gained.record && gained.streak ? 'Đã điểm danh!' : endless ? (gained.record ? 'Kỷ lục mới!' : 'Hết một phiên') : won ? (def.boss ? `Hạ ${ENEMY[def.boss].name}!` : 'Giữ được vườn!') : 'Vườn thất thủ';
+  const home = () => custom ? leaveMap(app, id) : app.go(raid ? 'challenges' : trip || duel ? 'home' : camp ? 'map' : mode === 'challenge' ? 'challenges' : daily ? 'daily' : 'home', raid ? { tab: 'quai' } : camp ? { id: next?.id || id, mode } : {});
+  const title = trip ? (trip.won ? 'Trọn chuyến, về tới nhà!' : 'Chuyến đi dở dang') : own && won ? 'Qua rồi, gửi đi thôi!' : raid ? (won ? 'Phá tan vườn rồi!' : 'Vườn vẫn đứng') : duel ? (duel.beat ? 'Thắng kèo rồi!' : 'Chưa vượt được') : daily && !won && gained.record && gained.streak ? 'Đã điểm danh!' : endless ? (gained.record ? 'Kỷ lục mới!' : 'Hết một phiên') : won ? (def.boss ? `Hạ ${ENEMY[def.boss].name}!` : 'Giữ được vườn!') : 'Vườn thất thủ';
 
   const seals = h('div', { class: 'big-seals', role: 'img', 'aria-label': `${result.stars} trên 3 sao` }, [0, 1, 2].map(() => seal(false)));
   const count = h('b', {}, '0');
@@ -49,9 +52,9 @@ export function resultScreen(app, { mode, id, def: given, garden, result, gained
     next ? button('Màn tiếp', () => { app.audio.ui('open'); app.go(raid ? 'battle' : 'loadout', { mode, id: next.id }); }, { cls: 'son big' }) : null,
     button(trip ? 'Chuyến mới' : duel ? 'Đấu lại' : won || endless ? 'Chơi lại' : 'Thử lại', () => { app.audio.ui('open'); again(); }, { cls: next ? 'hoe' : 'son big' }),
     daily ? bragButton(app, () => el, def, { score: gained.score, stars: result.stars, streak: dailyState(app.save, id).streak }) : null,
-    ticket?.score ? dareButton(app, () => el, ticket) : null,
-    daily || duel || raid ? null : button('Vườn ươm', () => { app.audio.ui('open'); app.go('nursery', { from: camp ? 'map' : 'home' }); }, { cls: 'hoe', icon: canSpend(app.save) ? ICON.up : null }),
-    button(camp ? 'Bản đồ' : mode === 'challenge' ? 'Thử thách' : raid ? 'Các vườn khác' : daily ? 'Phiên chợ' : 'Trang chủ', () => { app.audio.ui('tap'); home(); }));
+    own && won ? button('Gửi bạn', () => { app.audio.ui('tap'); shareMap(app, el, readMap(id)); }, { cls: 'hoe', icon: ICON.horn }) : ticket?.score ? dareButton(app, () => el, ticket) : null,
+    daily || duel || raid || own ? null : button('Vườn ươm', () => { app.audio.ui('open'); app.go('nursery', { from: camp ? 'map' : 'home' }); }, { cls: 'hoe', icon: canSpend(app.save) ? ICON.up : null }),
+    button(camp ? 'Bản đồ' : mode === 'challenge' ? 'Thử thách' : raid ? 'Các vườn khác' : custom ? (own ? 'Màn của tôi' : 'Quay lại') : daily ? 'Phiên chợ' : 'Trang chủ', () => { app.audio.ui('tap'); home(); }));
 
   const hero = raid && won ? enemyFig(def.raid.foes.at(-1), {}, { live: true, cls: 'hero' }) : won || endless ? plantFig(before?.hero || 'ot', { level: 3, branch: 'a' }, { live: true, act: { state: 'attack', every: 1.6, dur: 0.5 }, cls: 'hero' }) : enemyFig(before?.killer || 'sau', { state: 'eat' }, { live: true, cls: 'hero foe' });
   const el = h('main', { class: `scr result ${(duel ? duel.beat : won || gained.record) ? 'win' : 'lose'}`, 'aria-label': title },

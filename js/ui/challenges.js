@@ -7,6 +7,7 @@ import { stars } from './bits.js';
 import { CHALLENGES, raidOpen, challengeOpen, REPLAY_RATE } from '../meta.js';
 import { TET_LEVELS, tetSeason, tetLine } from '../data/tet.js';
 import { pasteBox } from './duel.js';
+import { mapCards } from './maker.js';
 import { today } from './daily.js';
 import { int } from './format.js';
 
@@ -47,9 +48,10 @@ export function challengesScreen(app, { tab = 'thu' } = {}) {
   const box = h('div', { class: 'chal-list scroll' }), bar = h('div', { class: 'nur-tabs' });
   const show = (t) => {
     app.params = { tab: (tab = t) };
-    bar.replaceChildren(tabs([['thu', 'Thử thách'], ['quai', 'Làm quái']], tab, (x) => { app.audio.ui('tap'); show(x); }, 'Thử thách'));
-    box.replaceChildren(...(tab === 'quai' ? RAIDS.map(raid) : [...list, pasteBox(app)])); box.scrollTop = 0;
+    bar.replaceChildren(tabs([['thu', 'Thử thách'], ['quai', 'Làm quái'], ['che', 'Tự chế']], tab, (x) => { app.audio.ui('tap'); show(x); }, 'Thử thách'));
+    box.replaceChildren(...(tab === 'quai' ? RAIDS.map(raid) : tab === 'che' ? [...mapCards(app, () => el), pasteBox(app)] : [...list, pasteBox(app)])); box.scrollTop = 0;
   };
   show(tab);
-  return { el: h('main', { class: 'scr chals f-cham', 'aria-label': 'Thử thách' }, app.beam('Thử thách', back), h('div', { class: 'chal-wrap' }, bar, box)), back };
+  const el = h('main', { class: 'scr chals f-cham', 'aria-label': 'Thử thách' }, app.beam('Thử thách', back), h('div', { class: 'chal-wrap' }, bar, box));
+  return { el, back };
 }

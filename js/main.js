@@ -18,12 +18,13 @@ import { resultScreen } from './ui/result.js';
 import { nurseryScreen } from './ui/nursery.js';
 import { challengesScreen } from './ui/challenges.js';
 import { dailyScreen } from './ui/daily.js';
+import { makerScreen, mapScreen as mapViewScreen } from './ui/maker.js';
 import { duelScreen, openLink } from './ui/duel.js';
 import { tripScreen } from './ui/trip.js';
 import { almanacScreen } from './ui/almanac.js';
 import { settingsScreen } from './ui/settings.js';
 
-const SCREENS = { home: homeScreen, map: mapScreen, loadout: loadoutScreen, battle: battleScreen, result: resultScreen, nursery: nurseryScreen, challenges: challengesScreen, daily: dailyScreen, trip: tripScreen, duel: duelScreen, almanac: almanacScreen, settings: settingsScreen };
+const SCREENS = { home: homeScreen, map: mapScreen, loadout: loadoutScreen, battle: battleScreen, result: resultScreen, nursery: nurseryScreen, challenges: challengesScreen, daily: dailyScreen, trip: tripScreen, duel: duelScreen, maker: makerScreen, mapview: mapViewScreen, almanac: almanacScreen, settings: settingsScreen };
 const root = document.getElementById('app');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const SILENT = { unlock() {}, play() {}, ui() {}, music() {}, setLevels() {}, suspend() {}, resume() {} };
@@ -143,7 +144,7 @@ function start(saved) {
   root.querySelector('.boot')?.remove();
 }
 
-/** Mở bằng link bạn bè gửi (#thach=...): đọc xong thì xóa khỏi thanh địa chỉ, tải lại trang không bị hỏi lần nữa. */
+/** Mở bằng link bạn bè gửi (#thach=..., #man=...): đọc xong thì xóa khỏi thanh địa chỉ, tải lại trang không bị hỏi lần nữa. */
 function hashLink() {
   const text = location.hash;
   if (!/^#[a-z]+=/.test(text)) return;

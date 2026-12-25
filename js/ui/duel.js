@@ -59,7 +59,7 @@ export function openLink(app, text) {
   const got = readLink(text);
   if (!got) return false;
   app.screen?.hide?.();
-  app.go('duel', got);
+  if (got.map) app.go('mapview', { id: got.map }); else app.go('duel', got);
   return true;
 }
 /** Ô dán link, cho người chơi trên app: link bấm vào sẽ mở trình duyệt chứ không mở app. */

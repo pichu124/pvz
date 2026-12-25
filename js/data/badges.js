@@ -4,6 +4,7 @@
 // c = { s: bản lưu sau trận, open: số cây đã mở, r: kết quả trận, mode, def }. Ngoài trận thì chỉ có s và open.
 // decor: đồ trang trí hiện lên ở tranh bìa trang chủ (js/render/scenery/decor.js).
 import { LEVELS, CHALLENGES, TET_LEVELS } from './levels.js';
+import { mapWon } from '../custom.js';
 import { HARD_LEVELS } from './hard.js';
 import { PLANTS, PLANT } from './plants.js';
 import { PLANT_META } from './nursery.js';
@@ -66,6 +67,7 @@ export const BADGES = [
 
   { id: 'nhap-vai', name: 'Nhập Vai', desc: 'Phá được vườn đầu tiên khi làm quái', coins: 40, tier: 'dong', pic: ['enemy', 'sau'], of: ({ s }) => [Math.min(1, Object.keys(s.raids).length), 1] },
   { id: 'pha-lang', name: 'Phá Làng Phá Xóm', desc: 'Phá hết 10 vườn khi làm quái', coins: 250, tier: 'vang', pic: ['enemy', 'heo'], of: ({ s }) => [Object.keys(s.raids).length, 10] },
+  { id: 'tho-ve', name: 'Tay Thợ Vườn', desc: 'Tự chế một màn và tự qua được', coins: 60, tier: 'bac', pic: ['item', 'ghe'], of: ({ s }) => [s.maps.mine.some((id) => mapWon(s, id)) ? 1 : 0, 1] },
   { id: 'du-cay', name: 'Đủ Mặt Cây', desc: 'Mở được mọi loại cây', coins: 120, tier: 'bac', pic: ['plant', 'chanh'], of: ({ open }) => [open, PLANTS.length] },
   { id: 'cay-cap-10', name: 'Cây Quý', desc: `Nâng một cây lên cấp ${PLANT_META.max} ở Vườn ươm`, coins: 150, tier: 'vang', pic: ['icon', 'pot'], of: ({ s }) => [Math.max(0, ...Object.values(s.plants)), PLANT_META.max] },
   { id: 'gap-het', name: 'Quen Mặt', desc: 'Gặp đủ mọi loại quái và trùm', coins: 100, tier: 'bac', pic: ['enemy', 'buom'], of: ({ s }) => [s.seen.enemies.length, ENEMIES.length + BOSSES.length] },
