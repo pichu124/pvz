@@ -32,6 +32,7 @@ export function settingsScreen(app) {
   const imp = button('Nhập mã', () => {
     const s = importCode(code.value);
     if (!s) { app.audio.ui('deny'); note.textContent = code.value.trim() ? 'Mã không đúng. Chép lại đủ từ đầu tới cuối, bắt đầu bằng GV1.' : 'Dán mã vào ô trước đã.'; return; }
+    app.guardTap(700);
     note.replaceChildren(`Mã này có ${starTotal(s)} sao, ${int(s.coins)} xu và sẽ thay tiến trình hiện tại. `, button('Thay luôn', () => { app.keepBattle(null); app.update(s); app.audio.ui('buy'); app.go('home'); app.toast('Đã nạp tiến trình'); }, { cls: 'son' }));
   });
 
@@ -39,6 +40,7 @@ export function settingsScreen(app) {
   const calmZone = () => zone.replaceChildren(h('p', {}, 'Xóa hết sao, xu và cây đã nâng trên máy này.'), button('Chơi lại từ đầu', ask));
   function ask() {
     app.audio.ui('tap');
+    app.guardTap(700);
     zone.replaceChildren(h('p', {}, h('b', {}, 'Xóa thật không? Không lấy lại được, trừ khi đã cất mã lưu.')), h('div', { class: 'row' }, button('Giữ lại', calmZone, { cls: 'hoe' }), button('Xóa hết', () => { app.keepBattle(null); app.update({ ...newSave(), settings: app.save.settings }); app.go('home'); app.toast('Vườn đã về như mới'); }, { cls: 'son' })));
     zone.querySelector('button').focus();
   }
@@ -48,6 +50,6 @@ export function settingsScreen(app) {
     h('section', { class: 'paper stack' }, h('h2', {}, 'Âm thanh và chuyển động'), soundControls(app)),
     h('section', { class: 'paper stack' }, h('h2', {}, 'Mã lưu'), h('p', {}, app.persistent ? 'Tiến trình tự lưu trên máy này. Lấy mã để chép sang máy khác.' : 'Trình duyệt đang chặn lưu trên máy. Lấy mã trước khi đóng trang để không mất tiến trình.'), code, h('div', { class: 'row' }, exp, imp), note),
     h('section', { class: 'paper stack' }, h('h2', {}, 'Bắt đầu lại'), zone),
-    h('section', { class: 'paper stack keys' }, h('h2', {}, 'Phím tắt trong trận'), h('dl', {}, [['1 đến 9', 'chọn hạt'], ['Mũi tên, Enter', 'chọn ô, trồng'], ['U', 'nâng cây đang chọn'], ['S', 'xẻng'], ['N', 'gọi đợt sớm'], ['F', 'đổi tốc độ'], ['Dấu cách', 'tạm dừng'], ['Esc', 'đóng']].flatMap(([a, b]) => [h('dt', {}, a), h('dd', {}, b)])))));
+    h('section', { class: 'paper stack keys' }, h('h2', {}, 'Phím tắt trong trận'), h('dl', {}, [['1 đến 9', 'chọn hạt'], ['Mũi tên', 'đi trên sân, nhặt nắng'], ['Enter', 'trồng, mở bảng nâng cây'], ['U', 'nâng cây đang chọn'], ['S', 'xẻng'], ['N', 'gọi đợt sớm'], ['F', 'đổi tốc độ'], ['Dấu cách', 'tạm dừng'], ['Esc', 'đóng']].flatMap(([a, b]) => [h('dt', {}, a), h('dd', {}, b)])))));
   return { el, back };
 }

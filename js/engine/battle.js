@@ -9,11 +9,14 @@ import { stepPlants, spawnSun } from './plants.js';
 import { stepShots, stepPuddles } from './shots.js';
 import { stepEnemies, stepBuffalo } from './enemies.js';
 import { flushBooms, sweep } from './combat.js';
-import { stepWaves, firstWait, describeNext } from './waves.js';
+import { stepWaves, firstWait, describeNext, callBlock, openWaves } from './waves.js';
 import { takeSun } from './actions.js';
 
 export { effective } from './stats.js';
 export { canPlace, place, upgrade, upgradeInfo, sell, pickSun, pickCard, rerollCards, callWave } from './actions.js';
+
+/** Nút Gọi sớm có bấm được lúc này không. */
+export const canCallWave = (s) => s.status === 'play' && !s.cards.offer && callBlock(s) === null;
 
 const MAX_DT = 1 / 20;
 const BELT_START = 2;
@@ -21,6 +24,7 @@ const BELT_START = 2;
 export function createBattle({ mode, def, garden, loadout = [], meta = {}, seed = 1 }) {
   def = JSON.parse(JSON.stringify(def)); // state giữ bản riêng để lưu trận dở và không đụng dữ liệu gốc
   const rules = def.rules || {}, rows = def.rows.slice(), sky = GARDEN[def.garden || garden];
+  Object.assign(def, def.cells?.[sky.id]); // vô tận: ô ngập, gốc cây tùy vườn được chọn
   let ids = rules.belt ? Object.keys(rules.belt.pool) : [...new Set(loadout)].filter((id) => PLANT[id] && !(rules.ban || []).includes(id));
   if (rules.slots) ids = ids.slice(0, rules.slots);
   const s = {
@@ -91,5 +95,6 @@ export function result(s) {
   const won = s.status === 'won', { kills, plantsLost, buffaloUsed } = s.stats;
   const stars = !won ? 0 : buffaloUsed === 0 && plantsLost <= 5 ? 3 : buffaloUsed <= 1 ? 2 : 1;
   const killCoins = Math.floor(s.stats.coins + 1e-6), reward = won ? s.def.reward || 0 : 0;
-  return { won, stars, coins: killCoins + reward, waves: won ? s.wave.index : Math.max(0, s.wave.index - 1), kills, plantsLost, buffaloUsed, time: s.time, killCoins, reward };
+  const passed = Math.max(0, s.wave.index - openWaves(s).size); // đợt còn sót quái thì chưa qua
+  return { won, stars, coins: killCoins + reward, waves: won ? s.wave.index : passed, kills, plantsLost, buffaloUsed, time: s.time, killCoins, reward };
 }

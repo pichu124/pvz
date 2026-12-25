@@ -1,5 +1,5 @@
 // Vườn ươm: nâng cây vĩnh viễn, mua cây mới, nâng nhà vườn.
-import { h, svg, button, once, tabs } from './dom.js';
+import { h, svg, button, once, tabs, keepFocus } from './dom.js';
 import { ICON } from './icons.js';
 import { plantFig, itemFig, printPlates } from './art.js';
 import { homePic, plantField } from './bits.js';
@@ -18,7 +18,7 @@ export function nurseryScreen(app, params) {
   const beam = app.beam('Vườn ươm', back), body = h('div', { class: 'nur-body' });
   const bar = h('div', { class: 'nur-tabs' });
 
-  function setTab(t) { tab = t; app.audio.ui('tap'); draw(); }
+  function setTab(t) { tab = t; app.audio.ui('tap'); keepFocus(bar, draw); }
   function spend(r, after) {
     if (!r.ok) { app.audio.ui('deny'); app.toast(r.reason === 'xu' ? 'Chưa đủ xu. Chơi thêm vài màn nhé.' : 'Chưa mở được.'); return false; }
     app.audio.ui('buy');
@@ -42,7 +42,8 @@ export function nurseryScreen(app, params) {
     fill();
     return [shelf, pane];
   }
-  function fill() {
+  const fill = () => keepFocus(shelf, paintShelf), detail = () => keepFocus(pane, paintPane);
+  function paintShelf() {
     const at = shelf.scrollLeft, top = shelf.scrollTop;
     shelf.replaceChildren(...PLANTS.map((p) => {
       const st = plantState(app.save, p.id), ok = st === 'open', lv = app.save.plants[p.id] || 0;
@@ -53,7 +54,7 @@ export function nurseryScreen(app, params) {
     shelf.scrollLeft = at; shelf.scrollTop = top;
   }
 
-  function detail() {
+  function paintPane() {
     const p = PLANT[pick], st = plantState(app.save, pick), ok = st === 'open', lv = app.save.plants[pick] || 0, max = lv >= PLANT_META.max;
     const act = { state: 'attack', every: 2.6, dur: 0.6 };
     const fig = plantFig(pick, { level: 1 }, { live: ok, line: !ok, act: ok && p.attack !== 'wall' && p.attack !== 'aura' && p.attack !== 'trap' ? act : null });
@@ -84,11 +85,11 @@ export function nurseryScreen(app, params) {
 
   function homes() {
     const list = h('div', { class: 'homes scroll' });
-    const paint = () => list.replaceChildren(...HOME.map((u) => {
+    const paint = () => keepFocus(list, () => list.replaceChildren(...HOME.map((u) => {
       const lv = app.save.home[u.id] || 0, max = lv >= u.max, cost = u.cost[lv];
       return h('article', { class: 'home-u paper', data: { id: u.id } }, h('div', { class: 'home-pic' }, homePic(u.id)), h('div', { class: 'home-t' }, h('h3', {}, u.name), h('p', {}, u.desc), h('ol', { class: 'pips', 'aria-label': `Cấp ${lv} trên ${u.max}` }, Array.from({ length: u.max }, (_, i) => h('li', { class: i < lv ? 'on' : '' })))),
         max ? h('p', { class: 'maxed d' }, 'Đủ cấp') : h('button', { type: 'button', class: `btn ${app.save.coins >= cost ? 'son' : 'paper'}`, 'aria-label': `Nâng ${u.name}, giá ${cost} xu`, on: { click: once(() => spend(upHome(app.save, u.id), () => { const at = list.scrollTop; paint(); list.scrollTop = at; }), 'uom', 450) } }, h('span', { class: 'btn-t' }, 'Nâng'), price(cost, app.save.coins < cost)));
-    }));
+    })));
     paint();
     return list;
   }

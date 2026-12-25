@@ -1,7 +1,7 @@
 // Bốn trùm. Mỗi đòn chạy qua các pha (e.ph): báo trước, ra đòn, lui về; hết pha thì đi và ăn như quái thường.
 import { COLS, rnd, pickOne, at, isTrap, isWall, touching, clamp, REACH_FRONT } from './util.js';
 import { damagePlant } from './combat.js';
-import { spawnEnemy } from './waves.js';
+import { spawnEnemy, hpMulAt } from './waves.js';
 import { pace } from './enemies.js';
 
 const CAST = 1.2, MOLT = 1, MOLT_SPEED = 1.4;
@@ -28,10 +28,12 @@ function summon(c, e, k, near) {
   const n = Math.min(k.count, SUMMON_CAP - alive);
   if (n <= 0) return;
   c.ev.push({ t: 'bossSkill', id: e.id, kind: 'summon', uid: e.uid, row: e.row, x: e.x });
+  // Quái gọi thêm: vô tận thì trâu theo đợt như cả đàn, chiến dịch giữ máu gốc để trùm không gánh hai lần độ khó.
+  const mul = s.mode === 'endless' ? hpMulAt(s, e.w, false) : 1;
   const rows = near ? s.rows.filter((r) => Math.abs(r - e.row) <= 1) : s.rows.slice();
   for (let i = 0; i < n; i++) {
     const row = rows.splice(Math.floor(rnd(s) * rows.length), 1)[0] ?? pickOne(s, s.rows);
-    spawnEnemy(s, k.summon, row, near ? Math.min(9.7, e.x + 0.3) : 9.7);
+    spawnEnemy(s, k.summon, row, near ? Math.min(9.7, e.x + 0.3) : 9.7, mul, e.w);
   }
 }
 
@@ -62,6 +64,7 @@ function startSkill(c, e, k) {
 function startDash(c, e, k) {
   dropWarn(c.s, e);
   e.hx = e.x;
+  e.struck = [];
   if (k.swoop) { e.row = bossRow(c.s, e.trow); phase(e, 'dash', 'charge', SWOOP_DOWN); } else {
     phase(e, 'dash', 'charge', Math.max(0.2, (e.x - DASH_END) / DASH_SPEED));
     skill(c, e, 'charge');
@@ -90,19 +93,27 @@ function dashCharge(c, e, k) {
   e.x = Math.max(DASH_END, e.x - DASH_SPEED * c.dt);
   for (let col = COLS - 1; col >= 0; col--) {
     const edge = col + 0.5 + REACH_FRONT;
-    if (edge > from || edge < e.x) continue;
+    if (col + 0.5 > from || edge < e.x) continue; // so với tâm cây: đang tì sát tường mà lao thì tường vẫn chặn
     const p = at(c, e.row, col);
-    if (!p || p.dead || isTrap(p)) continue;
+    if (!p || p.dead || isTrap(p) || e.struck.includes(p.uid)) continue;
+    e.struck.push(p.uid);
     const solid = isWall(p) && p.hp >= k.stopHp;
     damagePlant(c, p, k.chargeDmg, null);
     if (!solid) continue;
-    e.x = edge;
+    e.x = Math.min(from, edge);
     e.vuln = 1; e.vulnT = k.dazed;
     phase(e, 'daze', 'stunned', k.dazed);
     skill(c, e, 'dazed');
     return;
   }
   if (e.x <= DASH_END) startBack(c, e, k);
+}
+
+/** Trùm vượt cửa lúc nhà còn chịu được: bị đẩy lùi, đòn đang ra thì bỏ. */
+export function repel(c, e, by) {
+  dropWarn(c.s, e);
+  if (e.ph) endPhase(e);
+  e.x += by;
 }
 
 /** Trả về true khi trùm đang bận một pha, lúc đó nó không đi và không ăn. */

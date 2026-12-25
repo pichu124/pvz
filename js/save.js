@@ -1,7 +1,11 @@
 // Lưu trên máy. localStorage có thể bị chặn (khung sandbox, chế độ riêng tư) nên luôn có bản nhớ tạm.
 import { normalizeSave } from './meta.js';
+import { PLANT } from './data/plants.js';
+import { ENEMY } from './data/enemies.js';
+import { CARD } from './data/cards.js';
+import { GARDEN, LEVEL, CHALLENGE } from './data/levels.js';
 
-const KEY = 'giu-vuon.save', BATTLE = 'giu-vuon.battle';
+const KEY = 'giu-vuon.save', BATTLE = 'giu-vuon.battle', OLD = 'giu-vuon.save.cu';
 const memory = new Map(), failed = new Set(); // failed: khóa mà lần ghi cuối không vào được máy
 
 function read(key) {
@@ -19,8 +23,18 @@ function write(key, text) {
 
 /** Bản lưu hợp lệ, hoặc null nếu chưa có hay đã hỏng. */
 export function load() {
-  try { return normalizeSave(JSON.parse(read(KEY))); } catch { return null; }
+  const text = read(KEY);
+  let save = null;
+  try { save = normalizeSave(JSON.parse(text)); } catch { /* hỏng */ }
+  if (text && !save) write(OLD, text); // không đọc được (hỏng, hay của bản mới hơn) thì cất riêng, đừng ghi đè mất
+  return save;
 }
+/** Máy có cho lưu lâu dài không. */
+export function canStore() {
+  try { const k = `${KEY}.thu`; globalThis.localStorage.setItem(k, '1'); globalThis.localStorage.removeItem(k); return true; } catch { return false; }
+}
+/** Tab khác vừa ghi gì: 'save', 'battle' hoặc null. */
+export const changed = (e) => ({ [KEY]: 'save', [BATTLE]: 'battle' }[e.key] || null);
 /** Trả false khi máy không cho lưu lâu dài. */
 export const store = (save) => write(KEY, JSON.stringify(save));
 
@@ -29,9 +43,14 @@ export const storeBattle = (b) => write(BATTLE, b ? JSON.stringify(b) : null);
 export function loadBattle() {
   try { return checkBattle(JSON.parse(read(BATTLE))); } catch { return null; }
 }
+const all = (list, table, id = (x) => x.id) => Array.isArray(list) && list.every((x) => table[id(x)]);
+/** Trận dở còn mở lại được không: mọi cây, quái, thẻ trong đó phải là thứ bản game này biết. */
 export function checkBattle(b) {
   const s = b && b.state;
-  const ok = s && s.v === 1 && s.status === 'play' && ['campaign', 'endless', 'challenge'].includes(b.mode) && Array.isArray(s.plants) && Array.isArray(s.enemies) && Array.isArray(s.slots) && s.wave && s.def;
+  const ok = s && s.v === 1 && s.status === 'play' && s.wave && s.def && s.cards && GARDEN[s.garden]
+    && (b.mode === 'endless' || (b.mode === 'campaign' && LEVEL[b.id]) || (b.mode === 'challenge' && CHALLENGE[b.id]))
+    && all(s.plants, PLANT) && all(s.slots, PLANT) && all(s.enemies, ENEMY) && all(s.queue, ENEMY)
+    && all(Object.keys(s.cards.owned || {}), CARD, (x) => x) && all(s.cards.offer || [], CARD, (x) => x);
   return ok ? b : null;
 }
 

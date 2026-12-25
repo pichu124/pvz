@@ -2,7 +2,7 @@
 import { h, svg, button } from './dom.js';
 import { ICON } from './icons.js';
 import { plantFig, enemyFig, itemFig } from './art.js';
-import { CHALLENGES, challengeOpen } from '../meta.js';
+import { CHALLENGES, challengeOpen, REPLAY_RATE } from '../meta.js';
 import { int } from './format.js';
 
 const COVER = {
@@ -21,7 +21,7 @@ export function challengesScreen(app) {
     return h('article', { class: `chal k-${c.id} ${ok ? '' : 'shut'}` },
       h('div', { class: 'cover', 'aria-hidden': 'true' }, COVER[c.id]?.({ line: !ok })), done ? h('span', { class: 'seal won', role: 'img', 'aria-label': 'Đã thắng' }, 'Đạt') : null,
       h('div', { class: 'chal-t' }, h('h2', {}, c.name), h('p', {}, c.desc),
-        h('div', { class: 'chal-go' }, h('span', { class: 'tag' }, itemFig('coin'), int(c.reward)),
+        h('div', { class: 'chal-go' }, h('span', { class: 'tag' }, itemFig('coin'), int(done ? c.reward - Math.round(c.reward * (1 - REPLAY_RATE)) : c.reward)),
           ok ? button(done ? 'Chơi lại' : 'Vào chơi', () => { app.audio.ui('open'); app.go('loadout', { mode: 'challenge', id: c.id }); }, { cls: done ? 'hoe' : 'son' }) : h('p', { class: 'locked' }, svg(ICON.lock), `Qua màn ${c.after}`))));
   });
   return { el: h('main', { class: 'scr chals f-cham', 'aria-label': 'Thử thách' }, app.beam('Thử thách', back), h('div', { class: 'chal-list scroll' }, list)), back };

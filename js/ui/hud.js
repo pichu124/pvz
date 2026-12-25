@@ -7,6 +7,7 @@ import { plantField } from './bits.js';
 import { PLANT } from '../data/plants.js';
 import { ENEMY } from '../data/enemies.js';
 import { int } from './format.js';
+import { canCallWave } from '../engine/battle.js';
 
 const memo = () => { const m = {}; return (k, v, f) => { if (m[k] !== v) { m[k] = v; f(v); } }; };
 
@@ -30,15 +31,20 @@ export function createHud(app, state, act) {
   for (const [i, kind] of marks) track.after(h('i', { class: `mark ${kind}`, style: { left: `${clamp(((endless ? i : i - 1) / span) * 100, 0, 98)}%` } }, svg(kind === 'boss' ? BOSS_MARK : ICON.flag)));
 
   let cards = [], peak = 1, bumpT = 0;
+  const live = new Map();
+  const keyOf = (slot) => slot.uid || slot.id;
+  function makeSeed(s, slot) {
+      const sweep = h('i', { class: 'sweep' }), cost = h('b', {}, String(slot.cost)), num = h('span', { class: 'seed-k', 'aria-hidden': 'true' });
+      const el = h('button', { type: 'button', class: `seed c-${plantField(slot.id)} ${slot.uid ? 'free' : ''}`, 'aria-label': `${PLANT[slot.id].name}, ${slot.uid ? 'không tốn nắng' : `giá ${slot.cost} nắng`}`, 'aria-pressed': 'false' },
+        plantFig(slot.id, {}), sweep, slot.uid ? h('span', { class: 'seed-c name' }, PLANT[slot.id].name) : h('span', { class: 'seed-c' }, itemFig('sun'), cost), num);
+      act.bindSeed(el, () => state.slots.findIndex((x) => keyOf(x) === keyOf(slot)));
+      return { el, sweep, cost, num, set: memo() };
+  }
+  /** Hạt nào còn thì giữ nguyên nút của nó: đang kéo dở mà chợ phát hạt mới cũng không tuột tay. */
   function buildSeeds(s) {
-    cards = s.slots.map((slot, i) => {
-      const sweep = h('i', { class: 'sweep' }), cost = h('b', {}, String(slot.cost));
-      const el = h('button', { type: 'button', class: `seed c-${plantField(slot.id)} ${slot.uid ? 'free' : ''}`, 'aria-label': `${PLANT[slot.id].name}, ${slot.uid ? 'không tốn nắng' : `giá ${slot.cost} nắng`}`, 'aria-pressed': 'false', data: { i } },
-        plantFig(slot.id, {}), sweep, slot.uid ? h('span', { class: 'seed-c name' }, PLANT[slot.id].name) : h('span', { class: 'seed-c' }, itemFig('sun'), cost), h('span', { class: 'seed-k', 'aria-hidden': 'true' }, String(i + 1)));
-      act.bindSeed(el, i);
-      return { el, sweep, cost, set: memo() };
-    });
-    seeds.replaceChildren(...cards.map((c) => c.el));
+    cards = s.slots.map((slot) => { const k = keyOf(slot); if (!live.has(k)) live.set(k, makeSeed(s, slot)); return live.get(k); });
+    for (const [k, c] of live) if (!cards.includes(c)) { c.el.remove(); live.delete(k); }
+    cards.forEach((c, i) => { c.num.textContent = String(i + 1); if (seeds.children[i] !== c.el) seeds.insertBefore(c.el, seeds.children[i] || null); });
     seeds.dataset.n = state.def.rules?.belt ? state.def.rules.belt.max : cards.length;
     if (state.def.rules?.belt) seeds.classList.add('belt');
   }
@@ -67,8 +73,8 @@ export function createHud(app, state, act) {
     set('wave', w.index === 0 ? 'Chuẩn bị' : w.total == null ? `Đợt ${w.index}` : `Đợt ${w.index}/${w.total}`, (v) => { waveN.textContent = v; wave.setAttribute('aria-label', v); });
     set('lives', s.lives, (v) => { lives.replaceChildren(...(v > 0 ? [svg(ICON.door), h('b', {}, String(v))] : [])); lives.title = v > 0 ? `Cửa còn chịu được ${v} lần quái lọt` : ''; });
     set('bonus', Math.max(0, Math.floor(w.timer)), (v) => { bonus.lastChild.textContent = `+${v}`; });
-    const soon = w.index > 0 && (w.at != null ? s.time - w.at : w.gap - w.timer) < 3.05;
-    set('call', !more || ui.noCall ? 'off' : soon ? 'soon' : 'on', (v) => { call.classList.toggle('gone', v === 'off'); call.disabled = v !== 'on'; });
+    const soon = !canCallWave(s);
+    set('call', !more || ui.noCall ? 'off' : soon ? 'soon' : 'on', (v) => { call.classList.toggle('gone', v === 'off'); call.classList.toggle('dim', v !== 'on'); call.disabled = v === 'off'; call.setAttribute('aria-disabled', String(v !== 'on')); });
   }
   /** Đồng hồ nắng nảy nhẹ khi nắng bay về tới nơi. */
   function bump() {
@@ -77,7 +83,7 @@ export function createHud(app, state, act) {
     bumpT = now;
     sun.animate([{ transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 180 });
   }
-  return { els: [...beams, sun, seeds, shovel, wave, call, speed, pause], sun, seeds, shovel, call, update, bump, seedEl: (i) => cards[i]?.el };
+  return { els: [...beams, sun, seeds, shovel, wave, call, speed, pause], sun, seeds, shovel, call, speed, update, bump, seedEl: (i) => cards[i]?.el };
 }
 
 const BOSS_MARK = '<svg class="ic" viewBox="0 0 40 40" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M7 15L4 3L14 9C17 7 23 7 26 9L36 3L33 15C36 26 30 35 20 36C10 35 4 26 7 15Z" fill="#d83a26" stroke="#2a1a14" stroke-width="3.400"/><path d="M11 18L17 21M29 18L23 21" stroke="#2a1a14" stroke-width="4"/><path d="M15 29Q20 26 25 29" stroke="#2a1a14" stroke-width="3.400"/></svg>';
@@ -87,7 +93,8 @@ export function createBossBar() {
   const tell = h('small', { hidden: true }), name = h('b', { class: 'd' }), hp = h('i', { class: 'hp' }), sh = h('i', { class: 'sh' }), el = h('div', { class: 'boss-bar', role: 'img', hidden: true }, name, h('div', { class: 'boss-track' }, hp, sh), tell);
   const set = memo();
   let tellT = 0;
-  return { el, /** Mẹo đánh trùm, chỉ hiện lúc đầu. */ tell(text) { tell.textContent = text; tell.hidden = false; clearTimeout(tellT); tellT = setTimeout(() => { tell.hidden = true; }, 8000); }, update(s) {
+  const telling = () => !el.hidden && !tell.hidden;
+  return { el, telling, /** Mẹo đánh trùm, chỉ hiện lúc đầu. */ tell(text) { tell.textContent = text; tell.hidden = false; clearTimeout(tellT); tellT = setTimeout(() => { tell.hidden = true; }, 8000); }, update(s) {
     const e = s.enemies.find((x) => x.boss);
     set('on', !!e, (v) => { el.hidden = !v; });
     if (!e) return;

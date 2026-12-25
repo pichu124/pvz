@@ -54,4 +54,4 @@ export function paintAmbient(g, layout, gardenId, t, layer, calm = false) {
   g.restore();
 }
 
-export { paintTitle, TITLE_SPRITES } from './scenery/title.js';
+export { paintTitle, titleScale, TITLE_SPRITES } from './scenery/title.js';

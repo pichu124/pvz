@@ -1,10 +1,12 @@
 // Khởi động và điều hướng giữa các màn hình.
+import './polyfill.js';
 import { h, svg, button, clamp } from './ui/dom.js';
 import { ICON } from './ui/icons.js';
 import { itemFig, setCalm } from './ui/art.js';
 import { int } from './ui/format.js';
-import { newSave, normalizeSave } from './meta.js';
-import { load, store, loadBattle, storeBattle, checkBattle } from './save.js';
+import { newSave, normalizeSave, applyResult } from './meta.js';
+import { load, store, loadBattle, storeBattle, checkBattle, canStore, changed } from './save.js';
+import { result as battleResult } from './engine/battle.js';
 import { createAudio } from './audio.js';
 import { homeScreen } from './ui/home.js';
 import { mapScreen } from './ui/map.js';
@@ -54,9 +56,21 @@ export const app = {
     root.classList.toggle('calm', this.calm);
     setCalm(this.calm);
   },
-  keepBattle(b) { this.battle = b; storeBattle(b); },
+  keepBattle(b) { this.battle = b; if (!storeBattle(b) && b) this.persistent = false; },
+  /** Bỏ trận dở để vào trận mới: xu đã nhặt và kỷ lục vẫn được tính. */
+  settle() {
+    const b = this.battle;
+    if (!b) return;
+    const { save, gained } = applyResult(this.save, { mode: b.mode, id: b.id, result: battleResult(b.state) });
+    this.keepBattle(null);
+    this.update(save);
+    if (gained.coins) this.toast(`Trận dở đã khép lại, nhận ${int(gained.coins)} xu`, 2600);
+  },
+  /** Nút vừa đổi chỗ dưới ngón tay: bỏ qua lần chạm thứ hai của một cú chạm đúp. */
+  guardTap(ms = 420) { this.shield = performance.now() + ms; },
 
   go(name, params = {}) {
+    this.guardTap();
     this.screen?.destroy?.();
     root.querySelector('.scr')?.remove();
     this.name = name;
@@ -102,6 +116,7 @@ function start(saved) {
   const s = saved && typeof saved === 'object' ? saved : null;
   app.save = (s && normalizeSave(s.save)) || load() || newSave();
   app.battle = (s && checkBattle(s.battle)) || loadBattle();
+  app.persistent = canStore();
   app.applySettings();
   root.replaceChildren(host);
   measure();
@@ -115,6 +130,19 @@ function start(saved) {
 const wake = () => app.audio.unlock();
 addEventListener('pointerdown', wake, { capture: true });
 addEventListener('keydown', wake, { capture: true });
+root.addEventListener('click', (e) => { if (e.detail > 0 && performance.now() < (app.shield || 0)) { e.preventDefault(); e.stopPropagation(); } }, true);
+// Mở hai tab: tab này nhận tiến trình tab kia vừa ghi, không thì lần lưu sau sẽ đè mất.
+addEventListener('storage', (e) => {
+  const what = changed(e);
+  if (what === 'save') {
+    const fresh = load();
+    if (!fresh) return;
+    app.save = fresh;
+    app.applySettings();
+  } else if (what !== 'battle') return;
+  if (app.name !== 'battle') app.battle = loadBattle();
+  if (['home', 'map', 'nursery', 'challenges'].includes(app.name)) app.go(app.name, app.params);
+});
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (app.screen?.key?.(e)) e.preventDefault();

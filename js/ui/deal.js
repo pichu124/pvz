@@ -27,6 +27,7 @@ export function dealCards(app, host, state, act) {
     }));
     const n = state.cards.rerolls;
     foot.replaceChildren(...(n > 0 ? [button(`Đổi thẻ, còn ${n} lần`, () => act.reroll(), { cls: 'hoe', icon: ICON.reroll, guard: 'the' })] : []));
+    if (document.activeElement === document.body) (foot.querySelector('button') || row.querySelector('button'))?.focus({ preventScroll: true });
     lock('the', app.calm ? 250 : 520); // đang chạm dở trên sân thì không lỡ tay bốc thẻ
   }
   refresh();

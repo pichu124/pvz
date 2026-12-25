@@ -46,9 +46,13 @@ export class SpriteBank {
       const had = this.map.get(sp.id);
       if (had && had.scale >= scale * 0.92 && had.scale <= scale * 2.2) return;
       const layers = await Promise.all(sp.layers.map(async (l) => ({ ...l, img: await rasterize(l.svg, sp.w, sp.h, scale), tint: new Map() })));
-      this.map.set(sp.id, { sprite: sp, scale, layers, byId: Object.fromEntries(layers.map((l) => [l.id, l])) });
+      const entry = { sprite: sp, scale, layers, byId: Object.fromEntries(layers.map((l) => [l.id, l])) };
+      this.finish(entry, sp); // xong hẳn mới thay, trong lúc chờ vẫn vẽ bằng bản cũ
+      this.map.set(sp.id, entry);
     }));
   }
+
+  finish() {}
 
   has(id) { return this.map.has(id); }
 

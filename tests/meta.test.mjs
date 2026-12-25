@@ -136,3 +136,13 @@ test('mọi cây đều mở được khi chơi hết chiến dịch', () => {
   for (const p of PLANTS) if (M.plantState(s, p.id) !== 'open') s = M.buyPlant(s, p.id).save;
   assert.equal(M.unlocked(s).length, PLANTS.length);
 });
+
+test('cây vừa mở tự vào ô trống của bộ cây đang dùng, đầy ô thì thôi', () => {
+  const won = { won: true, stars: 3, coins: 0 }, base = { ...M.newSave(), loadout: ['sen', 'ot'] };
+  const a = M.applyResult(base, { mode: 'campaign', id: '1-1', result: won });
+  assert.deepEqual(a.gained.plants, ['saurieng']);
+  assert.deepEqual(a.save.loadout, ['sen', 'ot', 'saurieng']);
+  const full = Array.from({ length: M.slotCount(base) }, (_, i) => ['sen', 'ot', 'bacha', 'tre', 'macco', 'chanh', 'gung', 'mit'][i]);
+  assert.deepEqual(M.applyResult({ ...base, loadout: full }, { mode: 'campaign', id: '1-1', result: won }).save.loadout, full);
+  assert.deepEqual(M.applyResult({ ...base, loadout: [] }, { mode: 'campaign', id: '1-1', result: won }).save.loadout, []);
+});

@@ -1,10 +1,31 @@
-// Bảng tra hình theo id.
-import { PLANTS } from '../data/plants.js';
-import { ENEMIES, BOSSES } from '../data/enemies.js';
+// Bảng tra hình theo id. Kê thẳng từng file thay vì import động: Safari đời cũ chạy sai thứ tự khi module có await ngoài cùng.
 import { ITEMS } from './items.js';
+import bacha from './plants/bacha.js';
+import chanh from './plants/chanh.js';
+import dua from './plants/dua.js';
+import gung from './plants/gung.js';
+import macco from './plants/macco.js';
+import mit from './plants/mit.js';
+import ot from './plants/ot.js';
+import saurieng from './plants/saurieng.js';
+import sen from './plants/sen.js';
+import tre from './plants/tre.js';
+import boxit from './enemies/boxit.js';
+import buom from './enemies/buom.js';
+import caocao from './enemies/caocao.js';
+import chuot from './enemies/chuot.js';
+import cua from './enemies/cua.js';
+import cuachua from './enemies/cuachua.js';
+import heo from './enemies/heo.js';
+import heotinh from './enemies/heotinh.js';
+import kien from './enemies/kien.js';
+import oc from './enemies/oc.js';
+import qua from './enemies/qua.js';
+import quachua from './enemies/quachua.js';
+import sau from './enemies/sau.js';
+import trau from './enemies/trau.js';
+import vuasau from './enemies/vuasau.js';
 
-const pick = async (dir, ids) => Object.fromEntries(await Promise.all(ids.map(async (id) => [id, (await import(`./${dir}/${id}.js`)).default])));
-
-export const PLANT_ART = await pick('plants', PLANTS.map((p) => p.id));
-export const ENEMY_ART = await pick('enemies', [...ENEMIES, ...BOSSES].map((e) => e.id).concat('trau'));
+export const PLANT_ART = { bacha, chanh, dua, gung, macco, mit, ot, saurieng, sen, tre };
+export const ENEMY_ART = { boxit, buom, caocao, chuot, cua, cuachua, heo, heotinh, kien, oc, qua, quachua, sau, trau, vuasau };
 export const ITEM_ART = Object.fromEntries(ITEMS.map((i) => [i.id, i]));

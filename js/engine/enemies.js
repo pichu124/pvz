@@ -3,14 +3,16 @@ import { ENEMY, BUFFALO } from '../data/enemies.js';
 import { COLS, REACH_FRONT, at, touching, isTrap, spanOf, covers } from './util.js';
 import { hurt, kill, damagePlant, applySlow } from './combat.js';
 import { fireSpit } from './shots.js';
-import { stepBoss } from './bosses.js';
+import { stepBoss, repel } from './bosses.js';
 
 const CHARGE_SIGHT = 3.5;  // heo thấy cây trong tầm này thì lấy đà
 const CHARGE_WIND = 0.5;
 const JUMP_TIME = 0.55;
 const SPIT_AT = 0.4;
+const LINGER = 45, CREEP = 0.1; // đợt cuối kéo quá lâu thì bọ xít mỗi giây tiến gần thêm chừng này ô, khỏi đứng phun mãi vào một bức tường
 const SPIT_X = 9;          // phải vào hẳn tầm nhìn của cây rồi mới dừng phun, không thì hai bên chờ nhau mãi
 const BUFFALO_R = 0.65;
+const BOSS_BREACH_PUSH = 3;
 const BOSS_PUSH = 2;       // trùm tới cửa thì không cây nào với tới nữa; trâu phải đẩy nó lùi thì cú húc mới có nghĩa
 
 export function setState(e, st, dur = 1) {
@@ -116,7 +118,7 @@ function act(c, e, def) {
     c.ev.push({ t: 'charge', uid: e.uid, row: e.row, x: e.x });
     return;
   }
-  if (def.spit && e.x <= SPIT_X && plantAhead(c, e, def.spit.range)) {
+  if (def.spit && e.x <= SPIT_X && plantAhead(c, e, def.spit.range - c.creep)) {
     if (e.st !== 'spit') { setState(e, 'spit', def.spit.every); e.load = true; }
     e.v = 0;
     e.stT += dt * slowFactor(e);
@@ -161,7 +163,8 @@ function reachHome(c, e) {
     }
   }
   if (e.x > BUFFALO.loseX) return;
-  e.dead = true; c.dirty = true;
+  const hold = e.boss && s.lives > 0; // trùm lọt cửa không được tính là đã hạ
+  if (hold) repel(c, e, BOSS_BREACH_PUSH); else { e.dead = true; c.dirty = true; }
   if (s.lives > 0) {
     s.lives--;
     c.ev.push({ t: 'breach', uid: e.uid, row: e.row, x: e.x, lives: s.lives });
@@ -176,6 +179,8 @@ export function stepEnemies(c) {
   const healers = s.enemies.filter((e) => ENEMY[e.id].heal);
   // Bướm chỉ đứng chờ khi còn bạn; không thì trận kẹt mãi ở hàng không có cây bắn.
   c.herd = s.queue.length > 0 || s.enemies.some((e) => !ENEMY[e.id].holdX && !e.dead);
+  const last = s.wave.total !== null && s.wave.index >= s.wave.total && !s.queue.length;
+  c.creep = last ? Math.max(0, s.time - s.wave.at - LINGER) * CREEP : 0;
   if (healers.length) healHerd(c, healers);
   for (const e of s.enemies) {
     if (e.dead) continue;

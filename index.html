@@ -17,6 +17,21 @@
 <body>
 <div id="app"><p class="boot" role="status">Đang mở cổng vườn…</p></div>
 <noscript>Trình duyệt cần bật JavaScript để chơi Giữ Vườn.</noscript>
+<script>
+// Rớt mạng giữa chừng thì game không tự nạp tiếp được: báo cho người chơi và đưa nút tải lại.
+(function () {
+  var box = document.getElementById('app');
+  function stuck(text) {
+    if (!box.querySelector('.boot')) return; // game đã mở rồi
+    box.innerHTML = '<div class="boot"><div><p>' + text + '</p><button type="button" class="btn son">Tải lại</button></div></div>';
+    box.querySelector('button').onclick = function () { location.reload(); };
+  }
+  function lost() { stuck('Mạng chập chờn nên chưa tải đủ.'); }
+  addEventListener('error', function (e) { if (!e.target || !e.target.tagName || e.target.tagName === 'SCRIPT') lost(); }, true);
+  addEventListener('unhandledrejection', lost);
+  setTimeout(function () { stuck('Tải hơi lâu. Chờ thêm chút, hoặc tải lại.'); }, 25000);
+})();
+</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

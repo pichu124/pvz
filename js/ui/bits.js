@@ -26,9 +26,14 @@ export function foeList(app, ids) {
   }));
 }
 
+/** Mô tả vườn, chỉ nhắc ô ngập hay gốc cây khi trận đó có thật. */
+export function gardenText(g, def) {
+  const at = def.cells?.[g.id] || def;
+  return [g.desc, ...Object.entries(g.cell || {}).filter(([k]) => at[k]?.length).map(([, t]) => t)].join(' ');
+}
 export function gardenRule(def) {
   const g = GARDEN[def.garden];
-  return g ? h('p', { class: 'rule' }, h('b', {}, `${g.name}: `), g.desc) : null;
+  return g ? h('p', { class: 'rule' }, h('b', {}, `${g.name}: `), gardenText(g, def)) : null;
 }
 
 /** Hình minh họa của thẻ: cây liên quan, trâu, hoặc tranh nhỏ. */

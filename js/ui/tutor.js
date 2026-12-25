@@ -8,7 +8,7 @@ import { PLANT } from '../data/plants.js';
 import { markSeen } from '../meta.js';
 
 /**
- * env: { app, stage, root(), state(), ui, layout(), seedEl(i), callEl, info(uid), popOpen(), bossTell(text) }
+ * env: { app, stage, root(), state(), ui, layout(), seedEl(i), callEl, canCall(), info(uid), popOpen(), bossTell(text), bossTelling() }
  * Trả { els (đặt trong sân), hand (đặt ở gốc màn hình), update(dt), noCall, clearTip() }.
  */
 export function createTutor(env) {
@@ -29,7 +29,12 @@ export function createTutor(env) {
     note.classList.remove('in'); void note.offsetWidth; note.classList.add('in');
     left = n.ms / 1000;
   }
-  note.addEventListener('click', () => { left = 0; nextNote(); });
+  // Bảng nhắc không chặn tay: chạm trúng nó thì vẫn trồng xuống ô bên dưới, còn bảng thì tắt.
+  env.stage.addEventListener('pointerdown', (e) => {
+    if (note.hidden) return;
+    const b = note.getBoundingClientRect();
+    if (e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom) { left = 0; nextNote(); }
+  }, true);
 
   const g = GARDEN[st.garden], rules = st.def.rules || {};
   if (st.time < 1) {
@@ -44,19 +49,20 @@ export function createTutor(env) {
   const seedOr = (id, row, col) => { const s = env.state(), i = s.slots.findIndex((x) => x.id === id); return env.ui.slot === i ? free(row, col) : env.seedEl(i); };
   const has = (id) => env.state().plants.some((p) => p.id === id);
   const upg = (lv) => env.state().plants.find((p) => p.level === lv && env.info(p.uid)?.next.some((n) => n.afford));
+  const guarded = () => { const s = env.state(); return s.enemies.every((e) => s.plants.some((p) => p.row === e.row && !['sun', 'wall', 'aura'].includes(PLANT[p.id].attack))); };
   const front = () => env.state().enemies.reduce((a, e) => (!a || e.x < a.x ? e : a), null);
   const LESSON = [
     { id: 'l-sen', on: () => st.slots.some((s) => s.id === 'sen'), text: () => (env.ui.slot == null ? 'Chạm hạt Sen để cầm lên.' : 'Chạm một ô đất sát nhà để trồng.'), at: () => seedOr('sen', 2, 0), done: () => has('sen') },
     { id: 'l-nang', on: () => env.state().suns.length > 0, text: () => 'Nắng kìa! Chạm hoặc rê tay qua để nhặt.', at: () => { const s = env.state().suns[0], L = env.layout(); return s && { x: L.px(s.x), y: L.py(s.row) - L.unit * 34 }; }, done: () => env.state().stats.sunEarned > 0 },
     { id: 'l-ot', on: () => has('sen') && env.state().sun >= PLANT.ot.cost, text: () => (env.ui.slot == null ? 'Chọn Ớt, trồng cùng hàng với quái để bắn.' : front() ? 'Trồng vào đúng hàng quái đang đi.' : 'Trồng vào hàng nào, Ớt canh hàng đó.'), at: () => seedOr('ot', front()?.row ?? 2, 2), done: () => has('ot') },
     { id: 'l-len', on: () => env.state().wave.index >= 1 && !!upg(1), text: () => 'Chạm vào cây để dùng nắng nâng cấp.', at: () => { const p = upg(1); return p && cellOf(p.row, p.col); }, done: () => env.state().stats.upgrades > 0 || env.popOpen(), hold: 9 },
-    { id: 'l-goi', on: () => env.state().wave.index >= 2, text: () => 'Rảnh tay thì bấm Gọi sớm: đợt kế tới ngay, bạn được thêm nắng.', at: () => env.callEl, done: () => false, hold: 6 },
+    { id: 'l-goi', on: () => env.state().wave.index >= 2 && env.canCall() && guarded(), text: () => 'Rảnh tay thì bấm Gọi sớm: đợt kế tới ngay, bạn được thêm nắng.', at: () => env.callEl, done: () => false, hold: 6 },
   ];
   // Mấy câu này nhắc ở bất cứ màn nào, lần đầu chuyện xảy ra.
   const LATER = [
     { id: 'l-nhanh', on: () => !!upg(2), text: () => 'Cây cấp 2 lên cấp 3 được chọn 1 trong 2 nhánh.', at: () => { const p = upg(2); return p && cellOf(p.row, p.col); }, done: () => env.popOpen(), hold: 7 },
     { id: 'l-trau', on: () => env.state().enemies.some((e) => e.x < 1.4 && !e.boss), text: () => 'Quái lọt tới nhà thì trâu húc sạch hàng đó. Mỗi hàng chỉ có một con.', at: () => null, done: () => false, hold: 6 },
-    { id: 'l-co', on: () => env.state().wave.flagNext && env.state().wave.index > 0 && env.state().wave.timer < 8, text: () => 'Cờ đỏ là đợt đông gấp rưỡi. Chuẩn bị tường và nâng cấp.', at: () => null, done: () => false, hold: 5 },
+    { id: 'l-co', on: () => env.state().wave.flagNext && env.state().wave.index > 0 && env.state().wave.timer < 8, text: () => `Cờ đỏ là đợt đông gần gấp đôi. ${st.slots.some((s) => PLANT[s.id].attack === 'wall') ? 'Dựng tường' : 'Trồng thêm cây'} và nâng cấp đi.`, at: () => null, done: () => false, hold: 5 },
   ];
   const first = st.def.tutorial && !seen('l-goi');
   let cur = null, held = 0;
@@ -93,8 +99,8 @@ export function createTutor(env) {
     get noCall() { return first && env.state().wave.index < 1; },
     /** Gọi mỗi khung hình lúc trận đang chạy. */
     update(dt) {
-      left -= dt;
-      if (left <= 0 && (queue.length || !note.hidden)) nextNote();
+      if (!env.bossTelling()) left -= dt; // trùm đang ra chiêu thì bảng nhắc đợi tới lượt
+      if (left <= 0 && !env.bossTelling() && (queue.length || !note.hidden)) nextNote();
       acc += dt;
       if (acc < 0.12) return;
       lesson(acc);

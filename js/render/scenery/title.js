@@ -24,6 +24,12 @@ function plan(w, h) {
   return { w, h, tall, u, hz, cx, disc, foot, heroes, pests };
 }
 
+/** Nhân vật to nhất trên tranh bìa chiếm bao nhiêu px CSS cho mỗi đơn vị khung hình: in hình đúng cỡ đó là nét, in to hơn chỉ tốn bộ nhớ. */
+export function titleScale(w, h) {
+  const M = plan(w, h);
+  return M.u * Math.max(...[...M.heroes, ...M.pests].map((c) => c[3]));
+}
+
 /** Thửa vườn ô bàn cờ nhìn phối cảnh, chụm về chân trời. */
 function plot(g, M, r) {
   const { w, h, hz, cx, u } = M, vy = hz - 70 * u, bottom = h + 6, n = M.tall ? 8 : 12, rows = M.tall ? 9 : 7, top = hz + 26 * u;

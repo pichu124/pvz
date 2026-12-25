@@ -17,10 +17,11 @@ import { PLANT } from '../data/plants.js';
 import { applyResult, enemiesOf, SPEEDS } from '../meta.js';
 
 const DT = 1 / 60, MAX_STEPS = 5, SLOW = 0.25;
-const WHY = { nang: 'Chưa đủ nắng', hoi: 'Hạt đang hồi', day: 'Ô này có cây rồi', nuoc: 'Ô ngập chỉ trồng được Sen', chan: 'Gốc cây chắn ô này', hang: 'Hàng này chưa có đất trồng', max: 'Cây đã lên cấp cao nhất' };
+const WHY = { nang: 'Chưa đủ nắng', hoi: 'Hạt đang hồi', day: 'Ô này có cây rồi', nuoc: 'Ô ngập chỉ trồng được Sen', chan: 'Gốc cây chắn ô này', hang: 'Hàng này chưa có đất trồng', max: 'Cây đã lên cấp cao nhất', het: 'Hết lượt rồi' };
 const DRAG = 9;
 
 export function battleScreen(app, params) {
+  if (!params.resume) app.settle();
   const saved = params.resume, mode = saved?.mode || params.mode, id = saved?.id || params.id;
   const state = saved ? JSON.parse(JSON.stringify(saved.state)) : E.createBattle({
     mode, def: defOf(mode, id), garden: params.garden || defOf(mode, id).garden || 'vuon', loadout: params.loadout || app.save.loadout,
@@ -30,7 +31,7 @@ export function battleScreen(app, params) {
   let ready = false, paused = !!saved, over = false, dead = false, raf = 0, last = 0, acc = 0, pend = [], lastSave = 0, dealt = null, menu = null, cursor = null, noTapUntil = 0, killer = null;
 
   /* ---- Dựng khung ---- */
-  const canvas = h('canvas', { class: 'field', tabindex: '0', 'aria-label': 'Sân vườn. Dùng phím mũi tên để chọn ô, Enter để trồng.' });
+  const canvas = h('canvas', { class: 'field', tabindex: '0', 'aria-label': 'Sân vườn. Dùng phím mũi tên để chọn ô, đi vào ô có nắng là nhặt, Enter để trồng.' });
   const banner = h('div', { class: 'banner', role: 'status', 'aria-live': 'polite' }), boss = createBossBar(), veil = h('div', { class: 'veil' }, h('p', { class: 'd' }, 'Đang trải chiếu, pha màu…'));
   const stage = h('div', { class: 'stage' }, canvas, boss.el, banner, veil);
   const ghost = h('div', { class: 'ghost', hidden: true, 'aria-hidden': 'true' });
@@ -38,12 +39,14 @@ export function battleScreen(app, params) {
   const pop = createPopover(app, { upgrade: doUpgrade, sell: doSell, close: closePop });
   const el = h('main', { class: `scr battle g-${state.garden}`, 'aria-label': 'Trận đấu' }, ...hud.els, stage, pop.el, ghost);
   const board = createBoard(canvas);
-  const tutor = createTutor({ app, stage, root: () => el, ui, state: () => state, layout: () => board.layout, seedEl: hud.seedEl, callEl: hud.call, info: (uid) => E.upgradeInfo(state, uid), popOpen: () => pop.uid != null, bossTell: boss.tell });
+  const tutor = createTutor({ app, stage, root: () => el, ui, state: () => state, layout: () => board.layout, seedEl: hud.seedEl, callEl: hud.call, canCall: () => E.canCallWave(state), bossTelling: boss.telling, info: (uid) => E.upgradeInfo(state, uid), popOpen: () => pop.uid != null, bossTell: boss.tell });
   stage.append(...tutor.els);
+  // Bấm nút bằng chuột hay tay xong thì trả bàn phím về sân, để dấu cách và Enter vẫn đúng việc.
+  el.addEventListener('click', (e) => { if (e.detail > 0 && [hud.seeds, hud.shovel, hud.call, hud.speed].some((b) => b.contains(e.target)) && pop.uid == null) canvas.focus({ preventScroll: true }); });
   el.append(tutor.hand);
 
   const emit = (r) => { if (r.events?.length) pend.push(...r.events); return r; };
-  const deny = (why) => { app.audio.ui('deny'); if (why) app.toast(WHY[why] || why, 1300); };
+  const deny = (why) => { app.audio.ui('deny'); if (why) app.toast(WHY[why] || (why.includes(' ') ? why : 'Chưa làm được lúc này'), 1300); };
   const busy = () => !ready || paused || over || !!state.cards.offer;
 
   /* ---- Hành động ---- */
@@ -72,6 +75,7 @@ export function battleScreen(app, params) {
     if (!r.ok) return false;
     app.toast(r.refund ? `Bán cây, nhận lại ${r.refund} nắng` : 'Đã nhổ cây', 1300);
     closePop();
+    app.guardTap();
     ui.shovel = false;
     return true;
   }
@@ -79,7 +83,7 @@ export function battleScreen(app, params) {
     const r = emit(E.upgrade(state, uid, branch || undefined));
     if (!r.ok) { deny(r.reason); return false; }
     const p = state.plants.find((x) => x.uid === uid);
-    if (p?.level === 3) closePop();
+    if (p?.level === 3) { closePop(); app.guardTap(); noTapUntil = performance.now() + 380; }
     return true;
   }
   function openPop(uid, focus) {
@@ -94,7 +98,7 @@ export function battleScreen(app, params) {
   function callWave() {
     if (busy() || ui.noCall) return;
     const r = emit(E.callWave(state));
-    if (!r.ok) return deny(r.reason === 'som' ? 'Đợt này vừa ra, chờ chút đã' : null);
+    if (!r.ok) return deny(r.reason === 'som' ? 'Đợt này vừa ra, chờ chút đã' : r.reason === 'con' ? 'Dẹp xong đợt trước rồi mới gọi được' : null);
     app.audio.ui('tap');
     if (r.bonus) app.toast(`Gọi sớm, thêm ${r.bonus} nắng`, 1300);
   }
@@ -153,14 +157,14 @@ export function battleScreen(app, params) {
   }
 
   /* ---- Khay hạt: chạm để cầm, kéo để thả thẳng vào ô ---- */
-  function bindSeed(node, i) {
+  function bindSeed(node, index) {
     let d = null, skip = false;
     node.addEventListener('pointerdown', (e) => { if (e.button > 0) return; d = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false }; skip = false; });
     node.addEventListener('pointermove', (e) => {
       if (!d || d.id !== e.pointerId || busy()) return;
       if (!d.on) {
         if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < DRAG) return;
-        const slot = state.slots[i];
+        const i = index(), slot = state.slots[i];
         skip = true;
         if (!slot || slot.cd > 0 || state.sun < slot.cost) { deny(slot?.cd > 0 ? 'hoi' : 'nang'); d = null; return; }
         d.on = true;
@@ -179,14 +183,15 @@ export function battleScreen(app, params) {
       if (!was) return;
       const cell = drop ? dragTo(e) : null;
       ghost.hidden = true;
-      if (cell && !busy()) plantAt(i, cell);
+      if (cell && !busy()) plantAt(index(), cell);
       clearHold();
       ui.hover = null;
     };
     node.addEventListener('pointerup', (e) => end(e, true));
     node.addEventListener('pointercancel', (e) => end(e, false));
-    node.addEventListener('lostpointercapture', (e) => end(e, false));
-    node.addEventListener('click', () => { if (skip) { skip = false; return; } chooseSeed(i); });
+    // Ngón tay tự bám vào hình bên trong nút; lúc nút giành lấy thì hình báo mất, đó không phải là buông tay.
+    node.addEventListener('lostpointercapture', (e) => { if (e.target === node) end(e, false); });
+    node.addEventListener('click', () => { if (skip) { skip = false; return; } chooseSeed(index()); });
   }
   /** Ngón tay che mất ô nên khi kéo bằng tay, ô nhắm nằm cao hơn đầu ngón một chút. */
   function dragTo(e) {
@@ -205,7 +210,14 @@ export function battleScreen(app, params) {
     ui.hover = cursor;
     const p = plantOn(cursor);
     if (pop.uid == null) ui.focus = p?.uid ?? null;
+    gather();
     canvas.setAttribute('aria-label', `Hàng ${cursor.row + 1}, cột ${cursor.col + 1}${p ? `, ${PLANT[p.id].name} cấp ${p.level}` : ', ô trống'}`);
+  }
+  /** Con trỏ bàn phím đứng ở ô nào thì nhặt nắng ô đó. */
+  function gather() {
+    let got = false;
+    for (const u of [...state.suns]) if (u.row === cursor.row && Math.floor(u.x) === cursor.col) got = emit(E.pickSun(state, u.uid)).ok || got;
+    if (got) setTimeout(hud.bump, 420);
   }
   const plantOn = (c) => c && state.plants.find((p) => p.row === c.row && p.col === c.col);
   function key(e) {
@@ -229,7 +241,8 @@ export function battleScreen(app, params) {
     if (inPop) return false;
     const dir = { arrowup: [-1, 0], arrowdown: [1, 0], arrowleft: [0, -1], arrowright: [0, 1] }[k];
     if (dir) { moveCursor(...dir); return true; }
-    if (k === 'enter' && cursor && !(onBtn && document.activeElement !== canvas)) {
+    if (k === 'enter' && cursor && (!onBtn || (ui.slot != null && hud.seeds.contains(document.activeElement)))) {
+      gather();
       if (ui.slot != null) plantAt(ui.slot, cursor);
       else { const p = plantOn(cursor); if (p) { if (ui.shovel) doSell(p.uid); else openPop(p.uid, true); } }
       return true;
@@ -267,7 +280,7 @@ export function battleScreen(app, params) {
     const quit = h('div', { class: 'row quit' });
     const endless = mode === 'endless';
     const quitRow = () => quit.replaceChildren(button('Lưu rồi thoát', leave, { cls: 'hoe' }), button(endless ? 'Kết thúc, nhận thưởng' : 'Bỏ trận', sure));
-    const sure = () => { quit.replaceChildren(h('p', { class: 'grow' }, endless ? 'Dừng ở đây và tính thưởng theo số đợt đã qua?' : 'Bỏ trận này? Xu nhặt được vẫn giữ.'), button(endless ? 'Kết thúc' : 'Bỏ', () => { menu.close(); menu = null; finish(true); }, { cls: 'son' }), button('Thôi', quitRow, { cls: 'hoe' })); quit.querySelectorAll('button')[1].focus(); };
+    const sure = () => { app.guardTap(700); quit.replaceChildren(h('p', { class: 'grow' }, endless ? 'Dừng ở đây và tính thưởng theo số đợt đã qua?' : 'Bỏ trận này? Xu nhặt được vẫn giữ.'), button(endless ? 'Kết thúc' : 'Bỏ', () => { menu.close(); menu = null; finish(true); }, { cls: 'son' }), button('Thôi', () => { quitRow(); quit.querySelector('button').focus(); }, { cls: 'hoe' })); quit.querySelectorAll('button')[1].focus(); };
     quitRow();
     menu = modal(el, h('div', { class: 'sheet stack pause' },
       h('div', { class: 'row' }, h('div', { class: 'grow' }, h('h2', {}, 'Tạm dừng'), h('p', {}, `${mode === 'campaign' ? `Màn ${id}. ` : ''}${def.name}, ${state.wave.index ? `đợt ${state.wave.index}${state.wave.total ? `/${state.wave.total}` : ''}` : 'chưa vào đợt'}`)), button('Chơi tiếp', () => setPause(false), { cls: 'son big', icon: ICON.play })),
@@ -290,16 +303,30 @@ export function battleScreen(app, params) {
     const { save: next, gained } = applyResult(app.save, { mode, id, result });
     app.keepBattle(null);
     app.update(next);
-    const go = () => { if (!dead) app.go('result', { mode, id, result, gained, upgrades: state.stats.upgrades, before: { hero, killer: near?.id || killer } }); };
+    const go = () => { if (!dead) app.go('result', { mode, id, garden: state.garden, result, gained, upgrades: state.stats.upgrades, before: { hero, killer: near?.id || killer } }); };
     if (gaveUp) go(); else setTimeout(go, app.calm ? 900 : 2300);
   }
 
+  /** Trận mở lại bị hỏng: bỏ nó đi và về nhà, đừng để người chơi kẹt trước màn đứng hình. */
+  function bail(err) {
+    console.error(err);
+    if (dead) return;
+    if (saved) app.keepBattle(null);
+    app.go('home');
+    app.toast(saved ? 'Trận đang dở bị hỏng nên đã bỏ, tiến trình vẫn còn nguyên' : 'Chưa mở được trận. Tải lại trang rồi thử lần nữa.', 3200);
+  }
+
   /* ---- Vòng lặp ---- */
+  let bad = 0, ratio = window.devicePixelRatio;
   function frame(now) {
     if (dead) return;
     raf = requestAnimationFrame(frame);
+    try { tick(now); bad = 0; } catch (err) { if (++bad === 1) console.error(err); if (bad > 90) bail(err); }
+  }
+  function tick(now) {
     const real = clamp((now - last) / 1000, 0, 0.1); last = now;
     if (!ready) return;
+    if (window.devicePixelRatio !== ratio) { ratio = window.devicePixelRatio; fit(); } // kéo cửa sổ sang màn hình nét hơn thì cỡ CSS vẫn y nguyên
     const run = !busy(), rate = ui.speed * (pop.uid != null ? SLOW : 1);
     const events = pend; pend = [];
     if (run) {
@@ -333,7 +360,7 @@ export function battleScreen(app, params) {
         if (!r.ok) return;
         app.audio.ui('card');
         const d = dealt;
-        setTimeout(() => { d.close(); dealt = null; last = performance.now(); acc = 0; }, app.calm ? 0 : 260);
+        setTimeout(() => { d.close(); dealt = null; last = performance.now(); acc = 0; if (document.hidden) setPause(true); }, app.calm ? 0 : 260);
       },
       reroll() { const r = emit(E.rerollCards(state)); if (!r.ok) { deny(); return false; } app.audio.ui('card'); dealt.refresh(); return true; },
     });
@@ -347,6 +374,7 @@ export function battleScreen(app, params) {
     board.resize(w, hh, Math.min(2, window.devicePixelRatio || 1));
     const a = stage.getBoundingClientRect(), b = hud.sun.getBoundingClientRect();
     board.setSunTarget?.(b.left + b.height * 0.5 - a.left, b.top + b.height / 2 - a.top);
+    board.draw(state, [], 0, ui); // đổi cỡ là canvas trắng trơn, vẽ lại ngay kẻo nháy một nhịp
     pop.replace(state, board.layout, stage, el);
   }
   const watch = new ResizeObserver(fit);
@@ -371,7 +399,7 @@ export function battleScreen(app, params) {
     el,
     key,
     snapshot,
-    start() { last = performance.now(); raf = requestAnimationFrame(frame); boot(); },
+    start() { last = performance.now(); raf = requestAnimationFrame(frame); boot().catch(bail); },
     resize: fit,
     hide() { if (over || dead) return; if (ready && !paused && !dealt) setPause(true); else save(); },
     destroy() { dead = true; cancelAnimationFrame(raf); clearTimeout(bannerT); watch.disconnect(); },

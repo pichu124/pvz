@@ -25,10 +25,10 @@ export function svg(markup) {
  * Khóa theo nhóm (mọi nút cùng `group` khóa chung) vì sau khi mua giao diện vẽ lại, nút mới nằm đúng chỗ ngón tay.
  */
 const locks = new Map();
-export function once(fn, group = 'mua', ms = 600) {
+export function once(fn, group = 'mua', ms = 450) {
   return (e) => {
     const now = performance.now();
-    if (e.detail > 1 || now < (locks.get(group) || 0)) { e.preventDefault(); return; }
+    if (now < (locks.get(group) || 0)) { e.preventDefault(); return; }
     if (fn(e) !== false) locks.set(group, now + ms);
   };
 }
@@ -36,6 +36,15 @@ export const lock = (group = 'mua', ms = 600) => locks.set(group, performance.no
 
 export function button(label, onClick, { cls = '', icon = null, aria = null, guard = null, disabled = false, title = null } = {}) {
   return h('button', { type: 'button', class: `btn ${cls}`, 'aria-label': aria, title, disabled, on: { click: guard ? once(onClick, guard) : onClick } }, icon && svg(icon), label && h('span', { class: 'btn-t' }, label));
+}
+
+/** Vẽ lại một vùng mà không làm rơi tiêu điểm bàn phím: trả về đúng mục cũ (theo data-id), không còn thì về `spare`. */
+export function keepFocus(box, paint, spare = 'button:not([disabled])') {
+  const had = box.contains(document.activeElement), id = had && document.activeElement.closest('[data-id]')?.dataset.id;
+  paint();
+  if (!had || box.contains(document.activeElement)) return;
+  const at = id && box.querySelector(`[data-id="${id}"]`);
+  (at && (at.matches('button') ? at : at.querySelector(spare)) || box.querySelector(spare))?.focus({ preventScroll: true });
 }
 
 const FOCUS = 'button:not([disabled]), [href], input, textarea, select, [tabindex]:not([tabindex="-1"])';
@@ -46,6 +55,7 @@ export function modal(host, content, { cls = '', label = '', onEsc = null, focus
   const el = h('div', { class: `modal ${cls}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': label, tabindex: '-1' }, content);
   el.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && onEsc) { e.preventDefault(); e.stopPropagation(); onEsc(); }
+    if (e.repeat && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); return; } // giữ phím từ trước khi hộp mở ra
     if (e.key !== 'Tab') return;
     const list = [...el.querySelectorAll(FOCUS)].filter((x) => x.offsetParent !== null);
     if (!list.length) return;

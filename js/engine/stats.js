@@ -64,7 +64,7 @@ export const statsOf = (c, p) => baseStats(c.s, c.d, p.id, p.level, p.branch);
 export function auraSources(s, d) {
   const out = [];
   for (const q of s.plants) {
-    if (q.dead) continue;
+    if (q.dead || q.stunT > 0) continue; // cây choáng thì thôi che chở
     const st = baseStats(s, d, q.id, q.level, q.branch);
     if (st.auraRadius && (st.haste || st.dmgAura || st.healAura)) out.push({ q, st });
   }

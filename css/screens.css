@@ -1,4 +1,4 @@
-.boot { position: absolute; inset: 0; display: grid; place-items: center; font: 400 28px/1 var(--display); color: var(--hoe-s); background: var(--ink); }
+.boot { position: absolute; inset: 0; display: grid; place-items: center; font: 400 28px/1.2 var(--display); color: var(--hoe-s); background: var(--ink); text-align: center; padding: 24px; } .boot button { margin-top: 18px; }
 
 /* ================= Trang chủ ================= */
 /* Tranh bìa chừa trống ở giữa: mặt trời ôm tên game, lối đi giữa sân là chỗ của các nút. */
@@ -104,7 +104,7 @@
 .brief h2 { font-size: 23px; }
 .foe-list { display: grid; gap: 8px; } .foe-list li { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 11px; align-items: center; } .foe-list .fig { width: 58px; height: 54px; } .foe-list b { display: block; font: 400 18px/1.1 var(--display); } .foe-list small { display: block; font-size: 13.5px; line-height: 1.3; }
 .foe-list .boss { background: var(--hoe-s); border: 3px solid var(--ink); border-radius: var(--cut-s); padding: 5px 8px 5px 4px; }
-:is([data-mode='tall'], [data-mode='rail']) .foe-list { display: flex; flex-wrap: wrap; gap: 2px 8px; } :is([data-mode='tall'], [data-mode='rail']) .foe-list li { display: block; padding: 0; border: 0; background: none; } :is([data-mode='tall'], [data-mode='rail']) .foe-list span:not(.fig) { display: none; } :is([data-mode='tall'], [data-mode='rail']) .foe-list .fig { width: 40px; height: 37px; } :is([data-mode='tall'], [data-mode='rail']) .foe-list .boss .fig { width: 48px; height: 45px; margin-top: -4px; }
+:is([data-mode='tall'] .brief, [data-mode='rail'] .brief, .brief.endless) .foe-list { display: flex; flex-wrap: wrap; gap: 2px 8px; } :is([data-mode='tall'] .brief, [data-mode='rail'] .brief, .brief.endless) .foe-list li { display: block; padding: 0; border: 0; background: none; } :is([data-mode='tall'] .brief, [data-mode='rail'] .brief, .brief.endless) .foe-list span:not(.fig) { display: none; } :is([data-mode='tall'] .brief, [data-mode='rail'] .brief, .brief.endless) .foe-list .fig { width: 40px; height: 37px; } :is([data-mode='tall'] .brief, [data-mode='rail'] .brief, .brief.endless) .foe-list .boss .fig { width: 48px; height: 45px; margin-top: -4px; }
 .gpick { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .gp { min-height: 44px; padding: 4px 6px 0; font: 400 17px/1.1 var(--display); border: 3px solid var(--ink); border-radius: var(--cut-s); background: var(--giay); }
 .gp.g-vuon { --g: var(--hoe); } .gp.g-ruong { --g: var(--cham-s); } .gp.g-dem { --g: var(--cham-d); } .gp.g-rung { --g: var(--la); }
@@ -249,7 +249,7 @@ input[type='range']::-moz-range-thumb { width: 25px; height: 29px; background: v
 [data-mode='tall'] .res-body { padding-bottom: 0; grid-template-rows: 1fr auto auto 1fr; place-content: stretch center; } [data-mode='tall'] .res-hero, [data-mode='tall'] .acts { align-self: end; } [data-mode='tall'] .acts { position: sticky; bottom: 0; z-index: 3; justify-self: stretch; margin: 6px calc(var(--pad) * -1) 0; padding: 12px var(--pad) 9px; gap: 8px; flex-wrap: wrap; background: var(--dat) var(--van-dam); border-top: 4px solid var(--ink); } [data-mode='tall'] .acts .btn { flex: 1 1 0; padding-inline: 6px; } [data-mode='tall'] .acts .big { flex: 1 1 100%; } [data-mode='tall'] .new { scroll-margin-bottom: 160px; }
 [data-size='xs'] .acts .btn:not(.big) { font-size: 18px; } [data-mode='tall'] .acts .btn:not(.big) .ic { display: none; }
 [data-size='xs'] .hang { padding-top: 14px; } [data-size='xs'] .hang::before { display: none; } [data-size='xs'] .pan-name { top: 6px; flex-direction: row; align-items: baseline; gap: 8px; white-space: nowrap; padding: 4px 10px 2px; font-size: 19px; } [data-size='xs'] .node.boss { width: 88px; height: 80px; margin: -38px -44px; } [data-size='xs'] .node.boss .fig { width: 76px; height: 71px; }
-[data-mode='tall'] .foe-list { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } [data-mode='tall'] .foe-list li { flex: none; } [data-mode='tall'] .pack-n { white-space: nowrap; padding-inline: 2px; } [data-size='xs'] .pack-n { font-size: 16px; }
+[data-mode='tall'] .brief .foe-list { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } [data-mode='tall'] .foe-list li { flex: none; } [data-mode='tall'] .pack-n { white-space: nowrap; padding-inline: 2px; } [data-size='xs'] .pack-n { font-size: 16px; }
 .set-body section .stack > .btn, .set-body section > .btn { justify-self: start; }
 .pane { overflow-x: hidden; }
 [data-mode='tall'][data-size='m'] .packs { grid-template-columns: repeat(5, minmax(0, 1fr)); } [data-mode='tall'][data-size='m'] .pack-n { font-size: 19px; }

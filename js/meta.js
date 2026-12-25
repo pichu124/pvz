@@ -149,6 +149,8 @@ export function applyResult(save, { mode, id, result }) {
   gained.coins = Math.max(0, gained.coins);
   next.coins = save.coins + gained.coins;
   gained.plants = unlocked(next).filter((p) => !before.includes(p));
+  // Cây vừa nhận tự vào ô trống của bộ đang dùng, khỏi quên mang đi thử.
+  if (save.loadout.length) next.loadout = [...new Set([...save.loadout, ...gained.plants])].slice(0, Math.max(save.loadout.length, slotCount(next)));
   return { save: next, gained };
 }
 

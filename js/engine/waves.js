@@ -76,11 +76,12 @@ export function planWave(s, i) {
   return out.sort((a, b) => a.at - b.at);
 }
 
-export function spawnEnemy(s, id, row, x = SPAWN_X, hpMul = 1) {
+/** w: quái thuộc đợt nào, để biết đợt đó đã dọn sạch chưa. */
+export function spawnEnemy(s, id, row, x = SPAWN_X, hpMul = 1, w = s.wave.index) {
   const def = ENEMY[id];
   const hp = def.hp * hpMul, shield = (def.shield || 0) * hpMul, shell = (def.shell || 0) * hpMul;
   const e = {
-    uid: newUid(s), id, row, x, hp, maxHp: hp, shield, maxShield: shield, shell, maxShell: shell,
+    uid: newUid(s), id, row, x, w, hp, maxHp: hp, shield, maxShield: shield, shell, maxShell: shell,
     st: def.air ? 'fly' : 'walk', stT: 0, stDur: 1, slow: 0, slowT: 0, stunT: 0, burn: 0, burnT: 0, vuln: 0, vulnT: 0,
     flash: 0, air: !!def.air, boss: !!def.boss, face: -1,
     sv: def.boss ? 1 : 0.93 + rnd(s) * 0.14, // lệch tốc độ chút ít để cả đàn không đi chồng khít lên nhau
@@ -110,7 +111,7 @@ function beginNext(c) {
   w.index++;
   w.timer = w.gap = s.def.gap;
   w.at = s.time;
-  for (const u of planWave(s, w.index)) s.queue.push({ id: u.id, row: u.row, at: s.time + u.at, hp: hpMulAt(s, w.index, ENEMY[u.id].boss) * (u.tough || 1) });
+  for (const u of planWave(s, w.index)) s.queue.push({ id: u.id, row: u.row, w: w.index, at: s.time + u.at, hp: hpMulAt(s, w.index, ENEMY[u.id].boss) * (u.tough || 1) });
   s.queue.sort((a, b) => a.at - b.at);
   c.ev.push({ t: 'waveStart', index: w.index, flag: isFlag(s, w.index), boss: bossOf(s, w.index) });
   describeNext(s);
@@ -119,7 +120,7 @@ function beginNext(c) {
 export function stepWaves(c) {
   const { s, dt } = c, w = s.wave;
   let n = 0;
-  while (n < s.queue.length && s.queue[n].at <= s.time) { const u = s.queue[n++]; spawnEnemy(s, u.id, u.row, SPAWN_X, u.hp); }
+  while (n < s.queue.length && s.queue[n].at <= s.time) { const u = s.queue[n++]; spawnEnemy(s, u.id, u.row, SPAWN_X, u.hp, u.w); }
   if (n) s.queue.splice(0, n);
   w.left = s.queue.length + s.enemies.length;
   w.bossAlive = s.enemies.some((e) => e.boss);
@@ -133,10 +134,26 @@ export function stepWaves(c) {
   }
 }
 
+/** Các đợt còn quái trên sân hoặc đang chờ ra. */
+export function openWaves(s) {
+  const left = new Set();
+  for (const u of s.queue) left.add(u.w);
+  for (const e of s.enemies) if (!e.dead) left.add(e.w);
+  return left;
+}
+
+/** Vì sao chưa gọi sớm được, null là gọi được. Chỉ cho chồng hai đợt: gọi dồn cả màn thì trâu húc một lượt là thắng. */
+export function callBlock(s) {
+  const w = s.wave;
+  if (!hasMore(s)) return 'het';
+  if (w.index > 0 && s.time - w.at < CALL_GUARD) return 'som';
+  for (const i of openWaves(s)) if (i < w.index) return 'con';
+  return null;
+}
+
 export function callEarly(c) {
-  const { s } = c, w = s.wave;
-  if (!hasMore(s)) return { ok: false, reason: 'het', bonus: 0 };
-  if (w.index > 0 && s.time - w.at < CALL_GUARD) return { ok: false, reason: 'som', bonus: 0 };
+  const { s } = c, w = s.wave, no = callBlock(s);
+  if (no) return { ok: false, reason: no, bonus: 0 };
   const bonus = Math.max(0, Math.floor(w.timer + 1e-6));
   s.sun += bonus;
   s.stats.sunEarned += bonus;

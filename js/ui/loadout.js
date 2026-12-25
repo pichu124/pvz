@@ -2,11 +2,12 @@
 import { h, svg, button } from './dom.js';
 import { ICON } from './icons.js';
 import { plantFig, itemFig } from './art.js';
-import { foeList, gardenRule, plantField } from './bits.js';
+import { foeList, gardenText, plantField } from './bits.js';
 import { PLANTS, PLANT } from '../data/plants.js';
 import { LEVEL, CHALLENGE, ENDLESS, GARDENS, GARDEN } from '../data/levels.js';
 import { unlocked, slotCount, suggestLoadout, enemiesOf, plantState, nurseryStats } from '../meta.js';
-import { ROLE } from './format.js';
+import { HOME_BY_ID } from '../data/nursery.js';
+import { ROLE, num } from './format.js';
 
 export const defOf = (mode, id) => (mode === 'campaign' ? LEVEL[id] : mode === 'endless' ? ENDLESS : CHALLENGE[id]);
 
@@ -17,7 +18,9 @@ export function loadoutScreen(app, { mode, id }) {
   const def = defOf(mode, id), ban = def.rules?.ban || [];
   const open = unlocked(app.save).filter((p) => !ban.includes(p));
   const slots = Math.min(def.rules?.slots || 99, slotCount(app.save)), room = Math.min(slots, open.length);
-  let chosen = app.save.loadout.filter((p) => open.includes(p)).slice(0, slots);
+  // Thử thách cấm cây hay bớt ô thì nhớ bộ cây riêng trong phiên, không ghi đè bộ quen dùng.
+  const tight = !!(ban.length || def.rules?.slots);
+  let chosen = ((tight && app.picks?.[id]) || app.save.loadout).filter((p) => open.includes(p)).slice(0, slots);
   if (!chosen.length) chosen = suggestLoadout(app.save, def, slots);
   let garden = def.garden || app.params.garden || 'vuon';
 
@@ -28,7 +31,7 @@ export function loadoutScreen(app, { mode, id }) {
   const start = button('Vào vườn', () => {
     if (!chosen.length) return;
     app.audio.ui('open');
-    app.update({ ...app.save, loadout: chosen });
+    if (tight) app.picks = { ...app.picks, [id]: chosen }; else app.update({ ...app.save, loadout: chosen });
     app.go('battle', { mode, id, loadout: chosen, garden });
   }, { cls: 'son big start' });
 
@@ -61,22 +64,26 @@ export function loadoutScreen(app, { mode, id }) {
     }));
     start.disabled = !chosen.length;
     start.querySelector('.btn-t').textContent = 'Vào vườn';
-    if (!say.textContent) say.textContent = app.battle ? 'Bạn còn một trận đang dở. Vào trận mới là bỏ trận đó.' : chosen.length < room ? `Chạm để chọn, mang tối đa ${slots} loại.` : 'Chạm một cây để xem và chọn.';
+    if (!say.textContent) say.textContent = app.battle ? 'Bạn còn một trận đang dở. Vào trận mới là khép trận đó, xu đã nhặt vẫn giữ.' : chosen.length < room ? `Chạm để chọn, mang tối đa ${slots} loại.` : 'Chạm một cây để xem và chọn.';
   }
   const suggest = button('Gợi ý', () => { app.audio.ui('tap'); chosen = suggestLoadout(app.save, def, slots); say.textContent = 'Đã chọn bộ cây hợp với quái trong màn.'; draw(); }, { cls: 'hoe', icon: ICON.hand });
 
-  const gardenPick = mode === 'endless' && h('div', { class: 'gpick', role: 'radiogroup', 'aria-label': 'Chọn khu vườn' }, GARDENS.map((g) => h('button', { type: 'button', role: 'radio', class: `gp g-${g.id}`, 'aria-checked': String(g.id === garden), on: { click: (e) => { garden = g.id; app.audio.ui('tap'); for (const x of e.currentTarget.parentNode.children) x.setAttribute('aria-checked', String(x === e.currentTarget)); rule.replaceChildren(h('b', {}, `${g.name}: `), g.desc); } } }, g.name)));
-  const g0 = GARDEN[garden], rule = gardenRule({ garden }) || h('p', { class: 'rule' });
-  if (g0) rule.replaceChildren(h('b', {}, `${g0.name}: `), g0.desc);
+  const gardenPick = mode === 'endless' && h('div', { class: 'gpick', role: 'radiogroup', 'aria-label': 'Chọn khu vườn' }, GARDENS.map((g) => h('button', { type: 'button', role: 'radio', class: `gp g-${g.id}`, 'aria-checked': String(g.id === garden), on: { click: (e) => { garden = g.id; app.audio.ui('tap'); for (const x of e.currentTarget.parentNode.children) x.setAttribute('aria-checked', String(x === e.currentTarget)); tellGarden(); } } }, g.name)));
+  const rule = h('p', { class: 'rule' });
+  const tellGarden = () => { const g = GARDEN[garden]; rule.replaceChildren(h('b', {}, `${g.name}: `), gardenText(g, def)); };
+  tellGarden();
   const enemies = enemiesOf(def);
-  const facts = mode === 'endless' ? `Càng về sau càng đông. Trùm ra mỗi ${def.bossEvery} đợt.${app.save.endless.best ? ` Kỷ lục ${app.save.endless.best} đợt.` : ''}` : `${def.waves} đợt, vào trận có ${def.startSun} nắng.`;
-  const brief = h('section', { class: 'brief paper scroll' }, h('h2', {}, 'Quái sắp tới'), foeList(app, enemies), h('p', {}, facts), mode === 'challenge' ? h('p', { class: 'rule' }, h('b', {}, 'Luật: '), def.desc) : null, gardenPick, rule);
+  const facts = mode === 'endless' ? `Càng về sau càng đông. Trùm ra mỗi ${def.bossEvery} đợt.${app.save.endless.best ? ` Kỷ lục ${app.save.endless.best} đợt.` : ''}` : `${def.waves} đợt, vào trận có ${def.startSun + HOME_BY_ID.giong.effect.startSun * (app.save.home.giong || 0)} nắng.`;
+  const tough = 1 + (def.hpPerWave || 0) * ((def.waves || 10) - def.hpFrom);
+  const warn = tough < 1.5 ? '' : mode === 'endless' ? ` Quái mỗi đợt một lì đòn, tới đợt 10 đã gấp ${num(Math.round(tough))} lần máu ghi trong sổ tay.` : ` Quái mỗi đợt một lì đòn, đợt cuối gấp ${num(Math.round(tough * 2) / 2)} lần máu ghi trong sổ tay.`;
+  const brief = mode === 'endless' ? h('section', { class: 'brief endless paper scroll' }, h('h2', {}, 'Chọn khu vườn'), gardenPick, rule, h('p', {}, facts, warn), foeList(app, enemies))
+    : h('section', { class: 'brief paper scroll' }, h('h2', {}, 'Quái sắp tới'), foeList(app, enemies), h('p', {}, facts, warn), mode === 'challenge' ? h('p', { class: 'rule' }, h('b', {}, 'Luật: '), def.desc) : null, rule);
 
   const belt = !needsLoadout(def);
-  if (belt) { say.textContent = app.battle ? 'Bạn còn một trận đang dở. Vào trận mới là bỏ trận đó.' : 'Chợ phát cây liên tục, không cần chọn trước.'; chosen = []; }
+  if (belt) { say.textContent = app.battle ? 'Bạn còn một trận đang dở. Vào trận mới là khép trận đó, xu đã nhặt vẫn giữ.' : 'Chợ phát cây liên tục, không cần chọn trước.'; chosen = []; }
   const el = h('main', { class: `scr load f-la ${belt ? 'belt' : ''}`, 'aria-label': 'Chọn cây' }, app.beam(title, back),
     h('div', { class: 'load-body' }, brief,
-      belt ? h('section', { class: 'packs-box scroll belt-note' }, itemFig('seedbag'), h('p', {}, 'Mỗi vài giây chợ đưa một hạt. Trồng không tốn nắng, có gì dùng nấy. Nắng nhặt được để dành nâng cấp.'))
+      belt ? h('section', { class: 'packs-box scroll belt-note' }, itemFig('seedbag'), h('p', {}, 'Mỗi vài giây chợ đưa một hạt. Trồng không tốn nắng, có gì dùng nấy. Nắng rơi để dành nâng cấp.'))
         : h('section', { class: 'packs-box scroll' }, grid),
       h('footer', { class: 'tray' }, say, belt ? null : tray, h('div', { class: 'tray-go' }, belt ? null : suggest, start))));
   if (belt) { start.disabled = false; start.replaceWith(button('Vào chợ', () => { app.audio.ui('open'); app.go('battle', { mode, id, loadout: [], garden }); }, { cls: 'son big start' })); } else draw();

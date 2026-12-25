@@ -20,7 +20,7 @@ export const HOME = [
   { id: 'nghe', name: 'Tay Nghề', desc: 'Nâng cấp trong trận rẻ hơn 6% mỗi cấp', max: 3, cost: [140, 300, 540], effect: { upgradeCost: 0.06 } },
   { id: 'chuong', name: 'Chuồng Trâu', desc: 'Trâu đã chạy quay lại sau 90 giây, cấp 2 còn 45 giây', max: 2, cost: [300, 700], effect: { buffaloBack: [90, 45] } },
   { id: 'cua-lim', name: 'Cửa Gỗ Lim', desc: 'Chịu thêm 1 lần quái lọt vào nhà mỗi cấp', max: 2, cost: [350, 750], effect: { lives: 1 } },
-  { id: 'cho', name: 'Quen Mối Chợ', desc: 'Thêm 10% xu mỗi cấp', max: 3, cost: [160, 340, 620], effect: { coin: 0.1 } },
+  { id: 'cho', name: 'Quen Mối Chợ', desc: 'Thêm 10% xu nhặt từ quái mỗi cấp', max: 3, cost: [160, 340, 620], effect: { coin: 0.1 } },
   { id: 'boc-the', name: 'Mát Tay', desc: 'Mỗi trận được đổi thẻ thêm 1 lần mỗi cấp', max: 3, cost: [100, 240, 460], effect: { rerolls: 1 } },
 ];
 

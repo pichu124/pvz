@@ -14,7 +14,7 @@ const TOP = 0.62, BOTTOM = 0.1; // phần tối thiểu trên hàng đầu (cho 
  */
 export function makeLayout(w, h, dpr = 1) {
   w = Math.max(1, w); h = Math.max(1, h);
-  const portrait = h > w * 0.95;
+  const portrait = h > w * 0.7; // sân gần vuông cũng dùng ô cao, không thì ô co lại còn hai phần ba
   let cellW = w / (LEFT + COLS + RIGHT);
   let cellH = h / (TOP + ROWS + BOTTOM);
   if (portrait) cellH = Math.min(cellH, cellW * 1.95);

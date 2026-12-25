@@ -368,7 +368,7 @@ test('gọi đợt sớm: thưởng nắng theo giây còn lại, chạm đúp k
   const r = B.callWave(s); assert.ok(r.ok); assert.equal(r.bonus, 10); assert.equal(s.sun, 10); assert.equal(s.wave.index, 1);
   assert.equal(count(r.events, 'waveStart'), 1);
   assert.equal(B.callWave(s).ok, false); assert.equal(s.wave.index, 1); assert.equal(s.sun, 10);
-  run(s, 4); assert.ok(B.callWave(s).ok); run(s, 4); assert.ok(B.callWave(s).ok); run(s, 4);
+  run(s, 4); assert.ok(B.callWave(s).ok); run(s, 4); s.enemies = []; s.queue = []; assert.ok(B.callWave(s).ok); run(s, 4);
   assert.equal(B.callWave(s).ok, false, 'hết đợt để gọi');
 });
 
@@ -380,7 +380,7 @@ test('vô tận: trùm mỗi 10 đợt, đợt lớn mỗi 5, thẻ mỗi 2, má
   s.wave.index = 21; s.wave.timer = 0.01; run(s, 0.2);
   assert.equal(s.enemies.find((e) => !e.boss).maxHp / ENEMY[s.enemies[0].id].hp, 1 + ENDLESS.hpPerWave * (22 - ENDLESS.hpFrom));
   s.enemies = []; s.queue = []; s.wave.timer = 0.01; run(s, 0.1); assert.ok(s.cards.offer);
-  assert.equal(B.result(s).waves, 21);
+  assert.equal(B.result(s).waves, 22, 'đợt 22 đã sạch quái');
 });
 
 test('vô tận đợt rất muộn: số quái có trần, phần dư thành máu; xác nổ không nổ dây chuyền', () => {

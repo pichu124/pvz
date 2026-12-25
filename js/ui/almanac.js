@@ -1,5 +1,5 @@
 // Sổ tay: cây với mọi nhánh nâng cấp, và quái đã gặp.
-import { h, svg, tabs } from './dom.js';
+import { h, svg, tabs, keepFocus } from './dom.js';
 import { ICON } from './icons.js';
 import { plantFig, enemyFig, itemFig } from './art.js';
 import { plantField } from './bits.js';
@@ -15,9 +15,10 @@ export function almanacScreen(app) {
   const cost = (n) => h('span', { class: 'tag' }, itemFig('sun'), int(n));
 
   function item(id, on, node, label, cls, go) {
-    return h('button', { type: 'button', role: 'option', class: `pot-b ${cls}`, 'aria-selected': String(on), 'aria-label': label, on: { click: () => { app.audio.ui('tap'); go(id); draw(); } } }, node);
+    return h('button', { type: 'button', role: 'option', class: `pot-b ${cls}`, 'aria-selected': String(on), 'aria-label': label, data: { id }, on: { click: () => { app.audio.ui('tap'); go(id); draw(); } } }, node);
   }
-  function draw() {
+  const draw = () => keepFocus(bar, () => keepFocus(shelf, paint));
+  function paint() {
     const at = [shelf.scrollLeft, shelf.scrollTop];
     bar.replaceChildren(tabs([['cay', 'Cây trồng'], ['quai', 'Quái']], tab, (t) => { tab = t; app.audio.ui('tap'); shelf.scrollLeft = shelf.scrollTop = 0; draw(); pane.scrollTop = 0; }, 'Sổ tay'));
     if (tab === 'cay') {
@@ -39,9 +40,9 @@ export function almanacScreen(app) {
   }
   function paintFoe(e) {
     const s = app.save.seen.enemies.includes(e.id);
-    const facts = [['Máu', int(e.hp)], e.shell && ['Vỏ', int(e.shell)], e.shield && ['Càng', int(e.shield)], ['Tốc độ', e.speed < 0.1 ? 'rất chậm' : e.speed < 0.21 ? 'chậm' : e.speed < 0.3 ? 'vừa' : 'nhanh'], ['Sát thương cắn', int(e.bite)], ['Xu', int(e.coin)]].filter(Boolean);
+    const facts = [['Máu lúc đầu', int(e.hp)], e.shell && ['Vỏ', int(e.shell)], e.shield && ['Càng', int(e.shield)], ['Tốc độ', e.speed < 0.1 ? 'rất chậm' : e.speed < 0.21 ? 'chậm' : e.speed < 0.3 ? 'vừa' : 'nhanh'], ['Sát thương cắn', int(e.bite)], ['Xu', int(e.coin)]].filter(Boolean);
     pane.replaceChildren(h('div', { class: 'foe-page' }, h('div', { class: `portrait big ${e.boss ? 'c-son' : 'c-foe'}` }, enemyFig(e.id, {}, { live: s, line: !s })),
-      h('div', { class: 'grow stack' }, h('h2', {}, s ? e.name : 'Chưa gặp'), h('p', { class: 'role' }, e.boss ? 'Trùm' : e.air ? 'Quái bay' : 'Quái đất'), h('p', {}, s ? e.desc : 'Gặp loại này trong trận thì trang sổ mới lên màu.'), s ? h('ul', { class: 'facts' }, facts.map(([a, b]) => h('li', {}, a, h('b', {}, b)))) : null)));
+      h('div', { class: 'grow stack' }, h('h2', {}, s ? e.name : 'Chưa gặp'), h('p', { class: 'role' }, e.boss ? 'Trùm' : e.air ? 'Quái bay' : 'Quái đất'), h('p', {}, s ? e.desc : 'Gặp loại này trong trận thì trang sổ mới lên màu.'), s ? h('ul', { class: 'facts' }, facts.map(([a, b]) => h('li', {}, a, h('b', {}, b)))) : null, s ? h('p', { class: 'role' }, e.boss ? 'Trong Vô tận, trùm ra sau trâu hơn trùm ra trước.' : 'Càng về đợt cuối máu càng nhiều.') : null)));
   }
   draw();
   return { el: h('main', { class: 'scr nursery almanac f-la', 'aria-label': 'Sổ tay' }, app.beam('Sổ tay', back), h('div', { class: 'nur-wrap' }, bar, h('div', { class: 'nur-body', data: { tab: 'cay' } }, shelf, pane))), back };

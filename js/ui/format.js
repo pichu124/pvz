@@ -55,7 +55,7 @@ export function diffStats(now, after, max = 5) {
     const ta = a || k === 'lanes' ? show(a) : 'chưa có', tb = show(b);
     if (ta === tb) continue;
     const u = tb.match(/ (giây|ô|phát)$/)?.[0]; // cùng đơn vị thì chỉ ghi một lần, đỡ chật
-    out.push({ key: k, label, now: u && ta.endsWith(u) ? ta.slice(0, -u.length) : ta, after: tb, up: lowGood ? b < a : b > a });
+    out.push({ key: k, label, now: u && ta.endsWith(u) ? ta.slice(0, -u.length) : ta, after: tb, up: lowGood ? !a || b < a : b > a });
   }
   return out.slice(0, max);
 }

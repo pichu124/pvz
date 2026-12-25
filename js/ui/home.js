@@ -3,12 +3,12 @@ import { h, svg, button } from './dom.js';
 import { ICON } from './icons.js';
 import { logoSVG } from './logo.js';
 import { PLANT_ART, ENEMY_ART, ITEM_ART } from './art.js';
-import { SpriteBank } from '../render/sprites.js';
-import { paintTitle, TITLE_SPRITES } from '../render/scenery.js';
+import { Puppets } from '../render/board.js';
+import { paintTitle, titleScale, TITLE_SPRITES } from '../render/scenery.js';
 import { nextLevel, endlessOpen, challengeOpen, CHALLENGES } from '../meta.js';
 import { LEVEL, CHALLENGE, ENDLESS } from '../data/levels.js';
 
-const bank = new SpriteBank();
+const bank = new Puppets();
 export const battleName = (b) => (b.mode === 'campaign' ? `Màn ${b.id}` : b.mode === 'endless' ? 'Vô tận' : CHALLENGE[b.id]?.name || 'Thử thách');
 
 export function homeScreen(app) {
@@ -37,8 +37,9 @@ export function homeScreen(app) {
 
   let raf = 0, ready = false, dead = false, last = 0, W = 0, H = 0;
   async function prepare() {
+    if (!W) return;
     const all = { ...PLANT_ART, ...ENEMY_ART, ...ITEM_ART };
-    try { await bank.load(TITLE_SPRITES.map((id) => all[id]).filter(Boolean), Math.min(3, 1.6 * (devicePixelRatio || 1))); } catch (e) { console.error(e); }
+    try { await bank.load(TITLE_SPRITES.map((id) => all[id]).filter(Boolean), Math.min(4, titleScale(W, H) * Math.min(2, devicePixelRatio || 1))); } catch (e) { console.error(e); }
     ready = true;
     if (!dead) paint(performance.now());
   }
@@ -57,8 +58,8 @@ export function homeScreen(app) {
   }
   return {
     el,
-    start() { prepare(); raf = requestAnimationFrame(loop); },
-    resize() { W = canvas.clientWidth; H = canvas.clientHeight; paint(performance.now()); },
+    start() { raf = requestAnimationFrame(loop); },
+    resize() { W = canvas.clientWidth; H = canvas.clientHeight; paint(performance.now()); prepare(); },
     destroy() { dead = true; cancelAnimationFrame(raf); },
   };
 }

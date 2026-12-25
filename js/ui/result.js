@@ -20,10 +20,10 @@ const TIP = {
   none: 'Trồng Sen sớm ở hai cột đầu để có nhiều nắng, rồi mới dồn cây đánh.',
 };
 
-export function resultScreen(app, { mode, id, result, gained, upgrades = 0, before }) {
+export function resultScreen(app, { mode, id, garden, result, gained, upgrades = 0, before }) {
   const def = defOf(mode, id), won = result.won, endless = mode === 'endless';
   const next = mode === 'campaign' && won ? levelAfter(id) : null;
-  const again = () => app.go(def.rules?.belt ? 'battle' : 'loadout', def.rules?.belt ? { mode, id, loadout: [] } : { mode, id });
+  const again = () => app.go(def.rules?.belt ? 'battle' : 'loadout', def.rules?.belt ? { mode, id, loadout: [] } : { mode, id, garden });
   const home = () => app.go(mode === 'campaign' ? 'map' : mode === 'challenge' ? 'challenges' : 'home', mode === 'campaign' ? { id: next?.id || id } : {});
   const title = endless ? (gained.record ? 'Kỷ lục mới!' : 'Hết một phiên') : won ? (def.boss ? `Hạ ${ENEMY[def.boss].name}!` : 'Giữ được vườn!') : 'Vườn thất thủ';
 

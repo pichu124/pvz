@@ -36,27 +36,22 @@ function inkBox(img, w, h) {
   return { x: (x0 / W) * w, y: (y0 / H) * h, w: ((x1 - x0) / W) * w, h: ((y1 - y0) / H) * h };
 }
 
-class Puppets extends SpriteBank {
-  async load(sprites, scale) {
-    await super.load(sprites, scale);
-    for (const s of sprites) {
-      const e = this.map.get(s.id);
-      if (!e || e.trim) continue;
-      e.trim = true;
-      e.layers.forEach((l, i) => {
-        l.i = i;
-        const b = inkBox(l.img, s.w, s.h);
-        l.box = b;
-        if (!b) return;
-        // Cắt theo điểm ảnh nguyên để hình không nhòe.
-        const kx = l.img.width / s.w, ky = l.img.height / s.h;
-        const px = Math.floor(b.x * kx), py = Math.floor(b.y * ky), pw = Math.min(l.img.width - px, Math.ceil(b.w * kx) + 1), ph = Math.min(l.img.height - py, Math.ceil(b.h * ky) + 1);
-        const c = document.createElement('canvas');
-        c.width = Math.max(1, pw); c.height = Math.max(1, ph);
-        c.getContext('2d').drawImage(l.img, -px, -py);
-        l.img = c; l.box = { x: px / kx, y: py / ky, w: pw / kx, h: ph / ky };
-      });
-    }
+export class Puppets extends SpriteBank {
+  /** Cắt mỗi lớp sát phần có mực: vẽ nhanh hơn hẳn và đỡ tốn bộ nhớ. */
+  finish(e, s) {
+    e.layers.forEach((l, i) => {
+      l.i = i;
+      const b = inkBox(l.img, s.w, s.h);
+      l.box = b;
+      if (!b) return;
+      // Cắt theo điểm ảnh nguyên để hình không nhòe.
+      const kx = l.img.width / s.w, ky = l.img.height / s.h;
+      const px = Math.floor(b.x * kx), py = Math.floor(b.y * ky), pw = Math.min(l.img.width - px, Math.ceil(b.w * kx) + 1), ph = Math.min(l.img.height - py, Math.ceil(b.h * ky) + 1);
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, pw); c.height = Math.max(1, ph);
+      c.getContext('2d').drawImage(l.img, -px, -py);
+      l.img = c; l.box = { x: px / kx, y: py / ky, w: pw / kx, h: ph / ky };
+    });
   }
 
   /** Như SpriteBank.draw. o.base: ma trận nền [a, d, e, f] nếu người gọi đã biết, khỏi phải hỏi canvas. */

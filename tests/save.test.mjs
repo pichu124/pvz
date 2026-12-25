@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newSave } from '../js/meta.js';
 import * as S from '../js/save.js';
+import { createBattle, place } from '../js/engine/battle.js';
+import { spawnEnemy } from '../js/engine/waves.js';
+import { LEVEL } from '../js/data/levels.js';
 
 const fake = (over = {}) => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m, ...over }; };
 const useStorage = (s) => Object.defineProperty(globalThis, 'localStorage', { value: s, configurable: true, writable: true });
@@ -47,9 +50,43 @@ test('mã sai trả null', () => {
 
 test('trận dở: lưu, nạp, xóa, bỏ dữ liệu lạ', () => {
   useStorage(fake());
-  const b = { mode: 'campaign', id: '1-1', state: { v: 1, status: 'play', plants: [], enemies: [], slots: [], wave: { index: 1 }, def: { id: '1-1' } } };
+  const b = { mode: 'campaign', id: '1-1', state: { v: 1, status: 'play', plants: [], enemies: [], slots: [], queue: [], cards: { owned: {}, offer: null }, garden: 'vuon', wave: { index: 1 }, def: { id: '1-1' } } };
   S.storeBattle(b); assert.deepEqual(S.loadBattle(), b);
   S.storeBattle({ ...b, state: { ...b.state, status: 'won' } }); assert.equal(S.loadBattle(), null);
   S.storeBattle(null); assert.equal(S.loadBattle(), null);
   assert.equal(S.checkBattle({ mode: 'x', state: b.state }), null);
+});
+
+test('bản lưu không đọc được (hỏng hoặc của bản mới hơn) được cất riêng trước khi ghi đè', () => {
+  const ls = fake(); useStorage(ls);
+  const future = JSON.stringify({ ...newSave(), v: 2, coins: 999 });
+  S.store(newSave());
+  ls.m.set('giu-vuon.save', future);
+  assert.equal(S.load(), null);
+  S.store(newSave());
+  assert.equal(ls.m.get('giu-vuon.save.cu'), future);
+});
+
+test('trận dở có cây, quái, thẻ hay màn lạ thì bỏ, không mở', () => {
+  useStorage(fake());
+  const state = createBattle({ mode: 'campaign', def: LEVEL['2-3'], loadout: ['sen', 'ot'], meta: {}, seed: 1 });
+  place(state, 0, 2, 0); state.cards.owned['dat-tot'] = 1; state.cards.offer = ['no-xac'];
+  spawnEnemy(state, 'sau', 2, 8);
+  const good = { mode: 'campaign', id: '2-3', loadout: ['sen', 'ot'], state };
+  const bend = (fn) => { const b = structuredClone(good); fn(b); return S.checkBattle(b); };
+  assert.ok(bend(() => {}));
+  assert.equal(bend((b) => { b.state.cards.owned.ma = 1; }), null);
+  assert.equal(bend((b) => { b.state.cards.offer = ['ma']; }), null);
+  assert.equal(bend((b) => { b.state.plants[0].id = 'ma'; }), null);
+  assert.equal(bend((b) => { b.state.slots[0].id = 'ma'; }), null);
+  assert.equal(bend((b) => { b.state.enemies[0].id = 'ma'; }), null);
+  assert.equal(bend((b) => { b.state.garden = 'ma'; }), null);
+  assert.equal(bend((b) => { b.id = '9-9'; }), null);
+});
+
+test('máy chặn lưu thì biết ngay từ lúc mở', () => {
+  const ls = fake(); useStorage(ls);
+  assert.equal(S.canStore(), true); assert.equal(ls.m.size, 0);
+  useStorage({ getItem: boom, setItem: boom, removeItem: boom });
+  assert.equal(S.canStore(), false);
 });
