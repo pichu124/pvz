@@ -2,12 +2,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as B from '../js/engine/battle.js';
-import { PLANTS } from '../js/data/plants.js';
+import { PLANTS, PLANT } from '../js/data/plants.js';
+import { ENEMY } from '../js/data/enemies.js';
 import { lab, plant, foe, dummy, run, lost, count } from './engine-lab.test.mjs';
 
 const near = (a, b, tol = 1e-6, m = '') => assert.ok(Math.abs(a - b) <= tol, `${m} ${a} khác ${b}`);
 const T = (id, br, name, fn) => { covered.add(id + br); test(`${id} ${br}: ${name}`, fn); };
 const covered = new Set();
+/** Sát thương cấp 3 tính tay từ bảng số: gốc x cấp 2 x nhánh. */
+const dmg3 = (id, br) => PLANT[id].stats.dmg * PLANT[id].l2.mul.dmg * (PLANT[id][br].mul?.dmg || 1);
 const until = (t) => (_, ev) => count(ev, t) ? false : undefined;
 
 T('sen', 'a', 'nhiều nắng hơn', () => { const s = lab(); plant(s, 'sen', 2, 0, 3, 'a'); run(s, 6.1); assert.equal(s.suns[0].amount, 70); });
@@ -21,8 +24,8 @@ T('ot', 'a', 'bắn nhanh gấp đôi', () => {
 });
 T('ot', 'b', 'đạn nổ lan và đốt cháy', () => {
   const s = lab(); plant(s, 'ot', 2, 0, 3, 'b'); const a = dummy(s, 2, 5), side = dummy(s, 2, 5.7), far = dummy(s, 2, 6.5);
-  const ev = run(s, 3, until('hit')); assert.equal(count(ev, 'splash'), 1); assert.equal(count(ev, 'burn'), 2); near(lost(a), 36.8, 0.5); near(lost(side), 36.8 * 0.6, 0.5); assert.equal(lost(far), 0);
-  s.plants = []; const h = lost(a); run(s, 4); near(lost(a) - h, 14 * 3, 1);
+  const ev = run(s, 3, until('hit')); assert.equal(count(ev, 'splash'), 1); assert.equal(count(ev, 'burn'), 2); const d = dmg3('ot', 'b'), b = PLANT.ot.b.set; near(lost(a), d, 0.5); near(lost(side), d * b.splashMul, 0.5); assert.equal(lost(far), 0);
+  s.plants = []; const h = lost(a); run(s, 4); near(lost(a) - h, b.burn * b.burnTime, 1);
 });
 T('saurieng', 'a', 'tự hồi máu', () => { const s = lab(); const p = plant(s, 'saurieng', 2, 3, 3, 'a'); assert.equal(p.maxHp, 6144); p.hp = 1000; run(s, 4); near(p.hp, 1140, 2); });
 T('saurieng', 'b', 'gai gấp ba, gây bỏng, làm chậm quanh đó', () => {
@@ -42,7 +45,7 @@ T('macco', 'a', 'khép lá giữ chân quái', () => {
 });
 T('macco', 'b', 'hạ quái được 10 nắng', () => { const s = lab(); plant(s, 'macco', 2, 5, 3, 'b'); s.sun = 0; foe(s, 'sau', 2, 5.5, { hp: 20 }); run(s, 1); assert.equal(s.stats.kills, 1); assert.equal(s.sun, 10); });
 T('tre', 'a', 'phá giáp gấp đôi và đẩy lùi', () => {
-  const s = lab(); plant(s, 'tre', 2, 0, 3, 'a'); const e = foe(s, 'cua', 2, 5, { sv: 0 }); run(s, 3, until('block')); near(e.shield, 460 - 32 * 1.6 * 1.4 * 2, 0.01); near(e.x, 5.35, 0.001);
+  const s = lab(); plant(s, 'tre', 2, 0, 3, 'a'); const e = foe(s, 'cua', 2, 5, { sv: 0 }); run(s, 3, until('block')); near(e.shield, ENEMY.cua.shield - dmg3('tre', 'a') * 2, 0.01); near(e.x, 5.35, 0.001);
   const b = lab(); plant(b, 'tre', 2, 0, 3, 'a'); const boss = foe(b, 'vuasau', 2, 5, { sv: 0, skT: 1e6 }); run(b, 3); near(boss.x, 5, 0.001, 'trùm không bị đẩy');
   const f = lab(); plant(f, 'tre', 2, 0, 3, 'a'); plant(f, 'tre', 2, 1, 3, 'a'); const d = dummy(f, 2, 8); run(f, 30); assert.ok(d.x <= 9.3 && lost(d) > 1000, 'không đẩy ra khỏi tầm nhìn');
 });
@@ -58,16 +61,16 @@ T('gung', 'b', 'phủ 2 ô và hồi máu', () => { const s = lab(); plant(s, 'g
 T('mit', 'a', 'nổ thêm 3 múi con', () => {
   const blast = (br) => { const s = lab(); plant(s, 'mit', 2, 0, 3, br); const es = [[1, 5], [2, 5], [3, 5], [2, 4], [2, 6]].map(([r, x]) => dummy(s, r, x)); const ev = run(s, 2.6); return [count(ev, 'splash'), es.reduce((a, e) => a + lost(e), 0)]; };
   const [na, da] = blast('a'), [nb, db] = blast('b'); assert.equal(na, 4); assert.equal(nb, 1); assert.ok(da > 0 && db > 0);
-  const s = lab(); plant(s, 'mit', 2, 0, 3, 'a'); const e = dummy(s, 2, 5); run(s, 2.6); assert.ok(lost(e) > 56 * 1.55 * 1.3, `múi con cũng trúng con chính ${lost(e)}`);
+  const s = lab(); plant(s, 'mit', 2, 0, 3, 'a'); const e = dummy(s, 2, 5); run(s, 2.6); assert.ok(lost(e) > dmg3('mit', 'a') * 1.3, `múi con cũng trúng con chính ${lost(e)}`);
 });
 T('mit', 'b', 'để lại nhựa làm chậm 50%', () => {
   const s = lab(); plant(s, 'mit', 2, 0, 3, 'b'); const e = dummy(s, 2, 5); run(s, 3, until('splash')); assert.equal(s.puddles.length, 1); const q = foe(s, 'chuot', 2, 5.4, { hp: 1e5 }), fly = foe(s, 'qua', 2, 5.4); run(s, 0.1); assert.equal(q.slow, 0.5); assert.equal(e.slow, 0.5); assert.equal(fly.slowT, 0);
   s.plants = []; s.shots = []; run(s, 3.6); assert.equal(s.puddles.length, 0);
 });
-T('dua', 'a', 'vỡ lan, choáng 1,5 giây', () => { const s = lab(); plant(s, 'dua', 2, 0, 3, 'a'); const a = dummy(s, 2, 5, { hp: 2e6, maxHp: 2e6 }), b = dummy(s, 2, 5.8); run(s, 3, until('splash')); near(lost(a), 247.5); near(lost(b), 247.5 * 0.55); near(a.stunT, 1.5, 0.03); assert.ok(b.stunT > 0); });
+T('dua', 'a', 'vỡ lan, choáng 1,5 giây', () => { const s = lab(); plant(s, 'dua', 2, 0, 3, 'a'); const a = dummy(s, 2, 5, { hp: 2e6, maxHp: 2e6 }), b = dummy(s, 2, 5.8); run(s, 3, until('splash')); near(lost(a), dmg3('dua', 'a')); near(lost(b), dmg3('dua', 'a') * 0.55); near(a.stunT, 1.5, 0.03); assert.ok(b.stunT > 0); });
 T('dua', 'b', 'ném nhanh hơn, gấp đôi sát thương lên trùm', () => {
-  const s = lab(); const p = plant(s, 'dua', 2, 0, 3, 'b'); near(B.effective(s, p).every, 4.5 * 0.75); const b = foe(s, 'vuasau', 2, 5, { sv: 0, skT: 1e6 }); run(s, 3, until('hit')); near(lost(b), 165 * 1.5 * 2);
-  const t = lab(); plant(t, 'dua', 2, 0, 3, 'b'); const d = dummy(t, 2, 5); run(t, 3, until('hit')); near(lost(d), 247.5);
+  const s = lab(); const p = plant(s, 'dua', 2, 0, 3, 'b'); near(B.effective(s, p).every, 4.5 * 0.75); const b = foe(s, 'vuasau', 2, 5, { sv: 0, skT: 1e6 }); run(s, 3, until('hit')); near(lost(b), dmg3('dua', 'b') * 2);
+  const t = lab(); plant(t, 'dua', 2, 0, 3, 'b'); const d = dummy(t, 2, 5); run(t, 3, until('hit')); near(lost(d), dmg3('dua', 'b'));
 });
 
 test('đủ bài kiểm cho cả 20 nhánh', () => { for (const p of PLANTS) for (const b of ['a', 'b']) assert.ok(covered.has(p.id + b), p.id + b); });

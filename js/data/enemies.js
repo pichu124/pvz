@@ -22,7 +22,7 @@ export const ENEMIES = [
   { id: 'buom', name: 'Bướm Đêm', hp: 240, speed: 0.24, bite: 20, biteEvery: 1, cost: 3.4, coin: 6, air: true,
     heal: { radius: 1.6, perSec: 22 }, holdX: 5.5,
     desc: 'Bay phía sau, rắc phấn hồi máu cho cả đàn.' },
-  { id: 'heo', name: 'Heo Rừng', hp: 1150, speed: 0.19, bite: 130, biteEvery: 0.9, cost: 8, coin: 12,
+  { id: 'heo', name: 'Heo Rừng', hp: 950, speed: 0.19, bite: 110, biteEvery: 0.9, cost: 8, coin: 12,
     charge: { speed: 0.75, dmg: 900 },
     desc: 'Lao thẳng vào cây đầu tiên. Phải có Sầu Riêng đỡ.' },
 ];
@@ -38,7 +38,7 @@ export const BOSSES = [
   { id: 'quachua', name: 'Quạ Chúa', boss: true, rowSpan: 3, hp: 6800, speed: 0.035, bite: 200, biteEvery: 1, cost: 0, coin: 120, air: true, lobbable: true,
     skill: { every: 10, warn: 2, swoop: 650, summon: 'qua', count: 2 },
     desc: 'Đánh dấu một cây rồi bổ nhào xuống. Đổi hàng liên tục.' },
-  { id: 'heotinh', name: 'Heo Tinh', boss: true, rowSpan: 3, hp: 11500, speed: 0.05, bite: 320, biteEvery: 1.1, cost: 0, coin: 160,
+  { id: 'heotinh', name: 'Heo Tinh', boss: true, rowSpan: 3, hp: 13000, speed: 0.05, bite: 320, biteEvery: 1.1, cost: 0, coin: 160,
     skill: { every: 12, warn: 2.2, chargeDmg: 800, stopHp: 1500, dazed: 4.5, summon: 'heo', count: 1 },
     desc: 'Lao xuyên cả hàng. Đâm vào Sầu Riêng khỏe thì choáng và ăn đòn gấp đôi.' },
 ];

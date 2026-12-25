@@ -5,6 +5,7 @@ import * as B from '../js/engine/battle.js';
 import { planWave, waveBudget } from '../js/engine/waves.js';
 import { LEVELS, LEVEL, ENDLESS, CHALLENGE, CHALLENGES } from '../js/data/levels.js';
 import { ENEMY } from '../js/data/enemies.js';
+import { PLANT } from '../js/data/plants.js';
 import { CARD, CARDS } from '../js/data/cards.js';
 import { ALL, defOf, fresh, lab, plant, foe, dummy, run, clone, count } from './engine-lab.test.mjs';
 
@@ -96,9 +97,10 @@ test('trồng: đủ mọi lý do từ chối, trừ nắng và tính hồi', ()
 test('chỉ số đi đúng thứ tự: gốc, l2, nhánh, vườn ươm, thẻ, hào quang', () => {
   const s = lab({ meta: { plants: { ot: 5, sen: 10, saurieng: 3 }, home: {} } });
   const p = plant(s, 'ot', 2, 2, 3, 'b');
-  assert.ok(Math.abs(B.effective(s, p).dmg - 20 * 1.6 * 1.15 * 1.3) < 1e-9);
+  const O = PLANT.ot, l3 = O.stats.dmg * O.l2.mul.dmg * O.b.mul.dmg;
+  assert.ok(Math.abs(B.effective(s, p).dmg - l3 * 1.3) < 1e-9);
   s.cards.owned = { 'dat-tot': 2, 'tuoi-deu': 1, 'lua-to': 1, 'dai-thu': 1, 'moc-lai': 2 };
-  const base = 20 * 1.6 * 1.15 * 1.3 * 1.15 ** 2 * 1.3 * 1.4;
+  const base = l3 * 1.3 * 1.15 ** 2 * 1.3 * 1.4;
   let e = B.effective(s, p);
   assert.ok(Math.abs(e.dmg - base) < 1e-9);
   assert.equal(e.regen, 12);
@@ -136,16 +138,17 @@ test('nâng cấp: hồi đầy máu, bắt buộc nhánh ở cấp 3, gọi hai
   s.sun = 1000;
   assert.equal(B.upgrade(s, p.uid, 'a').ok, false, 'cấp 2 không nhận nhánh');
   assert.ok(B.upgrade(s, p.uid).ok);
-  assert.equal(s.sun, 910); assert.equal(p.level, 2); assert.equal(p.hp, 360); assert.equal(p.maxHp, 360);
+  const O = PLANT.ot, after2 = 1000 - O.l2.cost, after3 = after2 - O.a.cost;
+  assert.equal(s.sun, after2); assert.equal(p.level, 2); assert.equal(p.hp, 360); assert.equal(p.maxHp, 360);
   assert.equal(B.upgrade(s, p.uid).ok, false, 'chạm đúp nút cấp 2');
   assert.equal(B.upgrade(s, p.uid, 'c').ok, false);
   assert.equal(B.upgrade(s, p.uid, 'constructor').ok, false);
-  assert.equal(s.sun, 910);
+  assert.equal(s.sun, after2);
   assert.ok(B.upgrade(s, p.uid, 'a').ok);
-  assert.equal(s.sun, 735); assert.equal(p.branch, 'a');
+  assert.equal(s.sun, after3); assert.equal(p.branch, 'a');
   assert.equal(B.upgrade(s, p.uid, 'a').ok, false, 'chạm đúp nút nhánh');
   assert.equal(B.upgrade(s, p.uid, 'b').ok, false);
-  assert.equal(s.sun, 735);
+  assert.equal(s.sun, after3);
   assert.equal(s.stats.upgrades, 2);
   assert.equal(B.upgrade(s, 12345).ok, false);
   const q = plant(s, 'tre', 1, 1); s.sun = 3;
@@ -158,12 +161,12 @@ test('upgradeInfo cho giá, chỉ số trước và sau, giá bán; Tay Nghề v
   const p = plant(s, 'bacha', 2, 2);
   let i = B.upgradeInfo(s, p.uid);
   assert.equal(i.level, 1); assert.equal(i.next.length, 1); assert.equal(i.next[0].branch, null);
-  assert.equal(i.next[0].cost, 82);
+  assert.equal(i.next[0].cost, Math.round(PLANT.bacha.l2.cost * 0.82));
   assert.deepEqual(i.next[0].now, { hp: 300, dmg: 15, slow: 0.4 });
-  assert.deepEqual(i.next[0].after, { hp: 360, dmg: 22.5, slow: 0.5 });
+  assert.deepEqual(i.next[0].after, { hp: 360, dmg: 15 * PLANT.bacha.l2.mul.dmg, slow: 0.5 });
   assert.equal(i.sell, 75);
   s.cards.owned = { 'tho-lanh-nghe': 1 };
-  assert.equal(B.upgradeInfo(s, p.uid).next[0].cost, Math.round(100 * 0.82 * 0.8));
+  assert.equal(B.upgradeInfo(s, p.uid).next[0].cost, Math.round(PLANT.bacha.l2.cost * 0.82 * 0.8));
   B.upgrade(s, p.uid);
   i = B.upgradeInfo(s, p.uid);
   assert.deepEqual(i.next.map((n) => n.branch), ['a', 'b']);
@@ -181,10 +184,11 @@ test('bán cây hoàn một nửa số nắng đã bỏ, bán hai lần không �
   const p = plant(s, 'ot', 2, 2, 2);
   s.sun = 0;
   const r = B.sell(s, p.uid);
-  assert.ok(r.ok); assert.equal(r.refund, 95); assert.equal(s.sun, 95); assert.equal(s.plants.length, 0);
+  assert.ok(r.ok); const half = (PLANT.ot.cost + PLANT.ot.l2.cost) / 2;
+  assert.equal(r.refund, half); assert.equal(s.sun, half); assert.equal(s.plants.length, 0);
   assert.equal(s.stats.plantsLost, 0);
   assert.equal(B.sell(s, p.uid).ok, false);
-  assert.equal(s.sun, 95);
+  assert.equal(s.sun, half);
 });
 
 test('nắng: trời rơi theo khu vườn, tan sau 10 giây, nhặt một lần, Gùi tự nhặt', () => {
@@ -354,7 +358,7 @@ test('nhịp đợt: đợt đầu sau 14 giây (1-1 là 18), hết gap thì t�
   run(s, 23.8); assert.equal(s.wave.index, 1); run(s, 0.2); assert.equal(s.wave.index, 2);
   run(s, 15); s.enemies = []; run(s, 2.9); assert.equal(s.wave.index, 2); run(s, 0.2); assert.equal(s.wave.index, 3);
   s = B.createBattle({ mode: 'campaign', def: LEVEL['1-5'], loadout: ['ot'], meta: {}, seed: 1 }); s.lives = 99;
-  s.wave.index = 6; s.wave.timer = 0.01; assert.equal(s.wave.bossAlive, false);
+  s.wave.index = s.wave.total - 1; s.wave.timer = 0.01; assert.equal(s.wave.bossAlive, false);
   ev = run(s, 15); assert.equal(ev.find((e) => e.t === 'waveStart').boss, 'vuasau');
   assert.ok(s.enemies.some((e) => e.id === 'vuasau' && e.boss)); assert.equal(s.wave.bossAlive, true);
 });
@@ -368,13 +372,13 @@ test('gọi đợt sớm: thưởng nắng theo giây còn lại, chạm đúp k
   assert.equal(B.callWave(s).ok, false, 'hết đợt để gọi');
 });
 
-test('vô tận: trùm mỗi 10 đợt, đợt lớn mỗi 5, thẻ mỗi 2, máu tăng sau đợt 12', () => {
+test('vô tận: trùm mỗi 10 đợt, đợt lớn mỗi 5, thẻ mỗi 2, máu tăng dần theo đợt', () => {
   const s = B.createBattle({ mode: 'endless', def: ENDLESS, garden: 'dem', loadout: ['ot'], meta: {}, seed: 9 });
   assert.equal(s.wave.total, null); assert.equal(s.garden, 'dem');
   assert.deepEqual([10, 20, 30, 40, 50].map((i) => planWave(s, i).find((u) => ENEMY[u.id].boss).id), ['vuasau', 'cuachua', 'quachua', 'heotinh', 'vuasau']);
-  assert.ok(Math.abs(waveBudget(s, 5) - 2 * 1.13 ** 4 * 1.7) < 1e-9);
+  assert.ok(Math.abs(waveBudget(s, 5) - ENDLESS.budget * ENDLESS.growth ** 4 * 1.7) < 1e-9);
   s.wave.index = 21; s.wave.timer = 0.01; run(s, 0.2);
-  assert.equal(s.enemies.find((e) => !e.boss).maxHp / ENEMY[s.enemies[0].id].hp, 1 + 0.05 * 10);
+  assert.equal(s.enemies.find((e) => !e.boss).maxHp / ENEMY[s.enemies[0].id].hp, 1 + ENDLESS.hpPerWave * (22 - ENDLESS.hpFrom));
   s.enemies = []; s.queue = []; s.wave.timer = 0.01; run(s, 0.1); assert.ok(s.cards.offer);
   assert.equal(B.result(s).waves, 21);
 });
@@ -443,7 +447,7 @@ test('băng chuyền: phát cây ngẫu nhiên, trồng không tốn nắng, dù
   const s = B.createBattle({ mode: 'challenge', def: CHALLENGE['phien-cho'], loadout: ['sen'], meta: {}, seed: 4 });
   s.wave.timer = 1e6;
   run(s, 0.1); const n0 = s.slots.length; assert.ok(n0 >= 1);
-  run(s, 6.1); assert.equal(s.slots.length, n0 + 1);
+  run(s, CHALLENGE['phien-cho'].rules.belt.every + 0.1); assert.equal(s.slots.length, n0 + 1);
   assert.ok(s.slots.every((x) => x.cost === 0 && x.cd === 0 && x.id !== 'sen' && x.uid));
   const [a, b] = s.slots; assert.ok(B.place(s, 0, 2, 2).ok);
   assert.equal(s.slots[0].uid, b.uid); assert.equal(s.plants[0].id, a.id); assert.equal(s.sun, 0);
