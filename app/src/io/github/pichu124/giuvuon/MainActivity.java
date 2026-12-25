@@ -50,7 +50,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public final class MainActivity extends Activity {
     private static final String TAG = "GiuVuon";
-    /** Tên miền Google dành riêng cho nội dung nằm trong app; đổi là mất bản lưu của WebView. */
+    /** Tên miền Google dành riêng cho nội dung nằm trong app, không bao giờ chạm tới mạng thật. */
     private static final String HOST = "appassets.androidplatform.net", HOME = "https://" + HOST + "/index.html";
     private static final long CHECK_GAP = 30 * 60 * 1000L;
 
