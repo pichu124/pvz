@@ -80,7 +80,7 @@
 .boss-bar b { display: block; font-weight: 400; font-size: 20px; text-align: center; padding-top: .12em; }
 .boss-bar small { display: block; font: 500 14px/1.3 var(--text); text-align: center; text-wrap: balance; margin-top: 5px; } .boss-bar small[hidden] { display: none; }
 .boss-track { position: relative; height: 16px; background: var(--ink); border: 3px solid var(--ink); border-radius: 7px; overflow: hidden; } .boss-track i { position: absolute; left: 0; top: 0; bottom: 0; } .hp { background: var(--hoe); transition: width .12s; } .sh { background: var(--cham-s); height: 45%; }
-[data-mode='rail'] .boss-bar { left: 104px; right: 230px; transform: none; width: auto; top: 5px; padding: 1px 9px 5px; } [data-mode='rail'] .boss-bar b { font-size: 16px; } [data-mode='rail'] .boss-track { height: 13px; }
+[data-mode='rail'] .boss-bar { left: 104px; right: 230px; transform: none; width: auto; top: 3px; padding: 2px 9px 3px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 9px; } [data-mode='rail'] .boss-bar b { font-size: 16px; line-height: 1.3; } [data-mode='rail'] .boss-track { height: 14px; } [data-mode='rail'] .boss-bar small { grid-column: 1 / -1; margin: 0; font-size: 12.5px; line-height: 1.22; }
 [data-mode='tall'] .boss-bar { width: calc(100% - 24px); }
 
 .banner { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 6; }
