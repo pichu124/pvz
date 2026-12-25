@@ -1,0 +1,140 @@
+// Khởi động và điều hướng giữa các màn hình.
+import { h, svg, button, clamp } from './ui/dom.js';
+import { ICON } from './ui/icons.js';
+import { itemFig, setCalm } from './ui/art.js';
+import { int } from './ui/format.js';
+import { newSave, normalizeSave } from './meta.js';
+import { load, store, loadBattle, storeBattle, checkBattle } from './save.js';
+import { createAudio } from './audio.js';
+import { homeScreen } from './ui/home.js';
+import { mapScreen } from './ui/map.js';
+import { loadoutScreen } from './ui/loadout.js';
+import { battleScreen } from './ui/battle.js';
+import { resultScreen } from './ui/result.js';
+import { nurseryScreen } from './ui/nursery.js';
+import { challengesScreen } from './ui/challenges.js';
+import { almanacScreen } from './ui/almanac.js';
+import { settingsScreen } from './ui/settings.js';
+
+const SCREENS = { home: homeScreen, map: mapScreen, loadout: loadoutScreen, battle: battleScreen, result: resultScreen, nursery: nurseryScreen, challenges: challengesScreen, almanac: almanacScreen, settings: settingsScreen };
+const root = document.getElementById('app');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const SILENT = { unlock() {}, play() {}, ui() {}, music() {}, setLevels() {}, suspend() {}, resume() {} };
+
+function safeAudio() {
+  // Máy không có WebAudio hoặc khung bị chặn tiếng thì chơi không tiếng, không được làm hỏng trận.
+  let a;
+  try { a = createAudio(); } catch { return SILENT; }
+  return Object.fromEntries(Object.keys(SILENT).map((k) => [k, (...x) => { try { return a[k](...x); } catch { return undefined; } }]));
+}
+
+export const app = {
+  root,
+  save: newSave(),
+  audio: safeAudio(),
+  mode: 'wide',
+  w: 0,
+  h: 0,
+  screen: null,
+  name: '',
+  params: {},
+  battle: null, // trận dở { mode, id, loadout, state }
+  persistent: true,
+
+  get calm() { return this.save.settings.calm || reduce.matches; },
+
+  update(next) {
+    this.save = next;
+    this.persistent = store(next);
+    this.applySettings();
+  },
+  applySettings() {
+    const s = this.save.settings;
+    this.audio.setLevels({ music: s.music, sfx: s.sfx });
+    root.classList.toggle('calm', this.calm);
+    setCalm(this.calm);
+  },
+  keepBattle(b) { this.battle = b; storeBattle(b); },
+
+  go(name, params = {}) {
+    this.screen?.destroy?.();
+    root.querySelector('.scr')?.remove();
+    this.name = name;
+    this.params = params;
+    const scr = SCREENS[name](this, params);
+    this.screen = scr;
+    root.append(scr.el);
+    scr.start?.();
+    scr.resize?.();
+    if (name !== 'battle') this.audio.music('nha');
+    scr.el.setAttribute('tabindex', '-1');
+    scr.el.focus({ preventScroll: true });
+  },
+
+  toast(text, ms = 1700) {
+    host.replaceChildren(h('div', { class: 'toast' }, text));
+    clearTimeout(this.toastT);
+    this.toastT = setTimeout(() => host.replaceChildren(), ms);
+  },
+};
+const host = h('div', { class: 'toast-host', role: 'status', 'aria-live': 'polite' });
+
+/** Thanh xà gỗ trên cùng: quay lại, tên màn hình, túi xu. */
+app.beam = (title, onBack, ...extra) => {
+  const purse = h('span', { class: 'tag purse', 'aria-label': 'Số xu' }, itemFig('coin'), h('b', { class: 'purse-n' }, int(app.save.coins)));
+  const el = h('header', { class: 'beam' }, button(null, () => { app.audio.ui('tap'); onBack(); }, { cls: 'sq', icon: ICON.back, aria: 'Quay lại' }), h('h1', {}, title), ...extra, purse);
+  el.setCoins = (n) => { purse.lastChild.textContent = int(n); };
+  return el;
+};
+app.icon = (k) => svg(ICON[k]);
+
+function measure() {
+  const w = root.clientWidth || innerWidth, hh = root.clientHeight || innerHeight;
+  const mode = hh > w * 0.95 ? 'tall' : hh < 540 ? 'rail' : 'wide';
+  Object.assign(app, { w, h: hh, mode });
+  root.dataset.mode = mode;
+  root.dataset.size = w < 380 ? 'xs' : w < 620 ? 's' : w < 1100 ? 'm' : 'l';
+  root.style.setProperty('--scale', clamp(Math.min(w, hh) / 720, 0.6, 1.2));
+  app.screen?.resize?.();
+}
+
+function start(saved) {
+  const s = saved && typeof saved === 'object' ? saved : null;
+  app.save = (s && normalizeSave(s.save)) || load() || newSave();
+  app.battle = (s && checkBattle(s.battle)) || loadBattle();
+  app.applySettings();
+  root.replaceChildren(host);
+  measure();
+  new ResizeObserver(measure).observe(root);
+  // Vào lại từ ảnh chụp nóng khi đang đánh thì mở thẳng trận đó, đang tạm dừng.
+  if (s?.screen === 'battle' && app.battle) app.go('battle', { resume: app.battle });
+  else if (s && ['map', 'nursery', 'almanac', 'challenges', 'settings'].includes(s.screen)) app.go(s.screen);
+  else app.go('home');
+}
+
+const wake = () => app.audio.unlock();
+addEventListener('pointerdown', wake, { capture: true });
+addEventListener('keydown', wake, { capture: true });
+addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (app.screen?.key?.(e)) e.preventDefault();
+  else if (e.key === 'Escape' && !e.defaultPrevented && app.screen?.back) app.screen.back();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { app.screen?.hide?.(); app.audio.suspend(); } else app.audio.resume();
+});
+addEventListener('pagehide', () => app.screen?.hide?.());
+document.addEventListener('contextmenu', (e) => { if (!e.target.closest('textarea, input')) e.preventDefault(); });
+document.addEventListener('dblclick', (e) => e.preventDefault());
+reduce.addEventListener?.('change', () => app.applySettings());
+
+const hot = window.claude?.hot;
+if (hot) {
+  try { hot.snapshot(() => ({ v: 1, screen: app.name, save: app.save, battle: app.screen?.snapshot?.() || app.battle })); } catch { /* không có thì thôi */ }
+}
+if (hot?.ready) {
+  let begun = false;
+  const go = (s) => { if (!begun) { begun = true; start(s); } };
+  try { hot.ready(go); } catch { go(); }
+  setTimeout(go, 1500); // khung chứa không gọi lại thì vẫn mở game
+} else start();

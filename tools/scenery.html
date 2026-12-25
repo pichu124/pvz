@@ -1,0 +1,58 @@
+<!doctype html><meta charset="utf-8"><title>Xem cảnh vườn</title>
+<style>body{margin:0;background:#2a1a14;font:14px system-ui;color:#fff8e7}canvas{display:block;margin:0}form{padding:8px;display:flex;gap:10px;flex-wrap:wrap}.bare form{display:none}</style>
+<form id="f">
+  <label>Cảnh <select name="g"><option>vuon<option>ruong<option>dem<option>rung<option>title</select></label>
+  <label>Màn <input name="def" size="6" placeholder="1-1"></label>
+  <label>Cỡ <input name="w" size="4">×<input name="h" size="4"></label>
+  <label>dpr <input name="dpr" size="2"></label>
+  <label><input type="checkbox" name="calm" value="1">Ít động</label>
+  <label><input type="checkbox" name="actors" value="1">Nhân vật thử</label>
+  <button>Xem</button> <span id="ms"></span>
+</form>
+<canvas id="c"></canvas>
+<script type="module">
+// ?g=ruong&def=2-1&w=1280&h=560&dpr=2&actors=1&t=3 ; có t thì vẽ đúng một khung (để chụp), &bare=1 ẩn thanh chọn
+import { paintGround, paintAmbient, paintTitle, TITLE_SPRITES } from '../js/render/scenery.js';
+import { makeLayout } from '../js/render/layout.js';
+import { SpriteBank } from '../js/render/sprites.js';
+import { LEVEL, LEVELS, CHALLENGE } from '../js/data/levels.js';
+import { PLANT } from '../js/data/plants.js';
+const q = new URLSearchParams(location.search), num = (k, d) => Number(q.get(k)) || d;
+const id = q.get('g') || 'vuon', w = num('w', innerWidth), h = num('h', innerHeight - (q.has('bare') ? 0 : 50)), dpr = num('dpr', devicePixelRatio || 1), calm = q.has('calm');
+if (q.has('bare')) document.body.className = 'bare';
+for (const el of f.elements) if (el.name && q.has(el.name)) el.type === 'checkbox' ? (el.checked = true) : (el.value = q.get(el.name));
+c.width = w * dpr; c.height = h * dpr; c.style.width = w + 'px'; c.style.height = h + 'px';
+const g = c.getContext('2d'); g.scale(dpr, dpr);
+const bank = new SpriteBank();
+const art = async (id) => { for (const d of PLANT[id] ? ['plants'] : ['enemies']) try { return (await import(`../js/art/${d}/${id}.js`)).default; } catch { return null; } };
+const load = async (ids, scale) => bank.load((await Promise.all(ids.map(art))).filter(Boolean), scale);
+let frame, L;
+if (id === 'title') {
+  await load(TITLE_SPRITES, 2 * dpr);
+  frame = (t) => paintTitle(g, w, h, t, bank, calm);
+} else {
+  const def = LEVEL[q.get('def')] || CHALLENGE[q.get('def')] || LEVELS.find((l) => l.garden === id);
+  L = makeLayout(w, h, dpr);
+  const bg = document.createElement('canvas'); bg.width = c.width; bg.height = c.height;
+  const b = bg.getContext('2d'); b.scale(dpr, dpr);
+  const t0 = performance.now(); paintGround(b, L, id, def); console.log('paintGround', (performance.now() - t0).toFixed(1), 'ms');
+  let cast = [];
+  if (q.has('actors')) {
+    cast = [['sen', 0, 0], ['ot', 1, 1], ['ot', 3, 2], ['saurieng', 2, 4], ['sen', 2, 0], ['tre', 4, 1], ['bacha', 0, 2], ['mit', 3, 0], ['sau', 1, 6], ['sau', 2, 7.2], ['kien', 0, 7], ['cua', 3, 7.6], ['chuot', 4, 6.4], ['trau', 1, -1], ['trau', 3, -1]];
+    await load([...new Set(cast.map((a) => a[0]))], L.unit * dpr);
+  }
+  frame = (t) => {
+    g.drawImage(bg, 0, 0, w, h);
+    paintAmbient(g, L, id, t, 'back', calm);
+    for (const [who, row, x] of cast) if (bank.has(who)) {
+      const X = L.px(x + 0.5), Y = L.py(row);
+      g.fillStyle = 'rgba(30,20,12,.24)'; g.beginPath(); g.ellipse(X, Y, 44 * L.unit, 10 * L.unit, 0, 0, 7); g.fill();
+      bank.draw(g, who, X, Y, L.unit * (who === 'trau' ? 0.8 : 1), t, { state: PLANT[who] ? 'idle' : 'walk', level: 1 + (row % 3), branch: row % 3 === 2 ? 'a' : null, flags: { shield: true }, seed: (row * 0.37) % 1 });
+    }
+    paintAmbient(g, L, id, t, 'front', calm);
+  };
+}
+if (q.has('t')) { frame(num('t', 0)); }
+else { let acc = 0, n = 0; const loop = (ms) => { const a = performance.now(); frame(ms / 1000); acc += performance.now() - a; if (++n === 60) { ms_.textContent = (acc / 60).toFixed(2) + ' ms mỗi khung'; acc = n = 0; } requestAnimationFrame(loop); }; const ms_ = document.getElementById('ms'); requestAnimationFrame(loop); }
+document.title = 'XONG';
+</script>

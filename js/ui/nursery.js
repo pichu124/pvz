@@ -1,0 +1,100 @@
+// Vườn ươm: nâng cây vĩnh viễn, mua cây mới, nâng nhà vườn.
+import { h, svg, button, once, tabs } from './dom.js';
+import { ICON } from './icons.js';
+import { plantFig, itemFig, printPlates } from './art.js';
+import { homePic, plantField } from './bits.js';
+import { PLANTS, PLANT } from '../data/plants.js';
+import { HOME, PLANT_META } from '../data/nursery.js';
+import { LEVEL } from '../data/levels.js';
+import { plantState, upPlant, upHome, buyPlant, nurseryStats } from '../meta.js';
+import { diffStats, listStats, int, ROLE } from './format.js';
+
+const price = (n, poor) => h('span', { class: `cost ${poor ? 'poor' : ''}` }, itemFig('coin'), int(n));
+export const diffRows = (rows) => h('ul', { class: 'diffs' }, rows.map((d) => h('li', { class: d.up ? '' : 'down' }, h('span', {}, d.label), h('span', { class: 'v' }, h('s', {}, d.now), h('i', { 'aria-label': 'thành' }), h('b', {}, d.after)))));
+
+export function nurseryScreen(app, params) {
+  let tab = params.tab || 'cay', pick = params.plant || 'sen';
+  const back = () => app.go(params.from || 'home');
+  const beam = app.beam('Vườn ươm', back), body = h('div', { class: 'nur-body' });
+  const bar = h('div', { class: 'nur-tabs' });
+
+  function setTab(t) { tab = t; app.audio.ui('tap'); draw(); }
+  function spend(r, after) {
+    if (!r.ok) { app.audio.ui('deny'); app.toast(r.reason === 'xu' ? 'Chưa đủ xu. Chơi thêm vài màn nhé.' : 'Chưa mở được.'); return false; }
+    app.audio.ui('buy');
+    app.update(r.save);
+    beam.setCoins(app.save.coins);
+    after();
+    return true;
+  }
+
+  function draw() {
+    bar.replaceChildren(tabs([['cay', 'Cây'], ['nha', 'Nhà vườn']], tab, setTab, 'Vườn ươm'));
+    body.replaceChildren(...(tab === 'cay' ? plants() : [homes()]));
+    body.dataset.tab = tab;
+    if (tab === 'cay') detail();
+  }
+
+  let pane, shelf;
+  function plants() {
+    shelf = h('div', { class: 'shelf scroll', role: 'listbox', 'aria-label': 'Cây trong vườn ươm' });
+    pane = h('section', { class: 'pane paper scroll', 'aria-live': 'polite' });
+    fill();
+    return [shelf, pane];
+  }
+  function fill() {
+    const at = shelf.scrollLeft, top = shelf.scrollTop;
+    shelf.replaceChildren(...PLANTS.map((p) => {
+      const st = plantState(app.save, p.id), ok = st === 'open', lv = app.save.plants[p.id] || 0;
+      const can = ok ? lv < PLANT_META.max && app.save.coins >= PLANT_META.cost(lv) : st.need === 'coins' && st.ready && app.save.coins >= st.coins;
+      return h('button', { type: 'button', role: 'option', class: `pot-b c-${plantField(p.id)} ${ok ? '' : 'shut'}`, 'aria-selected': String(p.id === pick), 'aria-label': `${p.name}, ${ok ? `cấp ${lv}` : 'chưa có'}${can ? ', nâng được' : ''}`, data: { id: p.id }, on: { click: () => { pick = p.id; app.audio.ui('tap'); fill(); detail(); } } },
+        plantFig(p.id, {}, { line: !ok }), h('span', { class: 'pot-n' }, ok ? `Cấp ${lv}` : st.need === 'coins' ? 'Mua' : 'Khóa'), can ? h('span', { class: 'can' }, svg(ICON.up)) : null);
+    }));
+    shelf.scrollLeft = at; shelf.scrollTop = top;
+  }
+
+  function detail() {
+    const p = PLANT[pick], st = plantState(app.save, pick), ok = st === 'open', lv = app.save.plants[pick] || 0, max = lv >= PLANT_META.max;
+    const act = { state: 'attack', every: 2.6, dur: 0.6 };
+    const fig = plantFig(pick, { level: 1 }, { live: ok, line: !ok, act: ok && p.attack !== 'wall' && p.attack !== 'aura' && p.attack !== 'trap' ? act : null });
+    const head = h('div', { class: 'pane-top' }, h('div', { class: `portrait c-${plantField(pick)}` }, fig), h('div', { class: 'grow' }, h('h2', {}, p.name), h('p', { class: 'role' }, ROLE[p.attack]), h('p', {}, p.desc)));
+    if (!ok) {
+      const need = st.need === 'level' ? `Thắng màn ${st.level} (${LEVEL[st.level].name}) để nhận cây này.` : st.ready ? 'Trả xu một lần, dùng mãi mãi.' : `Người bán giống ghé vườn sau khi bạn thắng màn ${st.after}.`;
+      pane.replaceChildren(head, h('ul', { class: 'facts' }, listStats(nurseryStats(pick, 0)).map(([a, b]) => h('li', {}, a, h('b', {}, b)))), h('div', { class: 'pane-buy' }, h('p', {}, need),
+        st.need === 'coins' && st.ready ? buy('Mua giống', st.coins, () => spend(buyPlant(app.save, pick), () => { fill(); detail(); printPlates(pane.querySelector('.portrait .fig'), { onPlate: () => app.audio.ui('card') }); }))
+          : h('p', { class: 'locked' }, svg(ICON.lock), st.need === 'coins' ? `Giá ${int(st.coins)} xu` : 'Chưa mở')));
+      return;
+    }
+    const now = nurseryStats(pick, lv), track = h('ol', { class: 'track', 'aria-label': `Cấp ${lv} trên ${PLANT_META.max}` }, Array.from({ length: PLANT_META.max }, (_, i) => {
+      const m = PLANT_META.milestones[i + 1];
+      return h('li', { class: `${i < lv ? 'on' : i === lv ? 'next' : ''} ${m ? 'mile' : ''}` }, h('span', {}, String(i + 1)));
+    }));
+    const miles = h('ul', { class: 'miles' }, Object.entries(PLANT_META.milestones).map(([k, text]) => h('li', { class: lv >= k ? 'on' : '' }, h('span', { class: 'seal' }, String(k)), text)));
+    const rows = max ? null : diffStats(now, nurseryStats(pick, lv + 1), 6);
+    pane.replaceChildren(head, track, miles, h('div', { class: 'pane-buy' },
+      max ? h('ul', { class: 'facts' }, listStats(now).map(([a, b]) => h('li', {}, a, h('b', {}, b)))) : diffRows(rows),
+      max ? h('p', { class: 'maxed d' }, 'Đã lên cấp cao nhất') : buy(`Lên cấp ${lv + 1}`, PLANT_META.cost(lv), () => spend(upPlant(app.save, pick), () => { fill(); detail(); bump(); }))));
+  }
+  const buy = (text, cost, fn) => h('button', { type: 'button', class: `btn big ${app.save.coins >= cost ? 'son' : 'paper'}`, on: { click: once(fn, 'uom', 450) } }, h('span', { class: 'btn-t' }, text), price(cost, app.save.coins < cost));
+  function bump() {
+    const li = pane.querySelectorAll('.track .on');
+    li[li.length - 1]?.classList.add('fresh');
+    if (!app.calm) pane.querySelector('.portrait .fig')?.animate([{ transform: 'scale(1.16,.88)' }, { transform: 'scale(.94,1.1)' }, { transform: 'none' }], { duration: 320 });
+  }
+
+  function homes() {
+    const list = h('div', { class: 'homes scroll' });
+    const paint = () => list.replaceChildren(...HOME.map((u) => {
+      const lv = app.save.home[u.id] || 0, max = lv >= u.max, cost = u.cost[lv];
+      return h('article', { class: 'home-u paper', data: { id: u.id } }, h('div', { class: 'home-pic' }, homePic(u.id)), h('div', { class: 'home-t' }, h('h3', {}, u.name), h('p', {}, u.desc), h('ol', { class: 'pips', 'aria-label': `Cấp ${lv} trên ${u.max}` }, Array.from({ length: u.max }, (_, i) => h('li', { class: i < lv ? 'on' : '' })))),
+        max ? h('p', { class: 'maxed d' }, 'Đủ cấp') : h('button', { type: 'button', class: `btn ${app.save.coins >= cost ? 'son' : 'paper'}`, 'aria-label': `Nâng ${u.name}, giá ${cost} xu`, on: { click: once(() => spend(upHome(app.save, u.id), () => { const at = list.scrollTop; paint(); list.scrollTop = at; }), 'uom', 450) } }, h('span', { class: 'btn-t' }, 'Nâng'), price(cost, app.save.coins < cost)));
+    }));
+    paint();
+    return list;
+  }
+
+  const el = h('main', { class: 'scr nursery f-son', 'aria-label': 'Vườn ươm' }, beam, h('div', { class: 'nur-wrap' }, bar, body));
+  draw();
+  requestAnimationFrame(() => shelf?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+  return { el, back };
+}

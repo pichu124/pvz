@@ -1,0 +1,48 @@
+// Sổ tay: cây với mọi nhánh nâng cấp, và quái đã gặp.
+import { h, svg, tabs } from './dom.js';
+import { ICON } from './icons.js';
+import { plantFig, enemyFig, itemFig } from './art.js';
+import { plantField } from './bits.js';
+import { PLANTS, PLANT } from '../data/plants.js';
+import { ENEMIES, BOSSES, ENEMY } from '../data/enemies.js';
+import { listStats, int, num, ROLE } from './format.js';
+import { plantState } from '../meta.js';
+
+export function almanacScreen(app) {
+  const back = () => app.go('home');
+  let tab = 'cay', plant = 'sen', foe = app.save.seen.enemies[0] || 'sau';
+  const bar = h('div', { class: 'nur-tabs' }), shelf = h('div', { class: 'shelf scroll', role: 'listbox', 'aria-label': 'Danh sách' }), pane = h('section', { class: 'pane paper scroll', 'aria-live': 'polite' });
+  const cost = (n) => h('span', { class: 'tag' }, itemFig('sun'), int(n));
+
+  function item(id, on, node, label, cls, go) {
+    return h('button', { type: 'button', role: 'option', class: `pot-b ${cls}`, 'aria-selected': String(on), 'aria-label': label, on: { click: () => { app.audio.ui('tap'); go(id); draw(); } } }, node);
+  }
+  function draw() {
+    const at = [shelf.scrollLeft, shelf.scrollTop];
+    bar.replaceChildren(tabs([['cay', 'Cây trồng'], ['quai', 'Quái']], tab, (t) => { tab = t; app.audio.ui('tap'); shelf.scrollLeft = shelf.scrollTop = 0; draw(); pane.scrollTop = 0; }, 'Sổ tay'));
+    if (tab === 'cay') {
+      shelf.replaceChildren(...PLANTS.map((p) => item(p.id, p.id === plant, plantFig(p.id, {}), p.name, `c-${plantField(p.id)}`, (id) => { plant = id; })));
+      paintPlant(PLANT[plant]);
+    } else {
+      shelf.replaceChildren(...[...ENEMIES, ...BOSSES].map((e) => { const s = app.save.seen.enemies.includes(e.id); return item(e.id, e.id === foe, enemyFig(e.id, {}, { line: !s }), s ? e.name : 'Chưa gặp', `c-${e.boss ? 'son' : 'foe'}`, (id) => { foe = id; }); }));
+      paintFoe(ENEMY[foe]);
+    }
+    [shelf.scrollLeft, shelf.scrollTop] = at;
+  }
+  function paintPlant(p) {
+    const st = plantState(app.save, p.id);
+    const got = st === 'open' ? null : h('p', { class: 'locked' }, svg(ICON.lock), st.need === 'level' ? `Nhận khi qua màn ${st.level}` : `Mua ở Vườn ươm, ${int(st.coins)} xu`);
+    const step = (cls, lv, br, name, desc, c) => h('li', { class: `step ${cls}` }, h('div', { class: `portrait c-${plantField(p.id)}` }, plantFig(p.id, { level: lv, branch: br }, { live: true })), h('div', { class: 'step-t' }, h('h3', {}, name), h('p', {}, desc), cost(c)));
+    pane.replaceChildren(h('div', { class: 'pane-top' }, h('div', { class: 'grow' }, h('h2', {}, p.name), h('p', { class: 'role' }, ROLE[p.attack]), got)),
+      h('ol', { class: 'tree' }, step('s1', 1, null, 'Cấp 1', p.desc, p.cost), step('s2', 2, null, 'Cấp 2', p.l2.desc, p.l2.cost), step('sa', 3, 'a', p.a.name, p.a.desc, p.a.cost), step('sb', 3, 'b', p.b.name, p.b.desc, p.b.cost)),
+      h('ul', { class: 'facts' }, listStats(p.stats, 8).map(([a, b]) => h('li', {}, a, h('b', {}, b))), h('li', {}, 'Hạt hồi trong', h('b', {}, `${num(p.cooldown)} giây`))));
+  }
+  function paintFoe(e) {
+    const s = app.save.seen.enemies.includes(e.id);
+    const facts = [['Máu', int(e.hp)], e.shell && ['Vỏ', int(e.shell)], e.shield && ['Càng', int(e.shield)], ['Tốc độ', e.speed < 0.1 ? 'rất chậm' : e.speed < 0.21 ? 'chậm' : e.speed < 0.3 ? 'vừa' : 'nhanh'], ['Sát thương cắn', int(e.bite)], ['Xu', int(e.coin)]].filter(Boolean);
+    pane.replaceChildren(h('div', { class: 'foe-page' }, h('div', { class: `portrait big ${e.boss ? 'c-son' : 'c-foe'}` }, enemyFig(e.id, {}, { live: s, line: !s })),
+      h('div', { class: 'grow stack' }, h('h2', {}, s ? e.name : 'Chưa gặp'), h('p', { class: 'role' }, e.boss ? 'Trùm' : e.air ? 'Quái bay' : 'Quái đất'), h('p', {}, s ? e.desc : 'Gặp loại này trong trận thì trang sổ mới lên màu.'), s ? h('ul', { class: 'facts' }, facts.map(([a, b]) => h('li', {}, a, h('b', {}, b)))) : null)));
+  }
+  draw();
+  return { el: h('main', { class: 'scr nursery almanac f-la', 'aria-label': 'Sổ tay' }, app.beam('Sổ tay', back), h('div', { class: 'nur-wrap' }, bar, h('div', { class: 'nur-body', data: { tab: 'cay' } }, shelf, pane))), back };
+}

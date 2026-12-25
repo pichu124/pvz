@@ -1,0 +1,96 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Xem thử sân</title>
+<link rel="stylesheet" href="../css/fonts.css">
+<style>
+html,body{margin:0;height:100%;background:#2a1a14;overflow:hidden;font:500 13px 'Be Vietnam Pro',sans-serif}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#bar{position:absolute;left:4px;bottom:4px;display:flex;gap:4px;flex-wrap:wrap;opacity:.85}
+#bar button,#bar select{font:inherit;padding:3px 8px;border:2px solid #2a1a14;border-radius:6px;background:#fff8e7}
+.manual #bar{display:none}
+</style>
+<canvas id="c"></canvas><div id="bar"></div>
+<script type="module">
+// ?garden=vuon&scene=bay|tran|trum|dong|trong &level=1-4 &manual (Playwright tự gọi pv.tick)
+import { PLANTS } from '../js/data/plants.js';
+import { ENEMIES, BOSSES } from '../js/data/enemies.js';
+import { LEVEL, LEVELS } from '../js/data/levels.js';
+import * as engine from '../js/engine/battle.js';
+import { spawnEnemy } from '../js/engine/waves.js';
+import { PLANT_ART, ENEMY_ART, ITEM_ART } from '../js/art/index.js';
+import { createBoard } from '../js/render/board.js';
+
+const q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
+const manual = q.has('manual'); if (manual) document.body.classList.add('manual');
+const art = { PLANT_ART, ENEMY_ART, ITEM_ART };
+const canvas = $('c'), board = createBoard(canvas);
+const pv = (window.pv = { board, engine, state: null, ui: { slot: null, hover: null, shovel: false, focus: null, calm: q.has('calm') }, ev: [], speed: 1, run: true, art });
+const ALL = PLANTS.map((p) => p.id);
+const size = () => board.resize(innerWidth, innerHeight, Math.min(3, devicePixelRatio || 1));
+
+pv.put = (id, row, col, level = 1, branch = null) => {
+  const s = pv.state; s.sun += 5000;
+  let i = s.slots.findIndex((x) => x.id === id);
+  if (i < 0) i = s.slots.push({ id, cost: 0, cd: 0, cdMax: 5 }) - 1;
+  s.slots[i].cd = 0;
+  const r = engine.place(s, i, row, col); pv.ev.push(...r.events);
+  if (!r.ok) return console.warn('không trồng được', id, row, col, r.reason);
+  const p = s.plants.at(-1);
+  for (let l = 2; l <= level; l++) pv.ev.push(...engine.upgrade(s, p.uid, l === 3 ? branch || 'a' : undefined).events);
+  return p;
+};
+pv.foe = (id, row, x, o = {}) => { spawnEnemy(pv.state, id, row, x); return Object.assign(pv.state.enemies.at(-1), o); };
+pv.tick = (n = 1, draw = true) => { for (let i = 0; i < n; i++) { pv.ev.push(...engine.step(pv.state, 1 / 60)); if (pv.state.cards.offer) pv.ev.push(...engine.pickCard(pv.state, pv.state.cards.offer[0]).events); if (draw) { board.draw(pv.state, pv.ev, 1 / 60, pv.ui); pv.ev = []; } } };
+pv.paint = (dt = 1 / 60) => { board.draw(pv.state, pv.ev, dt, pv.ui); pv.ev = []; };
+
+const SCENES = {
+  trong() {},
+  bay(rows) {
+    const F = [['sen', 'sen', 'ot', 'saurieng'], ['sen', 'bacha', 'tre', 'chanh'], ['sen', 'mit', 'ot', 'saurieng'], ['sen', 'dua', 'bacha', 'gung'], ['sen', 'tre', 'ot', 'macco']];
+    rows.forEach((r) => F[r].forEach((id, i) => pv.put(id, r, i, 1 + ((r + i) % 3), (r * 2 + i) % 2 ? 'a' : 'b')));
+    const E = [['chuot', 'oc'], ['sau', 'kien'], ['cua', 'heo'], ['caocao', 'qua'], ['boxit', 'buom']];
+    rows.forEach((r) => E[r].forEach((id, i) => pv.foe(id, r, 5.1 + i * 1.7 + (r % 2) * 0.5)));
+  },
+  trum(rows) {
+    SCENES.bay(rows); pv.state.enemies.length = 0;
+    pv.foe(q.get('boss') || 'cuachua', 2, 6.8); pv.foe('sau', 0, 6); pv.foe('cua', 4, 5.6);
+  },
+  dong(rows) { // đo tốc độ: 45 cây, 40 quái
+    for (const r of rows) for (let c = 0; c < 6; c++) pv.put(['sen', 'ot', 'bacha', 'tre', 'mit', 'saurieng'][c], r, c, 3, c % 2 ? 'a' : 'b');
+    for (let i = 0; i < 40; i++) pv.foe(ENEMIES[i % 10].id, rows[i % rows.length], 6.2 + ((i * 0.37) % 3.4), { hp: 1e6, maxHp: 2e6 });
+  },
+};
+pv.start = async (scene = 'bay', level = '1-4', garden) => {
+  const def = { ...LEVEL[level], ...(garden ? { garden } : {}) };
+  if (scene === 'tran') scene = 'trong';
+  pv.state = engine.createBattle({ mode: 'campaign', def, loadout: ALL.slice(0, 8), meta: { plants: {}, home: {} }, seed: 7 });
+  pv.ev = [];
+  size();
+  await board.prepare({ garden: def.garden, def, plants: ALL, enemies: ENEMIES.map((e) => e.id).concat(BOSSES.map((b) => b.id)) });
+  SCENES[scene]?.(pv.state.rows);
+};
+await pv.start(q.get('scene') || 'bay', q.get('level') || '1-4', q.get('garden'));
+addEventListener('resize', size);
+
+if (!manual) {
+  const bar = $('bar'), add = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; bar.append(b); };
+  for (const s of ['bay', 'trum', 'dong', 'tran']) add(s, () => pv.start(s, lv.value, null));
+  const lv = document.createElement('select'); LEVELS.forEach((l) => lv.append(new Option(l.id + ' ' + l.name, l.id))); lv.value = q.get('level') || '1-4'; lv.onchange = () => pv.start('bay', lv.value); bar.append(lv);
+  add('dừng/chạy', () => (pv.run = !pv.run)); add('x2', () => (pv.speed = pv.speed === 1 ? 2 : 1)); add('xẻng', () => { pv.ui.shovel = !pv.ui.shovel; pv.ui.slot = null; });
+  ALL.forEach((id, i) => add(id, () => { pv.ui.slot = pv.ui.slot === i ? null : i; pv.state.slots[i] ||= { id, cost: 0, cd: 0, cdMax: 5 }; pv.state.slots[i].id = id; pv.state.sun += 500; pv.state.slots[i].cd = 0; }));
+  canvas.onpointermove = (e) => { pv.ui.hover = board.layout.cell(e.offsetX, e.offsetY); };
+  canvas.onpointerdown = (e) => {
+    const c = board.layout.cell(e.offsetX, e.offsetY), sun = board.sunAt(e.offsetX, e.offsetY, pv.state), p = board.plantAt(e.offsetX, e.offsetY, pv.state);
+    if (sun) pv.ev.push(...engine.pickSun(pv.state, sun).events);
+    else if (pv.ui.slot != null && c) { pv.ev.push(...engine.place(pv.state, pv.ui.slot, c.row, c.col).events); pv.ui.slot = null; }
+    else if (pv.ui.shovel && p) pv.ev.push(...engine.sell(pv.state, p).events);
+    else if (p && pv.ui.focus === p) { pv.state.sun += 999; pv.ev.push(...engine.upgrade(pv.state, p, Math.random() < 0.5 ? 'a' : 'b').events); } else pv.ui.focus = p;
+  };
+  let last = performance.now(), acc = 0;
+  const loop = (now) => {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (pv.run) { acc += dt * pv.speed; while (acc >= 1 / 60) { acc -= 1 / 60; pv.tick(1, false); } }
+    pv.paint(pv.run ? dt : 0); requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+document.title = 'XONG';
+</script></html>

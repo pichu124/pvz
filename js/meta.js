@@ -1,0 +1,182 @@
+// Tiến trình ngoài trận: mở cây, mở màn, vườn ươm, thưởng. Hàm thuần, không sửa bản lưu truyền vào.
+import { PLANTS, PLANT } from './data/plants.js';
+import { LEVELS, LEVEL, ENDLESS, CHALLENGES, CHALLENGE } from './data/levels.js';
+import { PLANT_META, HOME, HOME_BY_ID, BASE_SLOTS } from './data/nursery.js';
+import { ENEMY } from './data/enemies.js';
+
+export const REPLAY_RATE = 0.4; // thắng lại màn cũ được 40% thưởng
+export const STAR_COINS = 20;
+export const SPEEDS = [1, 2, 3];
+
+export const newSave = () => ({
+  v: 1,
+  coins: 0,
+  levels: {},
+  plants: {},
+  bought: [],
+  home: {},
+  endless: { best: 0, kills: 0 },
+  challenges: {},
+  seen: { enemies: [], tips: [] },
+  loadout: [],
+  settings: { music: 0.6, sfx: 0.8, calm: false, speed: 1 },
+});
+
+const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+const int = (x, lo, hi) => (Number.isFinite(x) ? Math.min(hi, Math.max(lo, Math.floor(x))) : lo);
+const num = (x, lo, hi, or) => (Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : or);
+const ids = (x, ok) => (Array.isArray(x) ? [...new Set(x.filter((id) => typeof id === 'string' && ok(id)))] : []);
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const table = (x, max) => {
+  const out = {};
+  if (isObj(x)) for (const [k, v] of Object.entries(x)) { const n = max(k); if (n && int(v, 0, n)) out[k] = int(v, 0, n); }
+  return out;
+};
+
+/** Nắn dữ liệu lạ (bản cũ, mã lưu bị sửa) về bản lưu hợp lệ. Không cứu được thì trả null. */
+export function normalizeSave(raw) {
+  if (!isObj(raw) || raw.v !== 1) return null;
+  const d = newSave(), st = isObj(raw.settings) ? raw.settings : {}, seen = isObj(raw.seen) ? raw.seen : {}, en = isObj(raw.endless) ? raw.endless : {};
+  const known = (id) => has(PLANT, id);
+  return {
+    v: 1,
+    coins: int(raw.coins, 0, 9_999_999),
+    levels: table(raw.levels, (k) => (has(LEVEL, k) ? 3 : 0)),
+    plants: table(raw.plants, (k) => (known(k) ? PLANT_META.max : 0)),
+    bought: ids(raw.bought, (id) => known(id) && !!PLANT[id].unlock.coins),
+    home: table(raw.home, (k) => (has(HOME_BY_ID, k) ? HOME_BY_ID[k].max : 0)),
+    endless: { best: int(en.best, 0, 1e6), kills: int(en.kills, 0, 1e9) },
+    challenges: Object.fromEntries(Object.entries(isObj(raw.challenges) ? raw.challenges : {}).filter(([k, v]) => v === true && has(CHALLENGE, k))),
+    seen: { enemies: ids(seen.enemies, (id) => has(ENEMY, id)), tips: ids(seen.tips, () => true).slice(0, 200) },
+    loadout: ids(raw.loadout, known),
+    settings: {
+      music: num(st.music, 0, 1, d.settings.music),
+      sfx: num(st.sfx, 0, 1, d.settings.sfx),
+      calm: st.calm === true,
+      speed: SPEEDS.includes(st.speed) ? st.speed : 1,
+    },
+  };
+}
+
+const won = (save, id) => (save.levels[id] || 0) > 0;
+
+export function plantState(save, id) {
+  const u = PLANT[id].unlock;
+  if (u.start || save.bought.includes(id) || (u.level && won(save, u.level))) return 'open';
+  if (u.level) return { need: 'level', level: u.level };
+  return { need: 'coins', coins: u.coins, ready: !u.after || won(save, u.after), after: u.after };
+}
+
+export const unlocked = (save) => PLANTS.filter((p) => plantState(save, p.id) === 'open').map((p) => p.id);
+export const slotCount = (save) => BASE_SLOTS + (save.home['o-cay'] || 0) * HOME_BY_ID['o-cay'].effect.slots;
+
+export function levelOpen(save, id) {
+  const i = LEVELS.findIndex((l) => l.id === id);
+  return i === 0 || (i > 0 && (won(save, id) || won(save, LEVELS[i - 1].id)));
+}
+export const challengeOpen = (save, id) => has(CHALLENGE, id) && (!CHALLENGE[id].after || won(save, CHALLENGE[id].after));
+export const endlessOpen = (save) => won(save, ENDLESS.unlockAfter);
+
+/** Màn nên chơi tiếp: màn đầu tiên đã mở mà chưa thắng; xong hết thì null. */
+export const nextLevel = (save) => LEVELS.find((l) => !won(save, l.id)) || null;
+export const levelAfter = (id) => LEVELS[LEVELS.findIndex((l) => l.id === id) + 1] || null;
+
+export function buyPlant(save, id) {
+  const st = has(PLANT, id) ? plantState(save, id) : null;
+  if (!st) return { ok: false, reason: 'la', save };
+  if (st === 'open') return { ok: false, reason: 'co', save };
+  if (st.need !== 'coins' || !st.ready) return { ok: false, reason: 'khoa', save };
+  if (save.coins < st.coins) return { ok: false, reason: 'xu', save };
+  return { ok: true, save: { ...save, coins: save.coins - st.coins, bought: [...save.bought, id] } };
+}
+
+export function upPlant(save, id) {
+  if (!has(PLANT, id) || plantState(save, id) !== 'open') return { ok: false, reason: 'khoa', save };
+  const lv = save.plants[id] || 0;
+  if (lv >= PLANT_META.max) return { ok: false, reason: 'max', save };
+  const cost = PLANT_META.cost(lv);
+  if (save.coins < cost) return { ok: false, reason: 'xu', save };
+  return { ok: true, save: { ...save, coins: save.coins - cost, plants: { ...save.plants, [id]: lv + 1 } } };
+}
+
+export function upHome(save, id) {
+  const h = has(HOME_BY_ID, id) ? HOME_BY_ID[id] : null;
+  if (!h) return { ok: false, reason: 'la', save };
+  const lv = save.home[id] || 0;
+  if (lv >= h.max) return { ok: false, reason: 'max', save };
+  if (save.coins < h.cost[lv]) return { ok: false, reason: 'xu', save };
+  return { ok: true, save: { ...save, coins: save.coins - h.cost[lv], home: { ...save.home, [id]: lv + 1 } } };
+}
+
+/** Chỉ số gốc của cây sau khi nâng ở vườn ươm, kèm giá trồng và thời gian hồi hạt. Dùng để hiện trước và sau. */
+export function nurseryStats(id, lv) {
+  const p = PLANT[id], k = 1 + PLANT_META.per * lv, stats = { ...p.stats };
+  for (const key of PLANT_META.keys) if (stats[key]) stats[key] *= k;
+  return {
+    ...stats,
+    cost: Math.round(p.cost * (lv >= 5 ? PLANT_META.costMulAt5 : 1)),
+    cooldown: p.cooldown * (lv >= PLANT_META.max ? PLANT_META.cdMulAt10 : 1),
+  };
+}
+
+/**
+ * Cộng kết quả trận vào bản lưu.
+ * result.coins của engine đã gồm xu từ quái và đủ thưởng màn khi thắng, nên thắng lại thì trừ bớt phần thưởng.
+ */
+export function applyResult(save, { mode, id, result }) {
+  const before = unlocked(save);
+  const next = { ...save, endless: { ...save.endless } };
+  const gained = { coins: Math.max(0, Math.round(result.coins || 0)), stars: 0, plants: [], first: false, record: false };
+
+  if (mode === 'campaign' && result.won) {
+    const old = save.levels[id] || 0, stars = Math.min(3, Math.max(1, result.stars || 1));
+    gained.first = old === 0;
+    gained.stars = Math.max(0, stars - old);
+    if (!gained.first) gained.coins -= Math.round(LEVEL[id].reward * (1 - REPLAY_RATE));
+    gained.coins += gained.stars * STAR_COINS;
+    next.levels = { ...save.levels, [id]: Math.max(old, stars) };
+  } else if (mode === 'challenge' && result.won) {
+    gained.first = !save.challenges[id];
+    if (!gained.first) gained.coins -= Math.round(CHALLENGE[id].reward * (1 - REPLAY_RATE));
+    next.challenges = { ...save.challenges, [id]: true };
+  } else if (mode === 'endless') {
+    const waves = Math.max(0, Math.floor(result.waves || 0));
+    gained.coins += waves * ENDLESS.coinPerWave;
+    gained.record = waves > save.endless.best;
+    next.endless = { best: Math.max(save.endless.best, waves), kills: Math.max(save.endless.kills, result.kills || 0) };
+  }
+
+  gained.coins = Math.max(0, gained.coins);
+  next.coins = save.coins + gained.coins;
+  gained.plants = unlocked(next).filter((p) => !before.includes(p));
+  return { save: next, gained };
+}
+
+export function markSeen(save, kind, id) {
+  if (save.seen[kind].includes(id)) return save;
+  return { ...save, seen: { ...save.seen, [kind]: [...save.seen[kind], id] } };
+}
+
+/** Các loại quái có thể gặp trong một màn, trùm đứng cuối. */
+export function enemiesOf(def) {
+  const bosses = def.boss ? [def.boss] : def.bossOrder || Object.values(def.rules?.bosses || {});
+  return [...new Set([...Object.keys(def.pool), ...bosses])];
+}
+
+/**
+ * Bộ cây gợi ý: đủ vai (nắng, đánh, đỡ) trước, rồi thêm cây khắc quái của màn, rồi cây cấp cao.
+ */
+export function suggestLoadout(save, def, slots) {
+  const ban = def.rules?.ban || [], open = unlocked(save).filter((id) => !ban.includes(id)), foes = enemiesOf(def);
+  const any = (...list) => foes.some((id) => list.includes(id));
+  const score = {
+    sen: 100, ot: 90, saurieng: any('heo', 'heotinh') ? 95 : 80,
+    bacha: 62, macco: any('cua', 'cuachua', 'kien') ? 66 : 48, tre: any('kien', 'oc') ? 68 : 60,
+    chanh: any('oc', 'cua', 'cuachua') ? 70 : 46, gung: 50,
+    mit: any('kien', 'cua', 'boxit') ? 72 : 64, dua: any('vuasau', 'cuachua', 'quachua', 'heotinh', 'heo') ? 71 : 52,
+  };
+  return open.map((id) => [id, (score[id] || 0) + (save.plants[id] || 0)]).sort((a, b) => b[1] - a[1]).slice(0, slots).map(([id]) => id);
+}
+
+export const starTotal = (save) => Object.values(save.levels).reduce((a, b) => a + b, 0);
+export { PLANTS, LEVELS, CHALLENGES, HOME };

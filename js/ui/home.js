@@ -1,0 +1,64 @@
+// Trang chủ: tranh bìa vẽ trên canvas, tên game, các lối vào.
+import { h, svg, button } from './dom.js';
+import { ICON } from './icons.js';
+import { logoSVG } from './logo.js';
+import { PLANT_ART, ENEMY_ART, ITEM_ART } from './art.js';
+import { SpriteBank } from '../render/sprites.js';
+import { paintTitle, TITLE_SPRITES } from '../render/scenery.js';
+import { nextLevel, endlessOpen, challengeOpen, CHALLENGES } from '../meta.js';
+import { LEVEL, CHALLENGE, ENDLESS } from '../data/levels.js';
+
+const bank = new SpriteBank();
+export const battleName = (b) => (b.mode === 'campaign' ? `Màn ${b.id}` : b.mode === 'endless' ? 'Vô tận' : CHALLENGE[b.id]?.name || 'Thử thách');
+
+export function homeScreen(app) {
+  const canvas = h('canvas', { class: 'poster', 'aria-hidden': 'true' });
+  const saved = app.battle, next = nextLevel(app.save), fresh = !Object.keys(app.save.levels).length;
+  const tap = (name, params) => () => { app.audio.ui('open'); app.go(name, params); };
+
+  const main = saved
+    ? { t: 'Chơi tiếp', sub: `${battleName(saved)}, ${saved.state.wave.index ? `đợt ${saved.state.wave.index}` : 'chưa vào đợt'}`, go: tap('battle', { resume: saved }) }
+    : fresh ? { t: 'Bắt đầu', sub: LEVEL['1-1'].name, go: tap('battle', { mode: 'campaign', id: '1-1', loadout: ['sen', 'ot'] }) }
+      : next ? { t: 'Chơi tiếp', sub: `Màn ${next.id}: ${next.name}`, go: tap('loadout', { mode: 'campaign', id: next.id }) }
+        : { t: 'Chơi tiếp', sub: 'Vô tận', go: tap('loadout', { mode: 'endless', id: ENDLESS.id }) };
+
+  const link = (text, icon, go, note) => h('button', { type: 'button', class: 'btn plank', on: { click: go } }, svg(ICON[icon]), h('span', { class: 'btn-t' }, text), note && h('small', {}, note));
+  const eo = endlessOpen(app.save), co = CHALLENGES.some((c) => challengeOpen(app.save, c.id));
+  const best = app.save.endless.best;
+  const menu = h('nav', { class: 'menu', 'aria-label': 'Menu chính' },
+    h('button', { type: 'button', class: 'btn son big go', on: { click: main.go } }, h('span', { class: 'btn-t' }, main.t), h('small', {}, main.sub)),
+    link('Chiến dịch', 'map', tap('map')),
+    link('Vô tận', eo ? 'loop' : 'lock', () => { if (eo) tap('loadout', { mode: 'endless', id: ENDLESS.id })(); else { app.audio.ui('deny'); app.toast(`Qua màn ${ENDLESS.unlockAfter} để mở Vô tận`); } }, eo && best ? `${best} đợt` : null),
+    link('Thử thách', co ? 'bolt' : 'lock', tap('challenges')),
+    link('Vườn ươm', 'pot', tap('nursery')),
+    link('Sổ tay', 'book', tap('almanac')), link('Cài đặt', 'gear', tap('settings')));
+
+  const el = h('main', { class: 'scr home', 'aria-label': 'Trang chủ' }, canvas, h('h1', { class: 'home-logo' }, svg(logoSVG())), menu);
+
+  let raf = 0, ready = false, dead = false, last = 0, W = 0, H = 0;
+  async function prepare() {
+    const all = { ...PLANT_ART, ...ENEMY_ART, ...ITEM_ART };
+    try { await bank.load(TITLE_SPRITES.map((id) => all[id]).filter(Boolean), Math.min(3, 1.6 * (devicePixelRatio || 1))); } catch (e) { console.error(e); }
+    ready = true;
+    if (!dead) paint(performance.now());
+  }
+  function paint(now) {
+    if (dead || !ready || !W) return;
+    const dpr = Math.min(2, devicePixelRatio || 1), g = canvas.getContext('2d');
+    if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    paintTitle(g, W, H, app.calm ? 0.4 : now / 1000, bank, app.calm);
+  }
+  function loop(now) {
+    raf = requestAnimationFrame(loop);
+    if (app.calm || document.hidden || now - last < 32) return;
+    last = now;
+    paint(now);
+  }
+  return {
+    el,
+    start() { prepare(); raf = requestAnimationFrame(loop); },
+    resize() { W = canvas.clientWidth; H = canvas.clientHeight; paint(performance.now()); },
+    destroy() { dead = true; cancelAnimationFrame(raf); },
+  };
+}

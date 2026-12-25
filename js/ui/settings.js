@@ -1,0 +1,53 @@
+// Cài đặt: âm lượng, giảm chuyển động, mã lưu, chơi lại từ đầu.
+import { h, svg, button } from './dom.js';
+import { ICON } from './icons.js';
+import { exportCode, importCode } from '../save.js';
+import { newSave, starTotal } from '../meta.js';
+import { int } from './format.js';
+
+/** Ba nút chỉnh dùng chung cho màn cài đặt và bảng tạm dừng. */
+export function soundControls(app) {
+  const set = (k, v) => app.update({ ...app.save, settings: { ...app.save.settings, [k]: v } });
+  const slider = (k, text) => {
+    const v = Math.round(app.save.settings[k] * 10), out = h('output', {}, v ? String(v) : 'tắt');
+    const input = h('input', { type: 'range', min: '0', max: '10', step: '1', value: String(v), 'aria-label': text, style: { '--v': `${v * 10}%` }, on: { input: (e) => { const n = Number(e.target.value); e.target.style.setProperty('--v', `${n * 10}%`); out.textContent = n ? String(n) : 'tắt'; set(k, n / 10); }, change: () => app.audio.ui('tap') } });
+    return h('label', { class: 'set-row' }, h('span', {}, text), input, out);
+  };
+  const calm = h('button', { type: 'button', role: 'switch', class: 'switch', 'aria-checked': String(app.save.settings.calm), 'aria-label': 'Giảm chuyển động', on: { click: (e) => { const v = !app.save.settings.calm; set('calm', v); e.currentTarget.setAttribute('aria-checked', String(v)); app.audio.ui('tap'); } } }, h('i'));
+  return h('div', { class: 'stack' }, slider('music', 'Nhạc'), slider('sfx', 'Tiếng động'), h('div', { class: 'set-row' }, h('span', {}, 'Giảm chuyển động'), h('span', { class: 'grow' }), calm));
+}
+
+export function settingsScreen(app) {
+  const back = () => app.go('home');
+  const code = h('textarea', { class: 'code', rows: '3', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', 'aria-label': 'Mã lưu', placeholder: 'Dán mã lưu vào đây rồi bấm Nhập mã' });
+  const note = h('p', { class: 'note', role: 'status' });
+
+  const exp = button('Lấy mã', async () => {
+    code.value = exportCode(app.save);
+    code.focus(); code.select();
+    app.audio.ui('tap');
+    // Khung sandbox có thể chặn clipboard: khi đó mã vẫn nằm trong ô, đã bôi đen sẵn.
+    try { await navigator.clipboard.writeText(code.value); note.textContent = 'Đã chép mã. Cất ở đâu đó để dùng trên máy khác.'; } catch { note.textContent = 'Mã đã bôi đen trong ô, giữ hoặc bấm Ctrl+C để chép.'; }
+  }, { cls: 'hoe' });
+  const imp = button('Nhập mã', () => {
+    const s = importCode(code.value);
+    if (!s) { app.audio.ui('deny'); note.textContent = code.value.trim() ? 'Mã không đúng. Chép lại đủ từ đầu tới cuối, bắt đầu bằng GV1.' : 'Dán mã vào ô trước đã.'; return; }
+    note.replaceChildren(`Mã này có ${starTotal(s)} sao, ${int(s.coins)} xu và sẽ thay tiến trình hiện tại. `, button('Thay luôn', () => { app.keepBattle(null); app.update(s); app.audio.ui('buy'); app.go('home'); app.toast('Đã nạp tiến trình'); }, { cls: 'son' }));
+  });
+
+  const zone = h('div', { class: 'stack' });
+  const calmZone = () => zone.replaceChildren(h('p', {}, 'Xóa hết sao, xu và cây đã nâng trên máy này.'), button('Chơi lại từ đầu', ask));
+  function ask() {
+    app.audio.ui('tap');
+    zone.replaceChildren(h('p', {}, h('b', {}, 'Xóa thật không? Không lấy lại được, trừ khi đã cất mã lưu.')), h('div', { class: 'row' }, button('Giữ lại', calmZone, { cls: 'hoe' }), button('Xóa hết', () => { app.keepBattle(null); app.update({ ...newSave(), settings: app.save.settings }); app.go('home'); app.toast('Vườn đã về như mới'); }, { cls: 'son' })));
+    zone.querySelector('button').focus();
+  }
+  calmZone();
+
+  const el = h('main', { class: 'scr settings f-tim', 'aria-label': 'Cài đặt' }, app.beam('Cài đặt', back), h('div', { class: 'set-body scroll' },
+    h('section', { class: 'paper stack' }, h('h2', {}, 'Âm thanh và chuyển động'), soundControls(app)),
+    h('section', { class: 'paper stack' }, h('h2', {}, 'Mã lưu'), h('p', {}, app.persistent ? 'Tiến trình tự lưu trên máy này. Lấy mã để chép sang máy khác.' : 'Trình duyệt đang chặn lưu trên máy. Lấy mã trước khi đóng trang để không mất tiến trình.'), code, h('div', { class: 'row' }, exp, imp), note),
+    h('section', { class: 'paper stack' }, h('h2', {}, 'Bắt đầu lại'), zone),
+    h('section', { class: 'paper stack keys' }, h('h2', {}, 'Phím tắt trong trận'), h('dl', {}, [['1 đến 9', 'chọn hạt'], ['Mũi tên, Enter', 'chọn ô, trồng'], ['U', 'nâng cây đang chọn'], ['S', 'xẻng'], ['N', 'gọi đợt sớm'], ['F', 'đổi tốc độ'], ['Dấu cách', 'tạm dừng'], ['Esc', 'đóng']].flatMap(([a, b]) => [h('dt', {}, a), h('dd', {}, b)])))));
+  return { el, back };
+}

@@ -1,0 +1,95 @@
+// Cửa vào duy nhất của engine. Xem docs/CONTRACT.md mục 2.
+// Thuần tính toán: không DOM, không giờ thật, không số ngẫu nhiên ngoài state.rng.
+import { PLANT } from '../data/plants.js';
+import { GARDEN } from '../data/levels.js';
+import { HOME_BY_ID } from '../data/nursery.js';
+import { context, rnd, weighted, newUid } from './util.js';
+import { homeLevel, plantCost, seedCooldown } from './stats.js';
+import { stepPlants, spawnSun } from './plants.js';
+import { stepShots, stepPuddles } from './shots.js';
+import { stepEnemies, stepBuffalo } from './enemies.js';
+import { flushBooms, sweep } from './combat.js';
+import { stepWaves, firstWait, describeNext } from './waves.js';
+import { takeSun } from './actions.js';
+
+export { effective } from './stats.js';
+export { canPlace, place, upgrade, upgradeInfo, sell, pickSun, pickCard, rerollCards, callWave } from './actions.js';
+
+const MAX_DT = 1 / 20;
+const BELT_START = 2;
+
+export function createBattle({ mode, def, garden, loadout = [], meta = {}, seed = 1 }) {
+  def = JSON.parse(JSON.stringify(def)); // state giữ bản riêng để lưu trận dở và không đụng dữ liệu gốc
+  const rules = def.rules || {}, rows = def.rows.slice(), sky = GARDEN[def.garden || garden];
+  let ids = rules.belt ? Object.keys(rules.belt.pool) : [...new Set(loadout)].filter((id) => PLANT[id] && !(rules.ban || []).includes(id));
+  if (rules.slots) ids = ids.slice(0, rules.slots);
+  const s = {
+    v: 1, mode, defId: def.id, def, garden: sky.id, time: 0, status: 'play', rows, cols: 9,
+    sun: 0, lives: 0, slots: [], plants: [], enemies: [], shots: [], suns: [], puddles: [], warns: [],
+    buffalo: rows.map((row) => ({ row, st: rules.noBuffalo ? 'none' : 'ready', x: -0.7, backT: 0, hit: [] })),
+    wave: { index: 0, total: def.waves || null, timer: firstWait(def), gap: firstWait(def), left: 0, flagNext: false, bossAlive: false, offered: 0, at: 0 },
+    cards: { owned: {}, offer: null, rerolls: 0 },
+    stats: { kills: 0, plantsLost: 0, buffaloUsed: 0, sunSpent: 0, sunEarned: 0, coins: 0, upgrades: 0 },
+    // Phần dưới là sổ tay của engine, giao diện không cần đọc.
+    seed: seed >>> 0, rng: seed >>> 0, nextUid: 1, loadout: ids, meta: { plants: { ...meta.plants }, home: { ...meta.home } },
+    queue: [], skyT: sky.skyEvery * 0.5, beltT: 0,
+  };
+  s.sun = def.startSun + HOME_BY_ID.giong.effect.startSun * homeLevel(s, 'giong');
+  s.lives = HOME_BY_ID['cua-lim'].effect.lives * homeLevel(s, 'cua-lim');
+  s.cards.rerolls = HOME_BY_ID['boc-the'].effect.rerolls * homeLevel(s, 'boc-the');
+  if (rules.belt) for (let i = 0; i < BELT_START; i++) dealSeed(s);
+  else s.slots = ids.map((id) => ({ id, cost: plantCost(s, id), cd: 0, cdMax: seedCooldown(s, id) }));
+  describeNext(s);
+  return s;
+}
+
+const dealSeed = (s) => s.slots.push({ id: weighted(s, s.def.rules.belt.pool), cost: 0, cd: 0, cdMax: 1, uid: newUid(s) });
+
+function stepSupply(c) {
+  const { s, dt } = c, rules = s.def.rules || {}, sky = GARDEN[s.garden];
+  if (rules.belt) {
+    s.beltT += dt;
+    const every = rules.belt.every * c.d.sp.seedCdMul;
+    if (s.beltT >= every) { s.beltT -= every; if (s.slots.length < rules.belt.max) dealSeed(s); }
+  } else for (const slot of s.slots) if (slot.cd > 0) slot.cd = Math.max(0, slot.cd - dt);
+  if (!rules.noSky) {
+    s.skyT -= dt;
+    if (s.skyT <= 0) { s.skyT += sky.skyEvery; spawnSun(c, 0.8 + rnd(s) * 7.2, s.rows[Math.floor(rnd(s) * s.rows.length)], sky.skyAmount, 'sky'); }
+  }
+  if (!s.suns.length) return;
+  const lv = homeLevel(s, 'gui'), auto = lv ? HOME_BY_ID.gui.effect.autoSun[lv - 1] : 0;
+  for (const u of s.suns.slice()) {
+    u.age += dt;
+    if (auto && u.age >= auto) takeSun(s, u, c.ev);
+    else if (u.age >= u.ttl) { s.suns.splice(s.suns.indexOf(u), 1); c.ev.push({ t: 'sunGone', uid: u.uid, row: u.row, x: u.x }); }
+  }
+}
+
+export function step(s, dt) {
+  if (s.status !== 'play' || s.cards.offer || !(dt > 0)) return [];
+  const c = context(s, Math.min(dt, MAX_DT));
+  s.time += c.dt;
+  stepSupply(c);
+  stepPlants(c);
+  stepShots(c);
+  stepPuddles(c);
+  stepEnemies(c);
+  if (s.status === 'play') {
+    const lv = homeLevel(s, 'chuong');
+    stepBuffalo(c, lv ? HOME_BY_ID.chuong.effect.buffaloBack[lv - 1] : 0);
+    flushBooms(c);
+  }
+  // Trùm chết giữa lúc báo đòn thì vạch cảnh báo cũng phải tắt.
+  if (s.warns.length) s.warns = s.warns.filter((w) => s.enemies.some((e) => e.uid === w.uid && !e.dead));
+  sweep(c);
+  if (s.status === 'play') stepWaves(c);
+  return c.ev;
+}
+
+/** coins gồm xu nhặt từ quái và phần thưởng khi thắng; kill và reward tách sẵn cho phần tiến trình. */
+export function result(s) {
+  const won = s.status === 'won', { kills, plantsLost, buffaloUsed } = s.stats;
+  const stars = !won ? 0 : buffaloUsed === 0 && plantsLost <= 5 ? 3 : buffaloUsed <= 1 ? 2 : 1;
+  const killCoins = Math.floor(s.stats.coins + 1e-6), reward = won ? s.def.reward || 0 : 0;
+  return { won, stars, coins: killCoins + reward, waves: won ? s.wave.index : Math.max(0, s.wave.index - 1), kills, plantsLost, buffaloUsed, time: s.time, killCoins, reward };
+}
