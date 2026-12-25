@@ -27,8 +27,12 @@ function build(s, id, level, branch) {
       if (matches(m, def, level)) for (let i = 0; i < s.cards.owned[cid]; i++) applyMods(st, m);
     }
   }
+  const r = s.def.rules || {};
+  if (r.plantHp && 'hp' in st) st.hp *= r.plantHp;
+  if (r.plantDmg && 'dmg' in st) st.dmg *= r.plantDmg;
   return st;
 }
+const ruleOf = (s, k) => (s.def.rules && s.def.rules[k]) || 1;
 
 const SPECIAL0 = { crit: 0, boomChance: 0, boomDmg: 0, sunOnKill: 0, coinMul: 0, bossDmg: 0, doubleShot: 0, revive: 0, upgradeMul: 1, seedCdMul: 1, enemySpeedMul: 1 };
 
@@ -94,8 +98,8 @@ export function effectiveAs(s, p, level, branch) {
 export const effective = (s, plant) => effectiveAs(s, plant, plant.level, plant.branch);
 
 // --- Giá và thời gian hồi ---
-export const plantCost = (s, id) => Math.round(PLANT[id].cost * (metaLevel(s, id) >= 5 ? PLANT_META.costMulAt5 : 1));
+export const plantCost = (s, id) => Math.round(PLANT[id].cost * (metaLevel(s, id) >= 5 ? PLANT_META.costMulAt5 : 1) * ruleOf(s, 'costMul'));
 export const seedCooldown = (s, id) => PLANT[id].cooldown * (metaLevel(s, id) >= 10 ? PLANT_META.cdMulAt10 : 1)
-  * (1 - HOME_BY_ID.phan.effect.seedCd * homeLevel(s, 'phan')) * derived(s).sp.seedCdMul;
+  * (1 - HOME_BY_ID.phan.effect.seedCd * homeLevel(s, 'phan')) * derived(s).sp.seedCdMul * ruleOf(s, 'cdMul');
 export const upgradeCost = (s, step) => Math.round(step.cost * (1 - HOME_BY_ID.nghe.effect.upgradeCost * homeLevel(s, 'nghe')) * derived(s).sp.upgradeMul);
 export const coinMul = (s) => 1 + HOME_BY_ID.cho.effect.coin * homeLevel(s, 'cho') + derived(s).sp.coinMul;

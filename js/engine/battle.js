@@ -58,7 +58,7 @@ function stepSupply(c) {
   } else for (const slot of s.slots) if (slot.cd > 0) slot.cd = Math.max(0, slot.cd - dt);
   if (!rules.noSky) {
     s.skyT -= dt;
-    if (s.skyT <= 0) { s.skyT += sky.skyEvery; spawnSun(c, 0.8 + rnd(s) * 7.2, s.rows[Math.floor(rnd(s) * s.rows.length)], sky.skyAmount, 'sky'); }
+    if (s.skyT <= 0) { s.skyT += sky.skyEvery / (rules.skyMul || 1); spawnSun(c, 0.8 + rnd(s) * 7.2, s.rows[Math.floor(rnd(s) * s.rows.length)], sky.skyAmount, 'sky'); }
   }
   if (!s.suns.length) return;
   const lv = homeLevel(s, 'gui'), auto = lv ? HOME_BY_ID.gui.effect.autoSun[lv - 1] : 0;

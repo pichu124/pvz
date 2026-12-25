@@ -6,10 +6,11 @@ import { foeList, gardenText, plantField } from './bits.js';
 import { PLANTS, PLANT } from '../data/plants.js';
 import { LEVEL, CHALLENGE, ENDLESS, GARDENS, GARDEN } from '../data/levels.js';
 import { unlocked, slotCount, suggestLoadout, enemiesOf, plantState, nurseryStats } from '../meta.js';
+import { dailyDef } from '../data/daily.js';
 import { HOME_BY_ID } from '../data/nursery.js';
 import { ROLE, num } from './format.js';
 
-export const defOf = (mode, id) => (mode === 'campaign' ? LEVEL[id] : mode === 'endless' ? ENDLESS : CHALLENGE[id]);
+export const defOf = (mode, id) => (mode === 'campaign' ? LEVEL[id] : mode === 'endless' ? ENDLESS : mode === 'daily' ? dailyDef(id) : CHALLENGE[id]);
 
 /** Trận băng chuyền không chọn cây: chợ phát gì dùng nấy. */
 export const needsLoadout = (def) => !def.rules?.belt;

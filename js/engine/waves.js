@@ -93,7 +93,7 @@ export function spawnEnemy(s, id, row, x = SPAWN_X, hpMul = 1, w = s.wave.index)
 }
 
 /** Máu quái tăng theo đợt (hpPerWave, hpFrom). Trùm chiến dịch giữ đúng số máu ghi trong sổ tay, chỉ vô tận mới tăng. */
-export const hpMulAt = (s, w, boss) => (s.def.hpPerWave && !(boss && s.mode !== 'endless') ? 1 + s.def.hpPerWave * Math.max(0, w - (s.def.hpFrom || 0)) : 1);
+export const hpMulAt = (s, w, boss) => (s.def.hpPerWave && !(boss && s.mode !== 'endless') ? 1 + s.def.hpPerWave * Math.max(0, w - (s.def.hpFrom || 0)) : 1) * ((!boss && rulesOf(s).hpMul) || 1);
 export const firstWait = (def) => (def.tutorial ? TUTORIAL_WAIT : FIRST_WAIT);
 const hasMore = (s) => s.wave.total === null || s.wave.index < s.wave.total;
 

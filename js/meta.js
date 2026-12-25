@@ -3,6 +3,7 @@ import { PLANTS, PLANT } from './data/plants.js';
 import { LEVELS, LEVEL, ENDLESS, CHALLENGES, CHALLENGE } from './data/levels.js';
 import { PLANT_META, HOME, HOME_BY_ID, BASE_SLOTS } from './data/nursery.js';
 import { ENEMY } from './data/enemies.js';
+import { DAILY, dailyDef, dailyScore, dayNumber } from './data/daily.js';
 
 export const REPLAY_RATE = 0.4; // thắng lại màn cũ được 40% thưởng
 export const STAR_COINS = 20;
@@ -17,6 +18,7 @@ export const newSave = () => ({
   home: {},
   endless: { best: 0, kills: 0 },
   challenges: {},
+  daily: { day: '', streak: 0, days: 0, went: false, won: false, score: 0, stars: 0, top: 0 },
   seen: { enemies: [], tips: [] },
   loadout: [],
   settings: { music: 0.6, sfx: 0.8, calm: false, speed: 1 },
@@ -33,6 +35,13 @@ const table = (x, max) => {
   return out;
 };
 
+/** Chợ hôm nay: day là ngày chơi gần nhất, went/won/score/stars là của riêng ngày đó; days và top là cả đời. */
+function dailyOf(x) {
+  const r = isObj(x) ? x : {}, d = newSave().daily;
+  if (typeof r.day !== 'string' || dayNumber(r.day) === null) return d;
+  return { day: r.day, streak: int(r.streak, 0, 99_999), days: int(r.days, 0, 99_999), went: r.went === true, won: r.won === true, score: int(r.score, 0, 1e6), stars: int(r.stars, 0, 3), top: int(r.top, 0, 1e6) };
+}
+
 /** Nắn dữ liệu lạ (bản cũ, mã lưu bị sửa) về bản lưu hợp lệ. Không cứu được thì trả null. */
 export function normalizeSave(raw) {
   if (!isObj(raw) || raw.v !== 1) return null;
@@ -47,6 +56,7 @@ export function normalizeSave(raw) {
     home: table(raw.home, (k) => (has(HOME_BY_ID, k) ? HOME_BY_ID[k].max : 0)),
     endless: { best: int(en.best, 0, 1e6), kills: int(en.kills, 0, 1e9) },
     challenges: Object.fromEntries(Object.entries(isObj(raw.challenges) ? raw.challenges : {}).filter(([k, v]) => v === true && has(CHALLENGE, k))),
+    daily: dailyOf(raw.daily),
     seen: { enemies: ids(seen.enemies, (id) => has(ENEMY, id)), tips: ids(seen.tips, () => true).slice(0, 200) },
     loadout: ids(raw.loadout, known),
     settings: {
@@ -75,6 +85,7 @@ export function levelOpen(save, id) {
   return i === 0 || (i > 0 && (won(save, id) || won(save, LEVELS[i - 1].id)));
 }
 export const challengeOpen = (save, id) => has(CHALLENGE, id) && (!CHALLENGE[id].after || won(save, CHALLENGE[id].after));
+export const dailyOpen = (save) => won(save, DAILY.after);
 export const endlessOpen = (save) => won(save, ENDLESS.unlockAfter);
 
 /** Màn nên chơi tiếp: màn đầu tiên đã mở mà chưa thắng; xong hết thì null. */
@@ -119,6 +130,29 @@ export function nurseryStats(id, lv) {
   };
 }
 
+/** Phiên chợ hôm nay nhìn từ bản lưu. streak: chuỗi ngày đang giữ; next: thưởng chuỗi nếu hôm nay đi chợ. */
+export function dailyState(save, today) {
+  const d = save.daily, n = dayNumber(today), gap = d.day ? n - dayNumber(d.day) : Infinity, same = gap === 0;
+  const streak = same || gap === 1 ? d.streak : 0;
+  return {
+    went: same && d.went, won: same && d.won, score: same ? d.score : 0, stars: same ? d.stars : 0, streak, top: d.top,
+    next: DAILY.streak * Math.min(DAILY.streakMax, same && d.went ? streak : streak + 1),
+    back: gap < 0, // máy bị chỉnh lùi ngày: vẫn chơi được nhưng không thưởng lại
+  };
+}
+
+function applyDaily(save, key, result, next, gained) {
+  const d = save.daily, st = dailyState(save, key), score = dailyScore(result);
+  gained.score = score;
+  if (result.won && (st.won || st.back)) gained.coins -= dailyDef(key).reward;
+  gained.first = result.won && !st.won && !st.back;
+  if (st.back) return;
+  gained.record = score > st.score;
+  const go = !st.went && result.waves >= DAILY.minWaves, streak = go ? st.streak + 1 : st.streak;
+  if (go) { gained.streak = streak; gained.streakCoins = DAILY.streak * Math.min(DAILY.streakMax, streak); gained.coins += gained.streakCoins; }
+  next.daily = { day: key, streak, days: d.days + (go ? 1 : 0), went: st.went || go, won: st.won || result.won, score: Math.max(st.score, score), stars: Math.max(st.stars, result.stars || 0), top: Math.max(d.top, score) };
+}
+
 /**
  * Cộng kết quả trận vào bản lưu.
  * result.coins của engine đã gồm xu từ quái và đủ thưởng màn khi thắng, nên thắng lại thì trừ bớt phần thưởng.
@@ -139,7 +173,8 @@ export function applyResult(save, { mode, id, result }) {
     gained.first = !save.challenges[id];
     if (!gained.first) gained.coins -= Math.round(CHALLENGE[id].reward * (1 - REPLAY_RATE));
     next.challenges = { ...save.challenges, [id]: true };
-  } else if (mode === 'endless') {
+  } else if (mode === 'daily') applyDaily(save, id, result, next, gained);
+  else if (mode === 'endless') {
     const waves = Math.max(0, Math.floor(result.waves || 0));
     gained.coins += waves * ENDLESS.coinPerWave;
     gained.record = waves > save.endless.best;

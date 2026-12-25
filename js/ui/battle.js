@@ -14,6 +14,7 @@ import * as E from '../engine/battle.js';
 import { ENEMY, BOSSES } from '../data/enemies.js';
 import { CARD } from '../data/cards.js';
 import { PLANT } from '../data/plants.js';
+import { DAILY } from '../data/daily.js';
 import { applyResult, enemiesOf, SPEEDS } from '../meta.js';
 
 const DT = 1 / 60, MAX_STEPS = 5, SLOW = 0.25;
@@ -25,7 +26,8 @@ export function battleScreen(app, params) {
   const saved = params.resume, mode = saved?.mode || params.mode, id = saved?.id || params.id;
   const state = saved ? JSON.parse(JSON.stringify(saved.state)) : E.createBattle({
     mode, def: defOf(mode, id), garden: params.garden || defOf(mode, id).garden || 'vuon', loadout: params.loadout || app.save.loadout,
-    meta: { plants: app.save.plants, home: app.save.home }, seed: (Math.random() * 2 ** 32) >>> 0,
+    // Phiên chợ: ai cũng cây gốc, cùng một đề, thì điểm mới so được với nhau.
+    meta: mode === 'daily' ? DAILY.meta : { plants: app.save.plants, home: app.save.home }, seed: defOf(mode, id).seed ?? (Math.random() * 2 ** 32) >>> 0,
   });
   const def = state.def, ui = { slot: null, hover: null, shovel: false, focus: null, calm: app.calm, speed: app.save.settings.speed, noCall: false };
   let ready = false, paused = !!saved, over = false, dead = false, raf = 0, last = 0, acc = 0, pend = [], lastSave = 0, dealt = null, menu = null, cursor = null, noTapUntil = 0, killer = null;

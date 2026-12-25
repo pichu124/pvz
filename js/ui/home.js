@@ -2,15 +2,17 @@
 import { h, svg, button } from './dom.js';
 import { ICON } from './icons.js';
 import { logoSVG } from './logo.js';
-import { PLANT_ART, ENEMY_ART, ITEM_ART } from './art.js';
+import { PLANT_ART, ENEMY_ART, ITEM_ART, itemFig } from './art.js';
 import { Puppets } from '../render/board.js';
 import { paintTitle, titleScale, TITLE_SPRITES } from '../render/scenery.js';
-import { nextLevel, endlessOpen, challengeOpen, CHALLENGES } from '../meta.js';
+import { nextLevel, endlessOpen, dailyOpen, dailyState, challengeOpen, CHALLENGES } from '../meta.js';
 import { LEVEL, CHALLENGE, ENDLESS } from '../data/levels.js';
+import { dailyDef, dayText } from '../data/daily.js';
+import { today } from './daily.js';
 import { news, useNew, installApp } from '../shell.js';
 
 const bank = new Puppets();
-export const battleName = (b) => (b.mode === 'campaign' ? `Màn ${b.id}` : b.mode === 'endless' ? 'Vô tận' : CHALLENGE[b.id]?.name || 'Thử thách');
+export const battleName = (b) => (b.mode === 'campaign' ? `Màn ${b.id}` : b.mode === 'endless' ? 'Vô tận' : b.mode === 'daily' ? `Phiên chợ ${dayText(b.id)}` : CHALLENGE[b.id]?.name || 'Thử thách');
 
 export function homeScreen(app) {
   const canvas = h('canvas', { class: 'poster', 'aria-hidden': 'true' });
@@ -26,8 +28,11 @@ export function homeScreen(app) {
   const link = (text, icon, go, note) => h('button', { type: 'button', class: 'btn plank', on: { click: go } }, svg(ICON[icon]), h('span', { class: 'btn-t' }, text), note && h('small', {}, note));
   const eo = endlessOpen(app.save), co = CHALLENGES.some((c) => challengeOpen(app.save, c.id));
   const best = app.save.endless.best;
-  const menu = h('nav', { class: 'menu', 'aria-label': 'Menu chính' },
+  const day = dailyOpen(app.save) ? dailyState(app.save, today()) : null;
+  const market = day && h('button', { type: 'button', class: `btn hoe market ${day.went ? 'been' : ''}`, on: { click: tap('daily') } }, svg(ICON.lantern), h('span', { class: 'market-t' }, h('span', { class: 'btn-t' }, 'Phiên chợ'), h('small', {}, day.went ? `${dailyDef(today()).name}, đã đi` : dailyDef(today()).name)), h('span', { class: 'cost' }, day.streak ? [svg(ICON.star), `${day.streak} ngày`] : [itemFig('coin'), `+${day.next}`]));
+  const menu = h('nav', { class: `menu ${market ? 'with-day' : ''}`, 'aria-label': 'Menu chính' },
     h('button', { type: 'button', class: 'btn son big go', on: { click: main.go } }, h('span', { class: 'btn-t' }, main.t), h('small', {}, main.sub)),
+    market,
     link('Chiến dịch', 'map', tap('map')),
     link('Vô tận', eo ? 'loop' : 'lock', () => { if (eo) tap('loadout', { mode: 'endless', id: ENDLESS.id })(); else { app.audio.ui('deny'); app.toast(`Qua màn ${ENDLESS.unlockAfter} để mở Vô tận`); } }, eo && best ? `${best} đợt` : null),
     link('Thử thách', co ? 'bolt' : 'lock', tap('challenges')),

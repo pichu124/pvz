@@ -12,7 +12,7 @@ Quái chạm cây khi `-0.2 <= enemy.x - (col + 0.5) <= 0.62`.
 
 ```js
 createBattle(cfg) -> state
-// cfg = { mode: 'campaign'|'endless'|'challenge', def, garden, loadout: [plantId], meta: { plants: {id: cấp}, home: {id: cấp} }, seed }
+// cfg = { mode: 'campaign'|'endless'|'challenge'|'daily', def, garden, loadout: [plantId], meta: { plants: {id: cấp}, home: {id: cấp} }, seed }
 // def là phần tử của LEVELS / CHALLENGES hoặc ENDLESS. garden: id, lấy từ def.garden nếu có.
 step(state, dt) -> events[]          // dt tối đa 1/20 giây; người gọi dùng bước 1/60
 place(state, slotIndex, row, col)    -> { ok, reason?, events }
@@ -68,6 +68,8 @@ state = {
 - **Thẻ:** đưa ra đúng lúc đợt kế chuẩn bị bắt đầu nếu đợt vừa xong nằm trong `cardsAfter` (vô tận: mỗi `cardEvery` đợt). 3 thẻ khác nhau theo trọng số độ hiếm, bỏ thẻ đã đủ `max`, bỏ thẻ chỉ dành cho cây không mang theo.
 - **Sao, xu:** xem `docs/superpowers/specs/2026-12-25-giu-vuon-design.md`. `coins` = xu từ quái × hệ số, cộng `reward` khi thắng (thưởng lần đầu và sao do phần tiến trình tính).
 
+- **`def.rules`** (thử thách và phiên chợ): `noSky` `ban` `slots` `belt` `cardEveryWave` `noBuffalo` `bosses`; hệ số nhân: `budgetMul` ngân sách, `speedMul` tốc độ quái, `hpMul` máu quái thường, `skyMul` nhịp nắng trời, `costMul` giá hạt, `cdMul` thời gian hồi hạt, `plantHp` và `plantDmg` máu và sát thương của cây.
+
 ### Sự kiện (mọi sự kiện có `t`, thường kèm `row`, `x`)
 
 `place upgrade sell shoot{plant,uid} hit{dmg,art,crit} block{} armorBreak{uid,id} splash{r,art} spray{plant,uid,range,rows} trap{uid} freeze{uid} burn{uid} heal{uid} bite{uid} plantHit{uid} plantDie{id,col} revive{uid} die{id,uid,boss} jump{uid} charge{uid} spit{uid} bossSkill{id,kind} molt{uid} boom{r} sunSpawn{uid,from} sunPick{uid,amount} sunGone{uid} coin{n} waveStart{index,flag,boss} cardOffer{} cardPick{id} buffalo{} breach{} win{} lose{}`
@@ -104,13 +106,15 @@ createBoard(canvas) -> {
 ## 5. Tiến trình: `js/meta.js` (thuần) và `js/save.js`
 
 ```js
-newSave() -> { v: 1, coins, levels: {id: số sao}, plants: {id: cấp}, bought: [id], home: {id: cấp}, endless: { best, kills }, challenges: {id: true}, seen: { enemies: [id], tips: [id] }, loadout: [id], settings: { music, sfx, calm, speed } }
+newSave() -> { v: 1, coins, levels: {id: số sao}, plants: {id: cấp}, bought: [id], home: {id: cấp}, endless: { best, kills }, challenges: {id: true}, daily: { day, streak, days, went, won, score, stars, top }, seen: { enemies: [id], tips: [id] }, loadout: [id], settings: { music, sfx, calm, speed } }
 unlocked(save) -> [plantId]       plantState(save, id) -> 'open' | { need: 'level', level } | { need: 'coins', coins, ready }
 slotCount(save)                   levelOpen(save, id)      challengeOpen(save, id)      endlessOpen(save)
 buyPlant(save, id) / upPlant(save, id) / upHome(save, id) -> { ok, reason?, save }
 applyResult(save, { mode, id, result }) -> { save, gained: { coins, stars, plants: [id], first: bool, record: bool } }
 load() / store(save) / exportCode(save) / importCode(text)   // save.js; localStorage bọc try/catch, mã lỗi thì trả null
 ```
+
+Phiên chợ (`js/data/daily.js`): `dailyDef('2026-12-25')` sinh đề từ ngày trên máy người chơi, ai cũng như ai; trận dùng `DAILY.meta` thay cho Vườn ươm. `dailyState(save, ngày)` cho biết hôm nay đã đi, đã thắng, chuỗi ngày và thưởng kế tiếp. Đo độ khó: `node tools/daily.mjs`.
 
 Thưởng: lần thắng đầu của màn được đủ `reward`, thắng lại được 40%; mỗi sao mới thêm 20 xu. Vô tận: `coinPerWave` × số đợt qua được. Thua vẫn giữ xu nhặt từ quái.
 
@@ -124,4 +128,4 @@ Tổng hợp bằng WebAudio, không file. Gọi `unlock()` trong lần chạm �
 
 ## 7. Giao diện
 
-`index.html`, `css/style.css`, `js/main.js`, `js/ui/*.js`. Màn hình: trang chủ, bản đồ chiến dịch, chọn cây, trận đấu, kết quả, vườn ươm, thử thách, sổ tay, cài đặt.
+`index.html`, `css/style.css`, `js/main.js`, `js/ui/*.js`. Màn hình: trang chủ, bản đồ chiến dịch, chọn cây, trận đấu, kết quả, vườn ươm, thử thách, phiên chợ, sổ tay, cài đặt.

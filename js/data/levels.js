@@ -62,7 +62,7 @@ export const CHALLENGES = [
     rules: { noSky: true, ban: ['sen'] }, startSun: 1500, waves: 8, budget: 3, growth: 1.25, hpPerWave: 0.35, gap: 22, flags: [4, 8], cardsAfter: [4], pool: { sau: 3, kien: 2, chuot: 2, oc: 1 } },
   { id: 'ba-cay', name: 'Ba Cây Chụm Lại', garden: 'ruong', desc: 'Chỉ mang được 3 loại cây.', after: '2-2', reward: 200,
     rules: { slots: 3 }, startSun: 200, waves: 8, budget: 3, growth: 1.24, hpPerWave: 0.65, gap: 24, flags: [4, 8], cardsAfter: [3, 6], pool: { sau: 3, chuot: 2, oc: 1, caocao: 1 } },
-  { id: 'phien-cho', name: 'Phiên Chợ', garden: 'vuon', desc: 'Chợ phát cây ngẫu nhiên, trồng không tốn nắng. Nắng rơi để dành nâng cấp.', after: '2-3', reward: 220,
+  { id: 'phien-cho', name: 'Chợ Phát Cây', garden: 'vuon', desc: 'Chợ phát cây ngẫu nhiên, trồng không tốn nắng. Nắng rơi để dành nâng cấp.', after: '2-3', reward: 220,
     rules: { belt: { every: 7, max: 8, pool: { ot: 4, bacha: 2, saurieng: 3, tre: 2, mit: 2, macco: 2, chanh: 2 } } }, startSun: 0, waves: 10, budget: 3, growth: 1.22, hpPerWave: 1.15, gap: 22, flags: [5, 10], cardsAfter: [3, 6], pool: { sau: 3, kien: 2, chuot: 2, oc: 1, caocao: 1 } },
   { id: 'loan-the', name: 'Loạn Thẻ', garden: 'dem', desc: 'Đợt nào cũng được chọn thẻ, nhưng quái đông gấp rưỡi.', after: '3-1', reward: 240,
     rules: { cardEveryWave: true, budgetMul: 1.5 }, startSun: 250, waves: 10, budget: 3, growth: 1.2, hpPerWave: 0.9, gap: 23, flags: [5, 10], cardsAfter: [], pool: { sau: 3, kien: 2, chuot: 2, qua: 1, caocao: 1 } },
