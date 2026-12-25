@@ -1,11 +1,12 @@
 // Chia ba lá thẻ giữa các đợt.
-import { h, button, once, lock, modal } from './dom.js';
+import { h, svg, button, once, lock, modal } from './dom.js';
+import { backdrop } from './backdrops.js';
 import { ICON } from './icons.js';
 import { cardPic } from './bits.js';
 import { CARD, RARITY } from '../data/cards.js';
 
 export function cardFace(card, have, extra = null) {
-  return [h('span', { class: 'cd-r' }, RARITY[card.rarity].name), h('span', { class: 'cd-pic' }, cardPic(card)), h('span', { class: 'cd-t' }, h('b', { class: 'cd-n' }, card.name), h('span', { class: 'cd-d' }, card.desc),
+  return [h('span', { class: 'cd-r' }, RARITY[card.rarity].name), h('span', { class: 'cd-pic' }, svg(backdrop(card.id)), cardPic(card)), h('span', { class: 'cd-t' }, h('b', { class: 'cd-n' }, card.name), h('span', { class: 'cd-d' }, card.desc),
     h('span', { class: 'cd-have' }, h('span', { class: 'cd-pips', 'aria-hidden': 'true' }, Array.from({ length: Math.min(card.max, 9) }, (_, i) => h('i', { class: i < have ? 'on' : '' }))), have ? `Đang có ${have}/${card.max}` : 'Chưa có')), extra];
 }
 

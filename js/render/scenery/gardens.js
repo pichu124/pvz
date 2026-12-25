@@ -35,7 +35,7 @@ const DAY_DRY = { dry: '#cfa66f', dryDark: '#b98c58', dryLight: '#dfbd88', dryLi
 
 // ================= Vườn Nhà: nắng sớm =================
 const vuon = {
-  tiles: { a: '#b2ce72', b: '#a1c161', seam: '#8fb053', lip: '#87a84d', light: '#cfe39a', tuft: '#6d9640', edge: '#8a5f38', line: '#3f3a1c', blossom: C.diep, core: C.hoe, bank: C.dat, water: '#4f8fb0', deep: '#35708f', wave: '#7fb4cb', foam: '#d5ece8', ...DAY_DRY },
+  tiles: { a: '#b6d277', b: '#9cbd5b', seam: '#8fb053', lip: '#87a84d', light: '#cfe39a', tuft: '#6d9640', edge: '#8a5f38', line: '#3f3a1c', blossom: C.diep, core: C.hoe, bank: C.dat, water: '#4f8fb0', deep: '#35708f', wave: '#7fb4cb', foam: '#d5ece8', ...DAY_DRY },
   sky(g, L, r) {
     const H = L.horizon;
     skyBands(g, L.w, 0, L.y0, ['#ffd98a', '#ffe5a6', '#fff0c6', '#fff6dc'], r);
@@ -130,7 +130,7 @@ const paddy = (g, L, x, y, w, h, r, n) => {
   g.restore();
 };
 const ruong = {
-  tiles: { a: '#b6c08d', b: '#a5b07b', seam: '#8d9865', lip: '#85905d', light: '#d3d9ac', tuft: '#66813f', edge: '#5f4a30', line: '#33301c', blossom: '#e8e6c8', core: '#a9a86a', bank: '#7c5c3a', water: '#3c7fa6', deep: '#276185', wave: '#66a3c2', foam: '#c4e2e4', dry: '#a99877', dryDark: '#8f7e5f', dryLight: '#c0b08c', dryLine: '#6d5c41' },
+  tiles: { a: '#bbc592', b: '#a0ac75', seam: '#8d9865', lip: '#85905d', light: '#d3d9ac', tuft: '#66813f', edge: '#5f4a30', line: '#33301c', blossom: '#e8e6c8', core: '#a9a86a', bank: '#7c5c3a', water: '#3c7fa6', deep: '#276185', wave: '#66a3c2', foam: '#c4e2e4', dry: '#a99877', dryDark: '#8f7e5f', dryLight: '#c0b08c', dryLine: '#6d5c41' },
   sky(g, L, r) {
     const { w, horizon: H } = L;
     skyBands(g, w, 0, L.y0, RAIN, r);
@@ -235,7 +235,7 @@ const ruong = {
 const NIGHT = '#152c4c';
 const nightTone = (k) => { const f = toward(NIGHT, k); return (c) => (c === C.hoeSang || c === C.hoe ? c : f(c)); };
 const dem = {
-  tiles: { a: '#4b6f8a', b: '#41627d', seam: '#34526c', lip: '#304c66', light: '#6d90a8', tuft: '#2c4a62', edge: '#1c2a3e', line: '#101a2a', blossom: '#cfd9dd', core: '#e8c86a', bank: '#3a3a44', water: '#1f4a70', deep: '#163655', wave: '#3d6e94', foam: '#a7c6d6', dry: '#544f62', dryDark: '#454154', dryLight: '#686276', dryLine: '#33303f' },
+  tiles: { a: '#4f748f', b: '#3d5e79', seam: '#34526c', lip: '#304c66', light: '#6d90a8', tuft: '#2c4a62', edge: '#1c2a3e', line: '#101a2a', blossom: '#cfd9dd', core: '#e8c86a', bank: '#3a3a44', water: '#1f4a70', deep: '#163655', wave: '#3d6e94', foam: '#a7c6d6', dry: '#544f62', dryDark: '#454154', dryLight: '#686276', dryLine: '#33303f' },
   moon: (L) => { const q = clamp(L.horizon * 0.34, 10, L.unit * 84); return { x: L.w * (L.portrait ? 0.74 : 0.6), y: Math.max(q * 1.12, L.horizon * 0.4), q }; },
   sky(g, L, r) {
     const { w, horizon: H } = L;
@@ -350,7 +350,7 @@ const MOON_TREE = 'M8 40C12 22 10 10 12 0C2 6 -8 2 -8 -8C-20 -10 -18 -26 -6 -26C
 // ================= Rừng Sương: sớm mờ =================
 const MIST = '#c6d6b6';
 const rung = {
-  tiles: { a: '#8fb381', b: '#7fa573', seam: '#6b9061', lip: '#648959', light: '#b0cd9e', tuft: '#47704a', edge: '#4e3c26', line: '#22301c', blossom: '#e6dcef', core: '#a878a8', bank: '#5b4a30', water: '#4b8793', deep: '#336b78', wave: '#76abb2', foam: '#cde4dd', dry: '#a08d68', dryDark: '#877551', dryLight: '#b7a47d', dryLine: '#66573a' },
+  tiles: { a: '#94b886', b: '#7aa16e', seam: '#6b9061', lip: '#648959', light: '#b0cd9e', tuft: '#47704a', edge: '#4e3c26', line: '#22301c', blossom: '#e6dcef', core: '#a878a8', bank: '#5b4a30', water: '#4b8793', deep: '#336b78', wave: '#76abb2', foam: '#cde4dd', dry: '#a08d68', dryDark: '#877551', dryLight: '#b7a47d', dryLine: '#66573a' },
   sky(g, L, r) {
     const { w, horizon: H } = L;
     skyBands(g, w, 0, L.y0, ['#a9c39f', '#bbd0ad', '#cfdebf', '#dfe8cf'], r);

@@ -76,6 +76,17 @@ export function paintBoard(g, L, pal, def = {}) {
     g.beginPath();
     for (let i = 0, n = 2 + Math.floor(r() * 3); i < n; i++) { const x = X + r.in(0.1, 0.72) * W, y = Y + r.in(0.12, 0.84) * H, l = r.in(7, 19) * u; g.moveTo(x, y); g.quadraticCurveTo(x + l / 2, y - 2 * u, x + l, y + r.in(-1, 1)); }
     g.stroke();
+    // vạch răng lược ở hai góc ô sẫm, cho sân có nhịp như bản khắc (góp ý của Gemini)
+    if (odd) {
+      g.globalAlpha = 0.55; g.strokeStyle = pal.lip; g.lineWidth = Math.max(0.9, 1.8 * u);
+      g.beginPath();
+      for (let i = 0; i < 4; i++) {
+        const d = (7 + i * 6) * u, l = (13 - i * 2.6) * u;
+        g.moveTo(X + d, Y + 5 * u); g.lineTo(X + d, Y + 5 * u + l);
+        g.moveTo(X + W - d, Y + H - 9 * u); g.lineTo(X + W - d, Y + H - 9 * u - l);
+      }
+      g.stroke();
+    }
     g.globalAlpha = 1;
     if (blocked(row, c)) continue;
     // cỏ mọc ở rìa ô, chừa giữa ô cho nhân vật
