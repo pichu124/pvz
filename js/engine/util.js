@@ -1,12 +1,12 @@
 // Đồ dùng chung của engine: số ngẫu nhiên nằm trong state, bối cảnh một bước, lưới cây.
 import { PLANT } from '../data/plants.js';
 import { ENEMY } from '../data/enemies.js';
+import { ROWS, COLS } from '../data/field.js';
 import { derived } from './stats.js';
 
-export const COLS = 9;
-export const ROWS = 5;
-export const SPAWN_X = 9.7;
-export const SIGHT_X = 9.3;   // quái qua mốc này cây mới thấy
+export { ROWS, COLS };
+export const SPAWN_X = COLS + 0.7;
+export const SIGHT_X = COLS + 0.3;   // quái qua mốc này cây mới thấy
 export const REACH_BACK = 0.2;
 export const REACH_FRONT = 0.62;
 

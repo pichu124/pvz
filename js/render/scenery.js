@@ -1,4 +1,5 @@
 // Cảnh năm khu vườn và tranh bìa. Hợp đồng: docs/CONTRACT.md mục 4.
+import { COLS } from '../data/field.js';
 import { GARDEN } from '../data/levels.js';
 import { SCENES } from './scenery/gardens.js';
 import { grain, put, rng, sheet } from './scenery/print.js';
@@ -24,7 +25,7 @@ function assets(g, L, id, def) {
       q.drawImage(strip.img, 0, 0, W, top, 0, 0, W / scale, top / scale);
       if (side > 0) q.drawImage(strip.img, 0, top, side, H - top, 0, top / scale, side / scale, (H - top) / scale);
     };
-    A = per[id] = { ...S.assets(L, scale, use), def: use, whole: (q) => put(q, strip, 0, 0), strip: outside, fogFrom: GARDEN[id]?.fogFrom ?? 9 };
+    A = per[id] = { ...S.assets(L, scale, use), def: use, whole: (q) => put(q, strip, 0, 0), strip: outside, fogFrom: GARDEN[id]?.fogFrom ?? COLS };
   }
   return A;
 }

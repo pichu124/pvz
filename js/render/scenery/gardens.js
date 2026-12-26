@@ -1,5 +1,6 @@
 // Năm khu vườn, mỗi khu một giờ trong ngày.
 // ground: tranh tĩnh. strip: dải đồi, nhà, rào ở chân trời, vẽ riêng để mây trôi được phía sau.
+import { COLS } from '../../data/field.js';
 import { C, TAU, brickYard, clamp, cloudDrift, inkLine, karst, mounds, rng, shadow, show, skyBands, sprite, stamp, sun } from './kit.js';
 import { P as path, sheet, toward, woodgrain } from './print.js';
 import * as P from './props.js';
@@ -425,7 +426,7 @@ const rung = {
   },
   assets(L, scale) {
     // hai tấm sương dựng sẵn: tấm nền dày dần về phải, tấm mây cuộn trôi ngược chiều
-    const from = 6, x = L.px(from), W = L.w - x + L.cellW * 1.3, top = -10, Hh = L.h + 20, cw = L.cellW, u = Math.min(L.cellW, L.cellH) / 96;
+    const from = COLS - 3, x = L.px(from), W = L.w - x + L.cellW * 1.3, top = -10, Hh = L.h + 20, cw = L.cellW, u = Math.min(L.cellW, L.cellH) / 96;
     const veil = sheet(W, Hh, scale, (g) => {
       const r = rng(71);
       for (const [k, a] of [[0.42, 0.13], [0.9, 0.15], [1.45, 0.17], [2.05, 0.18], [2.7, 0.18]]) {
@@ -453,12 +454,12 @@ const rung = {
     A.clouds(g, T); A.strip(g);
   },
   front(g, L, A, t, calm) {
-    const T = calm ? 0 : t, cw = L.cellW, from = L.px(A.fogFrom - 6) - L.px(0);
+    const T = calm ? 0 : t, cw = L.cellW, from = L.px(A.fogFrom - (COLS - 3)) - L.px(0);
     if (!calm) for (let i = 0; i < 5; i++) {
       const k = (t * (0.05 + i * 0.007) + i * 0.23) % 1, x = L.w * ((i * 0.21 + 0.08) % 1) + Math.sin(t * 0.9 + i * 2) * 26 * L.unit - k * 40, y = L.h * (k * 1.1 - 0.05);
       show(g, A.leaf, x, y, Math.sin(t * 1.3 + i) * 1.1 + i, 1, 0.74 + 0.26 * Math.sin(t * 2 + i));
     }
-    if (A.fogFrom > 8) return;
+    if (A.fogFrom >= COLS) return;
     // đặt đúng điểm ảnh thật: chép thẳng, không phải nội suy cả mảng lớn mỗi khung
     const q = A.snap;
     g.drawImage(A.veil.img, q(A.fogX + from + Math.sin(T * 0.23) * cw * 0.14), q(A.fogY), A.veil.w, A.veil.h);

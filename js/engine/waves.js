@@ -1,4 +1,5 @@
 // Xếp đợt quái theo ngân sách, thả quái, chuyển đợt, thắng trận.
+import { LONG } from '../data/field.js';
 import { ENEMY } from '../data/enemies.js';
 import { SPAWN_X, nextRandom, rnd, weighted, newUid } from './util.js';
 import { turnSky } from './weather.js';
@@ -114,7 +115,7 @@ function beginNext(c) {
   w.index++;
   w.timer = w.gap = s.def.gap;
   w.at = s.time;
-  for (const u of planWave(s, w.index)) s.queue.push({ id: u.id, row: u.row, w: w.index, at: s.time + u.at, hp: hpMulAt(s, w.index, ENEMY[u.id].boss) * (u.tough || 1) });
+  for (const u of planWave(s, w.index)) s.queue.push({ id: u.id, row: u.row, w: w.index, at: s.time + u.at, hp: hpMulAt(s, w.index, ENEMY[u.id].boss) * (ENEMY[u.id].boss ? LONG.bossHp : LONG.hp) * (u.tough || 1) });
   s.queue.sort((a, b) => a.at - b.at);
   c.ev.push({ t: 'waveStart', index: w.index, flag: isFlag(s, w.index), boss: bossOf(s, w.index) });
   turnSky(c, w.index);

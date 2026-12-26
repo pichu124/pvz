@@ -6,9 +6,9 @@ import { lab, plant, foe, dummy, run, clone, lost, count } from './engine-lab.te
 
 const near = (a, b, tol = 1e-6, m = '') => assert.ok(Math.abs(a - b) <= tol, `${m} ${a} khác ${b}`);
 
-test('shot: trúng con đầu tiên, đúng nhịp, chỉ bắn khi có quái trong tầm và x <= 9.3', () => {
+test('shot: trúng con đầu tiên, đúng nhịp, chỉ bắn khi có quái trong tầm và x <= 12.3', () => {
   const s = lab(); plant(s, 'ot', 2, 0);
-  const far = dummy(s, 2, 9.6); assert.equal(count(run(s, 4), 'shoot'), 0);
+  const far = dummy(s, 2, 12.6); assert.equal(count(run(s, 4), 'shoot'), 0);
   far.x = 8; const near1 = dummy(s, 2, 5); dummy(s, 3, 3);
   const ev = run(s, 14);
   assert.ok(Math.abs(count(ev, 'shoot') - 10) <= 1, String(count(ev, 'shoot')));

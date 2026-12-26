@@ -1,4 +1,5 @@
 // Lưu trên máy. localStorage có thể bị chặn (khung sandbox, chế độ riêng tư) nên luôn có bản nhớ tạm.
+import { COLS } from './data/field.js';
 import { normalizeSave } from './meta.js';
 import { PLANT } from './data/plants.js';
 import { ENEMY } from './data/enemies.js';
@@ -62,6 +63,7 @@ export function checkBattle(b) {
     && (b.mode === 'endless' || b.mode === 'run' || (b.mode === 'custom' && customDef(b.id)) || (b.mode === 'raid' && RAID_BY_ID[b.id] && s.raid) || (b.mode === 'duel' && normalizeTicket(s.def.duel)) || (b.mode === 'campaign' && LEVEL[b.id]) || (b.mode === 'hard' && HARD_LEVEL[b.id]) || (b.mode === 'challenge' && CHALLENGE[b.id]) || (b.mode === 'daily' && typeof b.id === 'string' && dailyDef(b.id)))
     && all(s.def.charms || [], CHARM, (x) => x) && (!s.pet || PET[s.pet.id]) && (!s.weather || WEATHER[s.weather.kind]) && all(s.plants, PLANT) && all(s.slots.filter((x) => !x.foe), PLANT) && all(s.slots.filter((x) => x.foe), ENEMY) && all(s.enemies, ENEMY) && all(s.queue, ENEMY)
     && all(Object.keys(s.cards.owned || {}), CARD, (x) => x) && all(s.cards.offer || [], CARD, (x) => x);
+  if (ok && s.cols < COLS) s.cols = COLS; // trận dở từ hồi sân còn 9 cột: chơi tiếp trên sân mới
   return ok ? b : null;
 }
 

@@ -29,7 +29,7 @@ export const TWIST = Object.fromEntries(TWISTS.map((t) => [t.id, t]));
 
 const GARDEN_IDS = ['vuon', 'ruong', 'dem', 'rung'];
 const WATER = [[[2, 0], [2, 1], [2, 2]], [[0, 1], [1, 1], [3, 1], [4, 1]], [[1, 0], [1, 1], [3, 0], [3, 1]]];
-const BLOCKED = [[[1, 4], [3, 4]], [[0, 3], [4, 3]], [[2, 5], [1, 2]]];
+const BLOCKED = [[[1, 5], [3, 5]], [[0, 4], [4, 4]], [[2, 7], [1, 3]]];
 const FOES = { kien: 3, chuot: 3, oc: 2, caocao: 2, qua: 2, cua: 1.5, boxit: 2, buom: 1, heo: 0.7 };
 const FROM = { oc: 3, qua: 2, cua: 4, boxit: 3, buom: 4, heo: 5, caocao: 2 };
 const FIGHTERS = { bacha: 2, macco: 1.5, tre: 2, chanh: 1.6, mit: 1.6, dua: 1.2 };

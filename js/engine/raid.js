@@ -3,7 +3,7 @@ import { RAID, planOf } from '../data/raid.js';
 import { ENEMY } from '../data/enemies.js';
 import { baseStats, derived } from './stats.js';
 import { spawnEnemy } from './waves.js';
-import { newUid } from './util.js';
+import { COLS, newUid } from './util.js';
 
 export function openRaid(s) {
   const d = derived(s);
@@ -17,7 +17,7 @@ export function openRaid(s) {
   }
 }
 export function canRelease(s, slot, row, col) {
-  if (!s.rows.includes(row) || !Number.isInteger(col) || col < RAID.line || col > 8) return { ok: false, reason: 'vach' };
+  if (!s.rows.includes(row) || !Number.isInteger(col) || col < RAID.line || col >= COLS) return { ok: false, reason: 'vach' };
   if (s.raid.done.includes(row)) return { ok: false, reason: 'xong' };
   if (slot.cd > 0) return { ok: false, reason: 'hoi' };
   return s.sun < slot.cost ? { ok: false, reason: 'nang' } : { ok: true, reason: null };

@@ -39,7 +39,7 @@ export function normalizeTicket(x) {
 }
 
 export const ticketDef = (t) => defAt(t.mode, t.id);
-export const duelLink = (t) => `${SITE}#thach=${pack([1, t.mode, t.id, t.garden, t.loadout, t.plants, t.home, t.seed, t.score, t.stars, t.name, ...(t.pet ? [[t.pet.id, t.pet.lv]] : [])])}`;
+export const duelLink = (t) => `${SITE}#thach=${pack([2, t.mode, t.id, t.garden, t.loadout, t.plants, t.home, t.seed, t.score, t.stars, t.name, ...(t.pet ? [[t.pet.id, t.pet.lv]] : [])])}`;
 /** Khóa của vé: cùng một lời thách thì chỉ thưởng một lần. */
 export const duelKey = (t) => sum(JSON.stringify([t.mode, t.id, t.garden, t.seed, t.score]));
 
@@ -50,7 +50,7 @@ export function readLink(text) {
   const body = m[2].replace(/\.+$/, '');
   if (m[1] === 'man') return readMap(body) && { map: body };
   const d = unpack(body);
-  if (!Array.isArray(d) || d[0] !== 1) return null;
+  if (!Array.isArray(d) || d[0] !== 2) return null; // 1: trận trên sân 9 cột, điểm không so được nữa
   const [, mode, id, garden, loadout, plants, home, seed, score, stars, name, pet] = d, ticket = normalizeTicket({ mode, id, garden, loadout, plants, home, seed, score, stars, name, pet: Array.isArray(pet) ? { id: pet[0], lv: pet[1] } : null });
   return ticket && { ticket };
 }

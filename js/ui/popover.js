@@ -1,5 +1,5 @@
 // Bảng nâng cấp mở cạnh cây đang chạm (điện thoại dọc: trượt lên từ đáy).
-import { h, svg, once, lock, clamp } from './dom.js';
+import { h, svg, once, lock, clamp, rectOf } from './dom.js';
 import { ICON } from './icons.js';
 import { plantFig, itemFig } from './art.js';
 import { plantField } from './bits.js';
@@ -42,7 +42,7 @@ export function createPopover(app, act) {
   function placeAt(p, layout, stage, host) {
     el.style.left = el.style.top = '';
     if (app.mode === 'tall') return;
-    const s = stage.getBoundingClientRect(), o = host.getBoundingClientRect(), w = el.offsetWidth, hh = el.offsetHeight;
+    const s = rectOf(stage), o = rectOf(host), w = el.offsetWidth, hh = el.offsetHeight;
     const cx = s.left - o.left + layout.px(p.col + 0.5), cy = s.top - o.top + layout.py(p.row) - layout.unit * 52, gap = layout.unit * 64;
     const right = cx + gap + w < o.width - 8;
     el.style.left = `${clamp(right ? cx + gap : cx - gap - w, 8, o.width - w - 8)}px`;

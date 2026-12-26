@@ -80,7 +80,7 @@ test('Sấu Chúa quẫy đuôi: cây trên ghe đau, cây trên cạn không, g
 
 test('mọi dãy ghe trong dữ liệu nằm trong sân suốt đường trôi', () => {
   const defs = [...LEVELS.filter((l) => l.river), ENDLESS.cells.cho]; assert.equal(defs.length, 6);
-  for (const d of defs) for (const b of d.river) for (const c of b.cols) assert.ok(c >= 0 && c + b.swing <= 8 && (d.rows || [0, 1, 2, 3, 4]).includes(b.row), `${d.id} hàng ${b.row}`);
+  for (const d of defs) for (const b of d.river) for (const c of b.cols) assert.ok(c - (b.off || 0) >= 0 && c - (b.off || 0) + b.swing <= 11 && (d.rows || [0, 1, 2, 3, 4]).includes(b.row), `${d.id} hàng ${b.row}`);
 });
 
 test('lưu giữa trận rồi tải lại vẫn trôi y hệt', () => {

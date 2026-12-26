@@ -28,14 +28,14 @@ export const DEN = { every: 5, slow: 0.35, vuln: 0.25 };
 // Lân: đợt cờ nào cũng ra múa ở hàng đông quái nhất. dmg nhân theo máu quái của đợt. gift: nắng để lại khi múa xong.
 export const LAN = { wait: 10, speed: 1.5, r: 0.7, dmg: 260, stun: 1.4, gift: 75 };
 // Diều: quắp con quái đi đầu (không quắp trùm) đem thả ngược về phía bờ rào.
-export const DIEU = { every: 11, reach: 6, back: 3.4, dur: 1.5 };
+export const DIEU = { every: 11, reach: 8, back: 3.4, dur: 1.5 };
 
 const F = (id, season, garden, name, desc, o) => ({ id, garden, name, desc, season, hpFrom: 2, rows: [0, 1, 2, 3, 4], water: [], blocked: o.fest.den || [], ...o, rules: o.rules || {} });
 export const FEST_LEVELS = [
   F('trang-1', 'trang', 'vuon', 'Rước Đèn', 'Đèn kéo quân soi từng hàng: quái mải xem, đi chậm và dễ bị đánh. Đợt cờ có lân ra múa.', { after: '1-5', reward: 200,
-    fest: { den: [[2, 4]], lan: true }, startSun: 175, waves: 8, budget: 3.4, growth: 1.25, hpPerWave: 0.5, gap: 23, flags: [3, 6, 8], cardsAfter: [3, 6], pool: { sau: 3, chuot: 2, kien: 2, oc: 1 } }),
+    fest: { den: [[2, 5]], lan: true }, startSun: 175, waves: 8, budget: 3.4, growth: 1.25, hpPerWave: 0.5, gap: 23, flags: [3, 6, 8], cardsAfter: [3, 6], pool: { sau: 3, chuot: 2, kien: 2, oc: 1 } }),
   F('trang-2', 'trang', 'dem', 'Phá Cỗ Đêm Rằm', 'Cua Chúa ngửi thấy mùi bánh nướng. Giữ mâm cỗ tới khi trăng lên đỉnh.', { after: '3-5', reward: 400,
-    fest: { den: [[1, 4], [3, 4]], lan: true }, rules: { bosses: { 10: 'cuachua' } }, startSun: 225, waves: 10, budget: 3.7, growth: 1.23, hpPerWave: 0.7, gap: 25, flags: [4, 7, 9], cardsAfter: [2, 5, 8], pool: { sau: 3, chuot: 2, kien: 2, cua: 1 }, from: { cua: 5 } }),
+    fest: { den: [[1, 5], [3, 5]], lan: true }, rules: { bosses: { 10: 'cuachua' } }, startSun: 225, waves: 10, budget: 3.7, growth: 1.23, hpPerWave: 0.7, gap: 25, flags: [4, 7, 9], cardsAfter: [2, 5, 8], pool: { sau: 3, chuot: 2, kien: 2, cua: 1 }, from: { cua: 5 } }),
   F('he-1', 'he', 'ruong', 'Thả Diều', 'Diều quắp con đi đầu đem thả ra xa. Chiều nào cũng có mưa rào.', { after: '2-5', reward: 250,
     fest: { dieu: true }, weather: [[3, 'mua'], [6, 'mua'], [9, 'mua']], startSun: 200, waves: 9, budget: 4, growth: 1.25, hpPerWave: 0.7, gap: 23, flags: [5, 9], cardsAfter: [3, 6], pool: { caocao: 3, sau: 2, chuot: 2, oc: 1 } }),
   F('he-2', 'he', 'vuon', 'Trưa Hè Cháy Nắng', 'Nắng rơi nhiều gấp rưỡi, quái cũng hăng hơn. Vua Sâu trốn nắng vào vườn.', { after: '3-5', reward: 400,

@@ -61,7 +61,7 @@ test('mở lì xì: nắng, xu, pháo; pháo đủ rồi thì ra nắng', () => 
 });
 
 test('hạ trùm rơi cả chùm lì xì trong sân, trận thường không có gì của Tết', () => {
-  const s = nha(); foe(s, 'vuasau', 2, 8.9, { hp: 1 }); plant(s, 'ot', 2, 0); run(s, 6, until('die')); const l = s.suns.filter((u) => u.lixi); assert.equal(l.length, LIXI.boss); assert.ok(l.every((u) => u.x > 0 && u.x < 9));
+  const s = nha(); foe(s, 'vuasau', 2, 8.9, { hp: 1 }); plant(s, 'ot', 2, 0); run(s, 6, until('die')); const l = s.suns.filter((u) => u.lixi); assert.equal(l.length, LIXI.boss); assert.ok(l.every((u) => u.x > 0 && u.x < 12));
   const t = lab(); assert.equal(t.tet, null); foe(t, 'vuasau', 2, 7, { hp: 1 }); plant(t, 'ot', 2, 0); run(t, 6, until('die')); assert.equal(t.suns.filter((u) => u.lixi).length, 0);
 });
 

@@ -285,7 +285,7 @@ export function createBoard(canvas) {
       if (!r) {
         r = { b: spring(), at: Math.random() * 9, seed: seedOf(e.uid), row: e.row, flash: 0, cool: 0, was: 0, armor: e.shield + e.shell > 0, ice: 0, drip: Math.random(), step: 0, art: null, cause: null };
         foes.set(e.uid, r);
-        if (e.boss && e.x > 8.6) { fx.rumble(1.4); fx.jolt(0.55); for (let i = 0; i < 4; i++) fx.dust(L.px(9 - i * 0.35), L.py(clamp(e.row - 1 + i, 0, 4)), 4, { v: 2, size: 1.7, life: 1.5, delay: i * 0.13 }); }
+        if (e.boss && e.x > COLS - 0.4) { fx.rumble(1.4); fx.jolt(0.55); for (let i = 0; i < 4; i++) fx.dust(L.px(COLS - i * 0.35), L.py(clamp(e.row - 1 + i, 0, 4)), 4, { v: 2, size: 1.7, life: 1.5, delay: i * 0.13 }); }
       }
       if (state.river) {
         const dx = r.last ? e.x - r.last0 : 0;
@@ -473,7 +473,7 @@ export function createBoard(canvas) {
         case 'tha': fx.dust(L.px(ev.x) + nudge(), L.py(ev.row), 5, { v: 1.4, size: 1.2 }); fx.jolt(0.15); break;
         case 'phaoHang': fx.puff(L.px(ev.x) + nudge(), L.py(ev.row) - 60 * u, 5, C.hoeSang, { c2: C.hoeDam }); fx.ring(L.px(ev.x) + nudge(), L.py(ev.row), 46 * u, C.son, { life: 0.5 }); break;
         case 'lixi': fx.spray('petal', [C.hoeSang, C.hoe], 7, L.px(ev.x), L.py(ev.row) - 60 * u, { c2: C.hoeDam, v: [90, 220], g: 300, sway: 1.4, life: 0.9 }); break;
-        case 'waveStart': if (ev.flag || ev.boss) { fx.rumble(ev.boss ? 1.6 : 0.7); for (const row of state.rows) fx.dust(L.px(9.1), L.py(row), 4, { v: 1.8, size: 1.3, life: 1.3, delay: row * 0.05 }); } break;
+        case 'waveStart': if (ev.flag || ev.boss) { fx.rumble(ev.boss ? 1.6 : 0.7); for (const row of state.rows) fx.dust(L.px(COLS + 0.1), L.py(row), 4, { v: 1.8, size: 1.3, life: 1.3, delay: row * 0.05 }); } break;
         case 'cardPick': for (const r of plants.values()) { r.b.v = -5; fx.comb(L.px(r.vc + 0.5), L.py(r.row) - 50 * u, 40, 72, 10, C.hoeSang, { life: 0.4, delay: r.col * 0.035 }); } break;
         case 'buffalo': { const x = L.px(-0.3), y = L.py(ev.row); fx.jolt(0.5); fx.dust(x, y, 6, { v: 2, size: 1.4 }); break; }
         case 'bolt': { const x = L.px(ev.x), y = L.py(ev.row); sky.bolt(x, y); fx.jolt(0.45); fx.pop(fx.stamp('bang', C.diep, C.hoeSang), x, y - 24 * u, { size: 1.8, life: 0.26 }); fx.ring(x, y, 92 * u, C.hoeSang, { life: 0.4, w: 9, sq: 0.44 }); fx.spray('clod', [C.dat, C.datDam], 5, x, y, { dir: -Math.PI / 2, spread: 2.6, v: [140, 300], floor: y, life: 0.5 }); break; }
@@ -553,13 +553,13 @@ export function createBoard(canvas) {
       for (const b of state?.river?.boats || []) {
         const y = L.py(b.row);
         fx.mark((q, k) => {
-          const x = L.px(9.6 - k * 10.6), h = L.cellH * 0.8 * Math.sin(Math.PI * Math.min(1, k * 1.15 + 0.1)), w = L.cellW * 0.95;
+          const x = L.px(COLS + 0.6 - k * (COLS + 1.6)), h = L.cellH * 0.8 * Math.sin(Math.PI * Math.min(1, k * 1.15 + 0.1)), w = L.cellW * 0.95;
           if (h <= 0) return;
           q.lineJoin = 'round'; q.beginPath(); q.moveTo(x + w * 1.5, y + 8 * u); q.quadraticCurveTo(x + w * 0.5, y - h * 0.3, x + w * 0.35, y - h); q.quadraticCurveTo(x - w * 0.35, y - h * 1.05, x - w * 0.28, y - h * 0.5); q.quadraticCurveTo(x + w * 0.05, y - h * 0.7, x - w * 0.12, y + 8 * u); q.closePath();
           q.fillStyle = C.cham; q.fill(); q.strokeStyle = INK; q.lineWidth = Math.max(2, 5 * u); q.stroke();
           q.strokeStyle = C.diep; q.lineWidth = Math.max(1.5, 4 * u); q.beginPath(); q.moveTo(x + w * 0.8, y - 2 * u); q.quadraticCurveTo(x + w * 0.3, y - h * 0.4, x + w * 0.2, y - h * 0.82); q.stroke();
         }, 0.95, false);
-        for (let i = 0; i < 9; i++) fx.spray('drop', [C.diep, C.bang], 1, L.px(8.5 - i), y - 20 * u, { c2: C.bangDam, dir: -Math.PI / 2, spread: 1.6, v: [160, 340], size: 0.8, face: true, floor: y, delay: i * 0.09 });
+        for (let i = 0; i < COLS; i++) fx.spray('drop', [C.diep, C.bang], 1, L.px(COLS - 0.5 - i), y - 20 * u, { c2: C.bangDam, dir: -Math.PI / 2, spread: 1.6, v: [160, 340], size: 0.8, face: true, floor: y, delay: i * 0.09 });
       }
     } else if (kind === 'charge') { fx.jolt(0.6); fx.rumble(0.5); fx.dust(s.x + 60 * u, s.floor, 7, { v: 2.4, size: 1.6 }); }
     else if (kind === 'dazed') { // húc trúng tường gai
@@ -711,7 +711,7 @@ export function createBoard(canvas) {
   }
   /** Vệt sáng của đèn kéo quân trên hàng đang được soi, mờ dần lúc sang hàng khác. */
   function paintBeam(d) {
-    const y = L.y0 + d.row * L.cellH, w = L.px(9) - L.px(0), x = L.px(0), k = Math.min(1, d.t / 0.3, (5 - d.t) / 0.3 + 0.15);
+    const y = L.y0 + d.row * L.cellH, w = L.px(COLS) - L.px(0), x = L.px(0), k = Math.min(1, d.t / 0.3, (5 - d.t) / 0.3 + 0.15);
     g.save(); g.globalAlpha = 0.34 * Math.max(0, k); g.fillStyle = C.hoeSang; g.fillRect(x, y + 3 * u, w, L.cellH - 6 * u);
     g.globalAlpha = 0.3 * Math.max(0, k); g.fillStyle = C.datDam;
     for (let i = 0; i < 4; i++) { const px = x + ((i / 4 + clock * 0.05) % 1) * w, py = y + L.cellH * 0.62; g.beginPath(); g.ellipse(px, py, 20 * u, 8 * u, 0, 0, TAU); g.ellipse(px + 21 * u, py - 11 * u, 9 * u, 6 * u, -0.6, 0, TAU); g.fill(); g.fillRect(px - 15 * u, py, 4 * u, 17 * u); g.fillRect(px + 10 * u, py, 4 * u, 17 * u); }
@@ -886,7 +886,7 @@ export function createBoard(canvas) {
     g.save(); g.lineCap = 'round'; g.setLineDash([L.cellH * 0.2, L.cellH * 0.17]);
     for (const [c, w] of [[INK, 10 * u], [C.son, 5.5 * u]]) { g.strokeStyle = c; g.lineWidth = Math.max(w, c === INK ? 4 : 2); g.beginPath(); g.moveTo(x, top + 6 * u); g.lineTo(x, top + h - 6 * u); g.stroke(); }
     g.setLineDash([]); g.globalAlpha = 0.5; g.fillStyle = C.datDam || INK;
-    for (const row of state.raid.done) for (let i = 0; i < 18; i++) { const y = L.y0 + (row + 0.5) * L.cellH + (i % 2 ? 1 : -1) * L.cellH * 0.13; g.beginPath(); g.ellipse(L.px(8.7 - i * 0.5), y, L.cellW * 0.1, L.cellH * 0.055, 0, 0, TAU); g.fill(); }
+    for (const row of state.raid.done) for (let i = 0; i < COLS * 2; i++) { const y = L.y0 + (row + 0.5) * L.cellH + (i % 2 ? 1 : -1) * L.cellH * 0.13; g.beginPath(); g.ellipse(L.px(COLS - 0.3 - i * 0.5), y, L.cellW * 0.1, L.cellH * 0.055, 0, 0, TAU); g.fill(); }
     g.restore();
   }
   function paintHints(state, ui) {

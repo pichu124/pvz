@@ -1,13 +1,14 @@
 // Mặt sân 5 x 9: ô bàn cờ dịu, đất khô chưa cày, ô ngập, gốc cây chắn.
+import { COLS } from '../../data/field.js';
 import { INK, C, TAU, cutRect, inkLine, mix, rng, stamp } from './print.js';
 import { lilyPad, maiPot, reeds, rock, stump } from './props.js';
 
-const inSet = (cells) => { const s = new Set((cells || []).map(([r, c]) => r * 9 + c)); return (r, c) => r >= 0 && r < 5 && c >= 0 && c < 9 && s.has(r * 9 + c); };
+const inSet = (cells) => { const s = new Set((cells || []).map(([r, c]) => r * COLS + c)); return (r, c) => r >= 0 && r < 5 && c >= 0 && c < COLS && s.has(r * COLS + c); };
 
 /** Đường bao liền nhau của các ô kề, góc ngoài bo tròn; grow là phần nới ra (px). */
 function cellsPath(L, has, grow, rad) {
   const p = new Path2D(), { x0, y0, cellW: W, cellH: H } = L;
-  for (let r = 0; r < 5; r++) for (let c = 0; c < 9; c++) {
+  for (let r = 0; r < 5; r++) for (let c = 0; c < COLS; c++) {
     if (!has(r, c)) continue;
     const u = has(r - 1, c), d = has(r + 1, c), l = has(r, c - 1), q = has(r, c + 1);
     const x = x0 + c * W - (l ? 0.6 : grow), y = y0 + r * H - (u ? 0.6 : grow);
@@ -19,7 +20,7 @@ function cellsPath(L, has, grow, rad) {
 /** Viền ngoài của cụm ô (không vẽ cạnh chung). */
 function cellsEdge(L, has, grow, rad) {
   const p = new Path2D(), { x0, y0, cellW: W, cellH: H } = L;
-  for (let r = 0; r < 5; r++) for (let c = 0; c < 9; c++) {
+  for (let r = 0; r < 5; r++) for (let c = 0; c < COLS; c++) {
     if (!has(r, c)) continue;
     const u = has(r - 1, c), d = has(r + 1, c), l = has(r, c - 1), q = has(r, c + 1);
     const xa = x0 + c * W - (l ? 0 : grow), xb = x0 + (c + 1) * W + (q ? 0 : grow), ya = y0 + r * H - (u ? 0 : grow), yb = y0 + (r + 1) * H + (d ? 0 : grow);
@@ -43,9 +44,9 @@ function tuft(g, x, y, s, dark, light, r) {
 /** pal: { a, b, seam, lip, tuft, light, dry, dryDark, dryLight, edge, bank, water, wave, foam, blossom } */
 export function paintBoard(g, L, pal, def = {}) {
   const { x0, y0, cellW: W, cellH: H } = L, u = Math.min(W, H) / 96, r = rng(4021);
-  const rowOn = new Set(def.rows || [0, 1, 2, 3, 4]), on = (row, c) => rowOn.has(row) && c >= 0 && c < 9;
-  const off = (row, c) => row >= 0 && row < 5 && !rowOn.has(row) && c >= 0 && c < 9;
-  const river = inSet((def.river || []).flatMap((b) => [0, 1, 2, 3, 4, 5, 6, 7, 8].map((c) => [b.row, c])));
+  const rowOn = new Set(def.rows || [0, 1, 2, 3, 4]), on = (row, c) => rowOn.has(row) && c >= 0 && c < COLS;
+  const off = (row, c) => row >= 0 && row < 5 && !rowOn.has(row) && c >= 0 && c < COLS;
+  const river = inSet((def.river || []).flatMap((b) => Array.from({ length: COLS }, (_, c) => [b.row, c])));
   const pond = inSet(def.water), water = (row, c) => pond(row, c) || river(row, c), blocked = inSet(def.blocked);
   const rad = 9 * u + 3, rim = Math.min(4 * u + 1.5, 5);
   g.lineJoin = g.lineCap = 'round';
@@ -61,7 +62,7 @@ export function paintBoard(g, L, pal, def = {}) {
   g.save(); g.translate(0, rim * 1.1); g.fillStyle = pal.edge; g.fill(base); g.restore();
   g.fillStyle = pal.seam; g.fill(base);
 
-  for (let row = 0; row < 5; row++) for (let c = 0; c < 9; c++) {
+  for (let row = 0; row < 5; row++) for (let c = 0; c < COLS; c++) {
     if (!on(row, c)) continue;
     const X = x0 + c * W, Y = y0 + row * H, odd = (row + c) % 2, col = odd ? pal.b : pal.a;
     g.fillStyle = col;
@@ -111,7 +112,7 @@ export function paintBoard(g, L, pal, def = {}) {
 }
 
 function drySoil(g, L, row, pal, u, r) {
-  const { x0, y0, cellW: W, cellH: H } = L, Y = y0 + row * H, X1 = x0 + 9 * W;
+  const { x0, y0, cellW: W, cellH: H } = L, Y = y0 + row * H, X1 = x0 + COLS * W;
   g.save();
   g.beginPath(); g.rect(x0, Y, 9 * W, H); g.clip();
   // từng mảng đất nứt
@@ -122,7 +123,7 @@ function drySoil(g, L, row, pal, u, r) {
   }
   g.globalAlpha = 0.6; g.strokeStyle = pal.dryLine; g.lineWidth = Math.max(0.9, 1.9 * u);
   g.beginPath();
-  for (let c = 0; c < 9; c++) {
+  for (let c = 0; c < COLS; c++) {
     let x = x0 + (c + r.in(0.15, 0.6)) * W, y = Y + r.in(0.15, 0.7) * H;
     g.moveTo(x, y);
     for (let k = 0; k < 4; k++) {
@@ -155,7 +156,7 @@ function paintWater(g, L, pal, has, u, r, river) {
   g.strokeStyle = pal.wave; g.lineWidth = Math.max(1, 1.9 * u);
   const sw = W / 4, sh = H / 5.2;
   g.beginPath();
-  for (let row = 0; row < 5; row++) for (let c = 0; c < 9; c++) {
+  for (let row = 0; row < 5; row++) for (let c = 0; c < COLS; c++) {
     if (!has(row, c)) continue;
     for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) {
       const x = x0 + c * W + (i + (j % 2 ? 0 : 0.5)) * sw, y = y0 + row * H + (j + 1.05) * sh;
@@ -164,13 +165,13 @@ function paintWater(g, L, pal, has, u, r, river) {
   }
   g.stroke();
   g.strokeStyle = pal.foam; g.lineWidth = Math.max(1.2, 2.6 * u); g.beginPath();
-  for (let row = 0; row < 5; row++) for (let c = 0; c < 9; c++) if (has(row, c)) for (let i = 0; i < 3; i++) {
+  for (let row = 0; row < 5; row++) for (let c = 0; c < COLS; c++) if (has(row, c)) for (let i = 0; i < 3; i++) {
     const x = x0 + (c + r.in(0.1, 0.7)) * W, y = y0 + (row + r.in(0.2, 0.86)) * H, l = r.in(9, 20) * u; g.moveTo(x, y); g.lineTo(x + l, y);
   }
   g.stroke();
   g.restore();
   inkLine(g, edge, Math.max(1.5, 3 * u), INK);
-  for (let row = 0; row < 5; row++) for (let c = 0; c < 9; c++) {
+  for (let row = 0; row < 5; row++) for (let c = 0; c < COLS; c++) {
     if (!has(row, c) || river(row, c)) continue; // sông để trống cho ghe trôi
     const X = x0 + c * W, Y = y0 + row * H, k = (row * 3 + c * 5) % 4;
     stamp(g, lilyPad(11, k === 1), X + (k < 2 ? 0.17 : 0.82) * W, Y + (k % 2 ? 0.24 : 0.88) * H, u * 0.95);

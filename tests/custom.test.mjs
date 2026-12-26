@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { COLS } from '../js/data/field.js';
 import { normalizeMap, newMap, mapId, readMap, mapKey, mapLink, mapDef, paint, customDef } from '../js/custom.js';
 import { MAKER } from '../js/data/maker.js';
 import { readLink, ticketOf, duelLink, duelBattle } from '../js/duel.js';
@@ -8,7 +9,7 @@ import { newSave, normalizeSave, applyResult, mapMine, mapWon } from '../js/meta
 import { checkBattle } from '../js/save.js';
 import { createBattle, step } from '../js/engine/battle.js';
 import { planWave } from '../js/engine/waves.js';
-import { GARDENS } from '../js/data/levels.js';
+import { GARDENS, ENDLESS } from '../js/data/levels.js';
 import { ENEMIES, BOSSES } from '../js/data/enemies.js';
 
 const big = normalizeMap({ name: 'Sông Quái Vật 🌶️', by: 'Bảy', garden: 'dem', rivers: [1, 3], rock: [4, 40, 13, 22], water: [0, 1, 36], foes: ['sau', 'qua', 'heo', 'caloc', 'dia', 'cua'], boss: 'sauchua', waves: 15, hard: 4, sky: 'sam', seed: 4294967295 });
@@ -55,4 +56,14 @@ test('thưởng, sổ màn đã qua, sửa màn thì phải qua lại, thách b�
   assert.deepEqual(normalizeSave(JSON.parse(JSON.stringify(a.save))), a.save); assert.deepEqual(normalizeSave({ ...newSave(), maps: { mine: ['x', id], won: ['__proto__', 5] } }).maps, { mine: [id], won: [] });
   const def = mapDef(big), s = createBattle({ mode: 'custom', def, garden: def.garden, loadout: ['sen', 'ot'], meta: { plants: {}, home: {} }, seed: 5 }), t = ticketOf(s, 'custom', id, res(true));
   const got = readLink(duelLink(t)).ticket; assert.deepEqual(got, t); assert.equal(duelBattle(got).def.name, big.name); assert.notEqual(mapKey(big), mapKey(newMap(1)));
+});
+
+test('link màn đời đầu (sân 9 cột) mở ra vẫn đúng hàng, đúng cột', () => {
+  const old = pack([1, 'Cũ', '', 'rung', [], [9 + 4], [18, 44], ['sau'], '', 8, 1, '', 5]), m = readMap(old);
+  assert.deepEqual(m.rock, [COLS + 4]); assert.deepEqual(m.water, [2 * COLS, 4 * COLS + 8]);
+});
+
+test('trận dở lưu từ sân 9 cột mở ra thành sân 12 cột', () => {
+  const s = createBattle({ mode: 'endless', def: ENDLESS, garden: 'vuon', loadout: ['ot'], meta: {}, seed: 1 }); s.cols = 9;
+  assert.equal(checkBattle(JSON.parse(JSON.stringify({ mode: 'endless', state: s }))).state.cols, COLS);
 });

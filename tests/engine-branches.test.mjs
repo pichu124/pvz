@@ -47,7 +47,7 @@ T('macco', 'b', 'hạ quái được 10 nắng', () => { const s = lab(); plant(
 T('tre', 'a', 'phá giáp gấp đôi và đẩy lùi', () => {
   const s = lab(); plant(s, 'tre', 2, 0, 3, 'a'); const e = foe(s, 'cua', 2, 5, { sv: 0 }); run(s, 3, until('block')); near(e.shield, ENEMY.cua.shield - dmg3('tre', 'a') * 2, 0.01); near(e.x, 5.35, 0.001);
   const b = lab(); plant(b, 'tre', 2, 0, 3, 'a'); const boss = foe(b, 'vuasau', 2, 5, { sv: 0, skT: 1e6 }); run(b, 3); near(boss.x, 5, 0.001, 'trùm không bị đẩy');
-  const f = lab(); plant(f, 'tre', 2, 0, 3, 'a'); plant(f, 'tre', 2, 1, 3, 'a'); const d = dummy(f, 2, 8); run(f, 30); assert.ok(d.x <= 9.3 && lost(d) > 1000, 'không đẩy ra khỏi tầm nhìn');
+  const f = lab(); plant(f, 'tre', 2, 0, 3, 'a'); plant(f, 'tre', 2, 1, 3, 'a'); const d = dummy(f, 2, 11); run(f, 30); assert.ok(d.x <= 12.3 && lost(d) > 1000, 'không đẩy ra khỏi tầm nhìn');
 });
 T('tre', 'b', 'phóng nhanh gần gấp đôi', () => { const n = (lv, br) => { const s = lab(); plant(s, 'tre', 2, 0, lv, br); dummy(s, 2, 5); return count(run(s, 40), 'shoot'); }; near(n(3, 'b') / n(2), 1 / 0.55, 0.12); });
 T('chanh', 'a', 'tầm 3,6 ô, quái dễ bị thương thêm', () => { const s = lab(); plant(s, 'chanh', 2, 2, 3, 'a'); const e = dummy(s, 2, 6), far = dummy(s, 2, 6.2); run(s, 1); assert.ok(lost(e) > 0); assert.equal(e.vuln, 0.35); assert.equal(lost(far), 0); });
@@ -75,9 +75,9 @@ T('dua', 'b', 'ném nhanh hơn, gấp đôi sát thương lên trùm', () => {
 
 T('khom', 'a', 'phóng nhanh hơn', () => { const n = (lv, br) => { const s = lab(); plant(s, 'khom', 2, 0, lv, br); dummy(s, 2, 4); return count(run(s, 40), 'shoot'); }; assert.ok(n(3, 'a') > n(2) * 1.2, `${n(3, 'a')} so với ${n(2)}`); });
 T('khom', 'b', 'bay hết sân, lượt về đau gấp đôi', () => {
-  const s = lab(); plant(s, 'khom', 2, 0, 3, 'b'); const near1 = dummy(s, 2, 3), far = dummy(s, 2, 8.5), hits = []; let shots = 0;
-  run(s, 9, (_, ev) => { shots += count(ev, 'shoot'); for (const e of ev) if (e.t === 'hit' && e.uid === near1.uid) hits.push(e.dmg); return hits.length >= 2 ? false : undefined; });
-  assert.ok(lost(far) > 0); near(hits[1] / hits[0], 2, 0.05);
+  const s = lab(); plant(s, 'khom', 2, 0, 3, 'b'); const near1 = dummy(s, 2, 3), far = dummy(s, 2, 11.5), hits = []; let shots = 0;
+  run(s, 9, (_, ev) => { shots += count(ev, 'shoot'); for (const e of ev) if (e.t === 'hit' && e.uid === near1.uid) hits.push(e.dmg); return undefined; });
+  assert.ok(lost(far) > 0); near(Math.max(...hits) / Math.min(...hits), 2, 0.05);
 });
 T('thanhlong', 'a', 'phà xa 5 ô', () => { const s = lab(); plant(s, 'thanhlong', 2, 0, 3, 'a'); const e = dummy(s, 2, 5.4), far = dummy(s, 2, 6.2); run(s, 3); assert.ok(lost(e) > 0); assert.equal(lost(far), 0); assert.ok(e.burnT > 0); });
 T('thanhlong', 'b', 'trâu hơn, tự hồi, cây bên cạnh đánh đau hơn', () => {

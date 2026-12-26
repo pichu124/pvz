@@ -155,7 +155,7 @@ function act(c, e, def) {
   setState(e, home(e));
   if (def.holdX && e.x <= def.holdX && c.herd) { e.v = 0; return; }
   // Trùm vào sân nhanh cho đỡ chờ, tới mép vườn thì về đúng tốc độ.
-  move(c, e, def.speed * (e.boss && e.x > 8.8 ? 5 : 1));
+  move(c, e, def.speed * (e.boss && e.x > COLS - 0.2 ? 5 : 1));
 }
 
 function healHerd(c, healers) {

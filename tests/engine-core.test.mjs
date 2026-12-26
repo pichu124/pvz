@@ -1,6 +1,7 @@
 // Khung trận: tạo trận, tất định, trồng, nắng, băng chuyền, thẻ, đợt, thắng thua.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { LONG } from '../js/data/field.js';
 import * as B from '../js/engine/battle.js';
 import { planWave, waveBudget } from '../js/engine/waves.js';
 import { LEVELS, LEVEL, ENDLESS, CHALLENGE, CHALLENGES } from '../js/data/levels.js';
@@ -73,7 +74,7 @@ test('trồng: đủ mọi lý do từ chối, trừ nắng và tính hồi', ()
   const ot = s.slots.findIndex((x) => x.id === 'ot'), sen = s.slots.findIndex((x) => x.id === 'sen');
   assert.equal(B.canPlace(s, 99, 1, 1).reason, 'het');
   assert.equal(B.canPlace(s, ot, 0, 1).reason, 'hang');
-  assert.equal(B.canPlace(s, ot, 1, 9).reason, 'hang');
+  assert.equal(B.canPlace(s, ot, 1, 12).reason, 'hang');
   assert.equal(B.canPlace(s, ot, 1, -1).reason, 'hang');
   assert.equal(B.canPlace(s, ot, 2, 4).reason, 'chan');
   assert.equal(B.canPlace(s, ot, 1, 0).reason, 'nuoc');
@@ -334,7 +335,7 @@ test('đợt: chi đúng ngân sách, có đợt lớn, tất định, mở quá
     for (let i = 1; i <= def.waves; i++) {
       const q = planWave(s, i), b = waveBudget(s, i);
       assert.deepEqual(q, planWave(s, i));
-      const cost = q.reduce((a, u) => a + (ENEMY[u.id].boss ? 0 : ENEMY[u.id].cost / (ENEMY[u.id].group || 1)), 0);
+      const cost = q.reduce((a, u) => a + (ENEMY[u.id].boss ? 0 : ENEMY[u.id].cost / (ENEMY[u.id].group || 1) * (u.tough || 1)), 0);
       const min = Math.min(...Object.keys(def.pool).filter((k) => (def.from?.[k] || 1) <= i).map((k) => ENEMY[k].cost));
       assert.ok(cost <= b + 1e-6 || cost <= min + 1e-6, `${def.id} đợt ${i}: ${cost} > ${b}`);
       assert.ok(cost > b - min - 1e-6, `${def.id} đợt ${i}: ${cost} quá ít so với ${b}`);
@@ -378,7 +379,7 @@ test('vô tận: trùm mỗi 10 đợt, đợt lớn mỗi 5, thẻ mỗi 2, má
   assert.deepEqual([10, 20, 30, 40, 50].map((i) => planWave(s, i).find((u) => ENEMY[u.id].boss).id), ['vuasau', 'cuachua', 'quachua', 'heotinh', 'vuasau']);
   assert.ok(Math.abs(waveBudget(s, 5) - ENDLESS.budget * ENDLESS.growth ** 4 * 1.7) < 1e-9);
   s.wave.index = 21; s.wave.timer = 0.01; run(s, 0.2);
-  assert.equal(s.enemies.find((e) => !e.boss).maxHp / ENEMY[s.enemies[0].id].hp, 1 + ENDLESS.hpPerWave * (22 - ENDLESS.hpFrom));
+  assert.equal(s.enemies.find((e) => !e.boss).maxHp / ENEMY[s.enemies[0].id].hp, (1 + ENDLESS.hpPerWave * (22 - ENDLESS.hpFrom)) * LONG.hp);
   s.enemies = []; s.queue = []; s.wave.timer = 0.01; run(s, 0.1); assert.ok(s.cards.offer);
   assert.equal(B.result(s).waves, 22, 'đợt 22 đã sạch quái');
 });

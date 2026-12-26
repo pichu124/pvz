@@ -1,6 +1,6 @@
 // Khởi động và điều hướng giữa các màn hình.
 import './polyfill.js';
-import { h, svg, button, clamp } from './ui/dom.js';
+import { h, svg, button, clamp, setTurn } from './ui/dom.js';
 import { ICON } from './ui/icons.js';
 import { itemFig, setCalm } from './ui/art.js';
 import { setWorn } from './art/wear.js';
@@ -121,12 +121,26 @@ app.beam = (title, onBack, ...extra) => {
 };
 app.icon = (k) => svg(ICON[k]);
 
+const touch = matchMedia('(pointer: coarse)');
+/** Game luôn chơi ngang trên điện thoại: cầm dọc thì xoay cả khung 90 độ, khỏi phụ thuộc nút khóa xoay của máy. */
+function turnPhone() {
+  // Đang gõ chữ thì bàn phím làm màn hình ngắn lại: giữ nguyên, gõ xong tính lại.
+  if (root.classList.contains('turned') && innerWidth === parseFloat(root.style.height) && document.activeElement?.matches('input[type=text], textarea')) return;
+  const w = innerWidth, hh = innerHeight, on = touch.matches && hh > w && Math.min(screen.width || w, w) < 600;
+  root.classList.toggle('turned', on);
+  Object.assign(root.style, on ? { width: `${hh}px`, height: `${w}px`, transform: `translateX(${w}px) rotate(90deg)` } : { width: '', height: '', transform: '' });
+  setTurn(on ? w : 0);
+}
+
 function measure() {
+  turnPhone();
   const w = root.clientWidth || innerWidth, hh = root.clientHeight || innerHeight;
   const mode = hh > w * 0.95 ? 'tall' : hh < 540 ? 'rail' : 'wide';
   Object.assign(app, { w, h: hh, mode });
   root.dataset.mode = mode;
   root.dataset.size = w < 380 ? 'xs' : w < 620 ? 's' : w < 1100 ? 'm' : 'l';
+  root.toggleAttribute('data-slim', w < 740); // điện thoại nhỏ nằm ngang
+  root.style.setProperty('--vh', `${hh / 100}px`);
   root.style.setProperty('--scale', clamp(Math.min(w, hh) / 720, 0.6, 1.2));
   app.screen?.resize?.();
 }
@@ -140,6 +154,7 @@ function start(saved) {
   root.append(host); // dòng "đang mở" (.boot) nằm lại bên dưới tới khi mở xong hẳn, để index.html biết là chưa mở được
   measure();
   new ResizeObserver(measure).observe(root);
+  addEventListener('resize', measure); addEventListener('focusout', () => setTimeout(measure, 300));
   // Vào lại từ ảnh chụp nóng khi đang đánh thì mở thẳng trận đó, đang tạm dừng.
   if (s?.screen === 'battle' && app.battle) app.go('battle', { resume: app.battle });
   else if (s && ['map', 'nursery', 'almanac', 'challenges', 'daily', 'trip', 'settings'].includes(s.screen)) app.go(s.screen);
@@ -155,7 +170,7 @@ function hashLink() {
   const text = location.hash;
   if (!/^#[a-z]+=/.test(text)) return;
   try { history.replaceState(null, '', location.pathname + location.search); } catch { /* khung không cho đổi địa chỉ */ }
-  if (!openLink(app, text)) app.toast('Link bạn gửi bị thiếu hoặc hỏng, xin link lại nhé', 3200);
+  if (!openLink(app, text)) app.toast('Link này đã cũ hoặc bị thiếu, xin bạn gửi lại nhé', 3200);
 }
 addEventListener('hashchange', hashLink);
 

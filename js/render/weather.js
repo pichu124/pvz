@@ -27,7 +27,7 @@ export function createSky() {
     g.strokeStyle = C.diep; g.lineWidth = Math.max(1, 1.8 * L.unit); g.beginPath();
     for (let i = 0; i < n / 4; i++) {
       const a = t * 1.7 + wave(i * 3.1), p = a % 1, s = Math.floor(a) * 0.71 + i, r = (4 + 16 * p) * L.unit;
-      const x = L.x0 + wave(s) * L.cellW * 9, y = L.y0 + wave(s + 0.3) * L.cellH * 5;
+      const x = L.x0 + wave(s) * L.cellW * L.cols, y = L.y0 + wave(s + 0.3) * L.cellH * 5;
       g.moveTo(x + r, y); g.ellipse(x, y, r, r * 0.4, 0, 0, TAU);
     }
     g.globalAlpha = k * 0.4; g.stroke(); g.globalAlpha = 1;

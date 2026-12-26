@@ -85,5 +85,16 @@ export function tabs(items, current, onPick, label) {
   return bar;
 }
 
+/* ---- Điện thoại cầm dọc: #app được xoay ngang bằng CSS (js/main.js), nên tọa độ chạm và khung phải đổi về hệ của game. ---- */
+let turned = 0; // bề ngang màn hình lúc đang xoay, 0 là không xoay
+export const setTurn = (w) => { turned = w; };
+/** Điểm chạm trong hệ tọa độ của game. */
+export const pointOf = (e) => (turned ? { x: e.clientY, y: turned - e.clientX } : { x: e.clientX, y: e.clientY });
+/** Khung của một phần tử trong hệ tọa độ của game. */
+export function rectOf(el) {
+  const r = el.getBoundingClientRect();
+  return turned ? { left: r.top, right: r.bottom, top: turned - r.right, bottom: turned - r.left, width: r.height, height: r.width } : r;
+}
+
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -1,6 +1,6 @@
 // Màn Tết: dây pháo treo trên hàng, chậu mai nở lì xì. Số ở js/data/tet.js. state.tet là null ở mọi trận khác.
 import { LIXI, PHAO } from '../data/tet.js';
-import { newUid, rnd, pickOne, weighted, covers } from './util.js';
+import { COLS, newUid, rnd, pickOne, weighted, covers } from './util.js';
 import { hurt, applyStun, within } from './combat.js';
 import { hpMulAt, isFlag } from './waves.js';
 
@@ -19,8 +19,8 @@ export function dropLixi(c, x, row, from) {
 export function lootLixi(c, e) {
   const { s } = c;
   if (!s.tet) return;
-  if (!e.boss) { if (rnd(s) < LIXI.drop) dropLixi(c, Math.min(8.6, e.x), e.row, 'foe'); return; }
-  for (let i = 0; i < LIXI.boss; i++) dropLixi(c, Math.max(0.5, Math.min(8.6, e.x + (i - (LIXI.boss - 1) / 2) * 0.7)), e.row, 'foe');
+  if (!e.boss) { if (rnd(s) < LIXI.drop) dropLixi(c, Math.min(COLS - 0.4, e.x), e.row, 'foe'); return; }
+  for (let i = 0; i < LIXI.boss; i++) dropLixi(c, Math.max(0.5, Math.min(COLS - 0.4, e.x + (i - (LIXI.boss - 1) / 2) * 0.7)), e.row, 'foe');
 }
 
 const hang = (p, ev) => { p.on = true; ev.push({ t: 'phaoHang', row: p.row, x: p.x }); };

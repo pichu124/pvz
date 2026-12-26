@@ -7,7 +7,7 @@ export const HARD = {
   gardens: ['vuon', 'ruong', 'dem', 'rung'],
   waves: 11, budget: 6.1, budgetPer: 0.13, growth: 1.23, hp: 1.1, hpPer: 0.072, // Per: cộng thêm mỗi màn, đếm từ màn đầu
   startSun: 250, gap: 23, reward: 130, rewardPer: 15,
-  bossHp: 1.5, bossHpPer: 0.02,
+  bossHp: 1.5, bossHpPer: 0.01,
 };
 
 // Chiêu mới của trùm, chỉ dùng khi rules.fierce.
@@ -23,7 +23,7 @@ const EASE = { '2-3': 0.82, '3-2': 0.88, '4-1': 0.76, '4-3': 0.86 }; // màn nà
 const SKY = ['mua', 'gio', 'sam'];
 
 export const HARD_LEVELS = LEVELS.filter((l) => HARD.gardens.includes(l.garden)).map((l, i) => {
-  const { tutorial, meet, from, ...base } = l, waves = Math.max(HARD.waves, l.waves), mid = Math.ceil(waves / 2);
+  const { tutorial, meet, from, ...base } = l, waves = Math.max(HARD.waves, l.waves - 2), mid = Math.ceil(waves / 2);
   return {
     ...base, hard: true, rows: [0, 1, 2, 3, 4], waves, gap: HARD.gap, startSun: HARD.startSun,
     budget: (HARD.budget + HARD.budgetPer * i) * (EASE[l.id] || 1), growth: HARD.growth, hpFrom: 2, hpPerWave: HARD.hp + HARD.hpPer * i,

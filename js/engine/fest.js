@@ -1,7 +1,7 @@
 // Màn Trung Thu và mùa hè. state.fest là null ở mọi trận khác.
 //   den: { row, t } hàng đang sáng; lan: { row, x, hit } hoặc null, lanT: chờ mấy giây nữa ra múa; dieu: { cd, uid, t, x0, x1 }
 import { DEN, LAN, DIEU } from '../data/fest.js';
-import { covers } from './util.js';
+import { COLS, covers } from './util.js';
 import { hurt, applyStun, applySlow, applyVuln } from './combat.js';
 import { hpMulAt, isFlag } from './waves.js';
 import { spawnSun } from './plants.js';
@@ -21,7 +21,7 @@ export function stepFest(c) {
   if (!f) return;
   if (f.den) {
     f.den.t += dt;
-    if (f.den.t >= DEN.every) { f.den.t -= DEN.every; f.den.row = s.rows[(s.rows.indexOf(f.den.row) + 1) % s.rows.length]; c.ev.push({ t: 'den', row: f.den.row, x: 4.5 }); }
+    if (f.den.t >= DEN.every) { f.den.t -= DEN.every; f.den.row = s.rows[(s.rows.indexOf(f.den.row) + 1) % s.rows.length]; c.ev.push({ t: 'den', row: f.den.row, x: COLS / 2 }); }
     for (const e of s.enemies) if (on(e) && covers(e, f.den.row)) { applySlow(e, DEN.slow, 0.25); applyVuln(e, DEN.vuln, 0.25); }
   }
   if (f.lanT > 0) {
@@ -41,7 +41,7 @@ export function stepFest(c) {
       hurt(c, e, LAN.dmg * hpMulAt(s, Math.max(1, s.wave.index), false), 'fest', null, 'lan');
       applyStun(c, e, LAN.stun);
     }
-    if (l.x > 9.6) { f.lan = null; spawnSun(c, 7.5, l.row, LAN.gift, 'plant'); }
+    if (l.x > COLS + 0.6) { f.lan = null; spawnSun(c, COLS - 1.5, l.row, LAN.gift, 'plant'); }
   }
   if (f.dieu) stepKite(c, f.dieu);
 }
@@ -52,7 +52,7 @@ function stepKite(c, k) {
     if ((k.cd -= dt) > 0) return;
     const e = s.enemies.filter((q) => on(q) && !q.boss && q.st !== 'jump' && q.st !== 'charge' && q.x < DIEU.reach).sort((a, b) => a.x - b.x || a.uid - b.uid)[0];
     if (!e) { k.cd = 0; return; }
-    Object.assign(k, { cd: DIEU.every, uid: e.uid, t: 0, x0: e.x, x1: Math.min(8.8, e.x + DIEU.back) });
+    Object.assign(k, { cd: DIEU.every, uid: e.uid, t: 0, x0: e.x, x1: Math.min(COLS - 0.2, e.x + DIEU.back) });
     c.ev.push({ t: 'dieu', uid: e.uid, row: e.row, x: e.x });
     return;
   }

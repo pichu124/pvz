@@ -1,5 +1,5 @@
 // Năm trùm. Mỗi đòn chạy qua các pha (e.ph): báo trước, ra đòn, lui về; hết pha thì đi và ăn như quái thường.
-import { COLS, rnd, pickOne, at, isTrap, isWall, touching, clamp, REACH_FRONT } from './util.js';
+import { COLS, SPAWN_X, SIGHT_X, rnd, pickOne, at, isTrap, isWall, touching, clamp, REACH_FRONT } from './util.js';
 import { FIERCE } from '../data/hard.js';
 import { damagePlant } from './combat.js';
 import { spawnEnemy, hpMulAt } from './waves.js';
@@ -35,7 +35,7 @@ function summon(c, e, k, near) {
   const rows = near ? s.rows.filter((r) => Math.abs(r - e.row) <= 1) : s.rows.slice();
   for (let i = 0; i < n; i++) {
     const row = rows.splice(Math.floor(rnd(s) * rows.length), 1)[0] ?? pickOne(s, s.rows);
-    spawnEnemy(s, k.summon, row, near ? Math.min(9.7, e.x + 0.3) : 9.7, mul, e.w);
+    spawnEnemy(s, k.summon, row, near ? Math.min(SPAWN_X, e.x + 0.3) : SPAWN_X, mul, e.w);
   }
 }
 
@@ -159,7 +159,7 @@ export function stepBoss(c, e, def) {
   if (!e.ph) {
     if (e.stunT > 0) return false; // choáng thì đòn cũng chậm lại theo
     e.skT -= dt;
-    if (e.skT > 0 || e.x > 9.3) return false;
+    if (e.skT > 0 || e.x > SIGHT_X) return false;
     startSkill(c, e, k);
   }
   e.pt += dt;

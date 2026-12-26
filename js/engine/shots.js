@@ -1,10 +1,10 @@
 // Đạn đang bay: bắn thẳng, lao tre, múi ném, nước hôi của bọ xít.
 import { PLANT } from '../data/plants.js';
-import { newUid, covers, grounded, touching, SIGHT_X, ROWS } from './util.js';
+import { newUid, covers, grounded, touching, SIGHT_X, ROWS, COLS } from './util.js';
 import { drift } from './weather.js';
 import { hurt, onHit, splash, applyStun, damagePlant } from './combat.js';
 
-const HIT_R = 0.28, BOSS_R = 0.85, OUT_X = 9.75;
+const HIT_R = 0.28, BOSS_R = 0.85, OUT_X = COLS + 0.75;
 const LOB_R = 0.6;           // bán kính tìm con bị rơi trúng
 const SPIT_SPEED = 5;
 const MINI_DUR = 0.32, MINI_R = 0.8;

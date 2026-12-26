@@ -35,7 +35,7 @@ result(state)                        -> { won, stars, coins, waves, kills, plant
 
 ```js
 state = {
-  v: 1, mode, defId, def, garden, time, status: 'play'|'won'|'lost', rows: [..hàng dùng được], cols: 9,
+  v: 1, mode, defId, def, garden, time, status: 'play'|'won'|'lost', rows: [..hàng dùng được], cols: 12,
   sun, lives,                      // lives: số lần còn chịu được quái lọt vào nhà (0 = lọt là thua)
   slots: [{ id, cost, cd, cdMax, uid? }],           // thẻ hạt giống; băng chuyền (belt) thì slots thay đổi liên tục
   plants: [{ uid, id, row, col, level, branch, hp, maxHp, atkT, atkAnim, stunT, age, flash, haste, mix }],
@@ -89,6 +89,7 @@ state = {
 ## 4. Vẽ sân
 
 ```js
+// js/data/field.js: ROWS = 5, COLS = 12 là cỡ sân cho mọi phần; LONG = { hp, bossHp } nhân thêm vào máu quái theo đợt.
 // js/render/layout.js
 makeLayout(w, h, dpr) -> { w, h, dpr, portrait, x0, y0, cellW, cellH, unit, horizon, px(x), py(row), cell(px, py) -> {row, col}|null }
 // w, h là px CSS của canvas. px(x): tọa độ ngang của x ô. py(row): đường chân đất của hàng. unit: px CSS trên một đơn vị khung nhân vật.
@@ -163,3 +164,9 @@ Tổng hợp bằng WebAudio, không file. Gọi `unlock()` trong lần chạm �
 ## 7. Giao diện
 
 `index.html`, `css/style.css`, `js/main.js`, `js/ui/*.js`. Màn hình: trang chủ, bản đồ chiến dịch, chọn cây, trận đấu, kết quả, vườn ươm, thử thách, phiên chợ, sổ tay, cài đặt.
+
+## Điện thoại nằm ngang
+
+`turnPhone()` trong `js/main.js`: máy cảm ứng, màn hình dọc, cạnh ngắn dưới 600 px thì `#app` có class `turned`, bề ngang và cao đổi chỗ, xoay 90 độ bằng CSS. Vì vậy trong giao diện **không dùng** `clientX`, `clientY` hay `getBoundingClientRect()` trực tiếp mà gọi `pointOf(e)` và `rectOf(el)` ở `js/ui/dom.js`; trong CSS không dùng `vh`, `vw` mà dùng `var(--vh)`. `data-slim` có mặt khi bề ngang của game dưới 740 px. Vỏ Android khóa `sensorLandscape`.
+
+Link màn tự chế đời 1 (sân 9 cột) vẫn mở được, số ô được đổi sang sân 12 cột. Link thách đời 1 bị từ chối vì điểm không so được. Trận dở lưu từ sân 9 cột mở ra chơi tiếp trên sân 12 cột.

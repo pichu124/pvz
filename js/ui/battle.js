@@ -1,5 +1,6 @@
 // Màn trận đấu: vòng lặp bước cố định, chạm và phím, nối engine với bảng vẽ và các bảng nổi.
-import { h, svg, button, modal, clamp } from './dom.js';
+import { h, svg, button, modal, clamp, rectOf, pointOf } from './dom.js';
+import { COLS } from '../data/field.js';
 import { ICON } from './icons.js';
 import { plantFig, itemFig, enemyFig } from './art.js';
 import { createHud, createBossBar } from './hud.js';
@@ -127,7 +128,7 @@ export function battleScreen(app, params) {
   }
 
   /* ---- Chạm trên sân ---- */
-  const local = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const local = (e) => { const r = rectOf(canvas), p = pointOf(e); return [p.x - r.left, p.y - r.top]; };
   const cellAt = (x, y) => (board.layout ? board.layout.cell(x, y) : null);
   function sweep(x, y) {
     const uid = board.sunAt(x, y, state);
@@ -178,11 +179,12 @@ export function battleScreen(app, params) {
   /* ---- Khay hạt: chạm để cầm, kéo để thả thẳng vào ô ---- */
   function bindSeed(node, index) {
     let d = null, skip = false;
-    node.addEventListener('pointerdown', (e) => { if (e.button > 0) return; d = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false }; skip = false; });
+    node.addEventListener('pointerdown', (e) => { if (e.button > 0) return; d = { id: e.pointerId, ...pointOf(e), on: false }; skip = false; });
     node.addEventListener('pointermove', (e) => {
       if (!d || d.id !== e.pointerId || busy()) return;
       if (!d.on) {
-        if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < DRAG) return;
+        const p = pointOf(e);
+        if (Math.hypot(p.x - d.x, p.y - d.y) < DRAG) return;
         const i = index(), slot = state.slots[i];
         skip = true;
         if (!slot || slot.cd > 0 || state.sun < slot.cost) { deny(slot?.cd > 0 ? 'hoi' : 'nang'); d = null; return; }
@@ -214,8 +216,8 @@ export function battleScreen(app, params) {
   }
   /** Ngón tay che mất ô nên khi kéo bằng tay, ô nhắm nằm cao hơn đầu ngón một chút. */
   function dragTo(e) {
-    const c = canvas.getBoundingClientRect(), o = el.getBoundingClientRect(), up = e.pointerType === 'mouse' ? 0 : 34;
-    const x = e.clientX, y = e.clientY - up, cell = cellAt(x - c.left, y - c.top);
+    const c = rectOf(canvas), o = rectOf(el), up = e.pointerType === 'mouse' ? 0 : 34;
+    const p = pointOf(e), x = p.x, y = p.y - up, cell = cellAt(x - c.left, y - c.top);
     ui.hover = cell;
     ghost.hidden = !!cell;
     ghost.style.transform = `translate(${x - o.left}px, ${y - o.top}px)`;
@@ -225,7 +227,7 @@ export function battleScreen(app, params) {
   /* ---- Bàn phím ---- */
   function moveCursor(dr, dc) {
     if (!cursor) cursor = ui.hover || { row: state.rows[Math.floor(state.rows.length / 2)], col: 2 };
-    else cursor = { row: clamp(cursor.row + dr, state.rows[0], state.rows.at(-1)), col: clamp(cursor.col + dc, 0, 8) };
+    else cursor = { row: clamp(cursor.row + dr, state.rows[0], state.rows.at(-1)), col: clamp(cursor.col + dc, 0, COLS - 1) };
     ui.hover = cursor;
     const p = plantOn(cursor);
     if (pop.uid == null) ui.focus = p?.uid ?? null;
@@ -405,7 +407,7 @@ export function battleScreen(app, params) {
     const w = stage.clientWidth, hh = stage.clientHeight;
     if (!w || !hh || !ready) return;
     board.resize(w, hh, Math.min(2, window.devicePixelRatio || 1));
-    const a = stage.getBoundingClientRect(), b = hud.sun.getBoundingClientRect();
+    const a = rectOf(stage), b = rectOf(hud.sun);
     board.setSunTarget?.(b.left + b.height * 0.5 - a.left, b.top + b.height / 2 - a.top);
     board.draw(state, [], 0, ui); // đổi cỡ là canvas trắng trơn, vẽ lại ngay kẻo nháy một nhịp
     pop.replace(state, board.layout, stage, el);

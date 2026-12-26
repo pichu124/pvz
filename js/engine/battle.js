@@ -3,7 +3,7 @@
 import { PLANT } from '../data/plants.js';
 import { GARDEN } from '../data/levels.js';
 import { HOME_BY_ID } from '../data/nursery.js';
-import { context, rnd, weighted, newUid } from './util.js';
+import { COLS, context, rnd, weighted, newUid } from './util.js';
 import { homeLevel, plantCost, seedCooldown } from './stats.js';
 import { stepPlants, spawnSun } from './plants.js';
 import { stepShots, stepPuddles } from './shots.js';
@@ -34,7 +34,7 @@ export function createBattle({ mode, def, garden, loadout = [], meta = {}, seed 
   let ids = rules.belt ? Object.keys(rules.belt.pool) : [...new Set(loadout)].filter((id) => PLANT[id] && !(rules.ban || []).includes(id));
   if (rules.slots) ids = ids.slice(0, rules.slots);
   const s = {
-    v: 1, mode, defId: def.id, def, garden: sky.id, time: 0, status: 'play', rows, cols: 9,
+    v: 1, mode, defId: def.id, def, garden: sky.id, time: 0, status: 'play', rows, cols: COLS,
     sun: 0, lives: 0, slots: [], plants: [], enemies: [], shots: [], suns: [], puddles: [], warns: [],
     buffalo: rows.map((row) => ({ row, st: rules.noBuffalo ? 'none' : (rules.tired || []).includes(row) ? 'gone' : 'ready', x: -0.7, backT: 0, hit: [] })),
     wave: { index: 0, total: def.waves || null, timer: firstWait(def), gap: firstWait(def), left: 0, flagNext: false, bossAlive: false, offered: 0, at: 0 },

@@ -47,8 +47,8 @@ export const ACTS = [
 export const foesOf = (garden) => FOES[garden];
 export const LAND = {
   ruong: [{ water: [[2, 0], [2, 1]] }, { water: [[0, 1], [4, 1]] }, {}],
-  rung: [{ blocked: [[1, 4], [3, 4]] }, { blocked: [[0, 3], [4, 3]] }, {}],
-  cho: [{ riverEvery: 10, river: [{ row: 2, cols: [0, 1, 2, 3, 4, 5], swing: 2 }] }],
+  rung: [{ blocked: [[1, 5], [3, 5]] }, { blocked: [[0, 4], [4, 4]] }, {}],
+  cho: [{ riverEvery: 10, river: [{ row: 2, cols: [0, 1, 2, 3, 4, 5, 6, 7], swing: 3 }] }],
 };
 /** Sức quái theo độ sâu d (0 là bến đầu, 14 là trùm cuối). */
 export const POWER = {

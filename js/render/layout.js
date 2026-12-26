@@ -1,5 +1,6 @@
 // Bố cục sân: đổi giữa tọa độ ô của engine và px CSS của canvas. Hàm thuần, không DOM.
-export const ROWS = 5, COLS = 9;
+import { ROWS, COLS } from '../data/field.js';
+export { ROWS, COLS };
 const LEFT = 0.9, RIGHT = 0.4;  // chừa chỗ cho nhà và trâu bên trái, cửa quái ra bên phải (đơn vị ô)
 const FOOT = 0.84;              // đường chân đất nằm ở 84% chiều cao ô
 const TOP = 0.62, BOTTOM = 0.1; // phần tối thiểu trên hàng đầu (cho đầu nhân vật thò lên) và dưới hàng cuối
@@ -7,7 +8,7 @@ const TOP = 0.62, BOTTOM = 0.1; // phần tối thiểu trên hàng đầu (cho 
 /**
  * w, h: px CSS của canvas. Trả về:
  *  x0, y0        góc trái trên của ô (0, 0)
- *  x1, y1        góc phải dưới của ô (4, 8)
+ *  x1, y1        góc phải dưới của ô (ROWS - 1, COLS - 1)
  *  horizon       y của đường chân trời; đất ruộng từ đây xuống, cảnh xa ở trên
  *  unit          px CSS trên một đơn vị khung nhân vật (cây 120 × 130)
  *  px(x), py(r)  nhận cả số lẻ

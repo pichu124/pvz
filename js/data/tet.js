@@ -28,9 +28,9 @@ export const PHAO = { r: 1.5, dmg: 230, stun: 1 };
 const T = (id, garden, name, desc, o) => ({ id, garden, name, desc, season: 'tet', hpFrom: 2, rows: [0, 1, 2, 3, 4], water: [], ...o, blocked: o.tet.mai, rules: o.rules || {} });
 export const TET_LEVELS = [
   T('tet-1', 'vuon', 'Tiễn Ông Táo', 'Chậu mai mỗi đợt nở một bao lì xì, chạm để mở. Dây pháo tự nổ khi quái tới.', { after: '1-5', reward: 200,
-    tet: { mai: [[1, 4], [3, 4]], phao: 6 }, startSun: 175, waves: 8, budget: 3.2, growth: 1.25, hpPerWave: 0.45, gap: 23, flags: [4, 8], cardsAfter: [3, 6], pool: { sau: 3, kien: 2, chuot: 1, oc: 1 } }),
+    tet: { mai: [[1, 5], [3, 5]], phao: 6 }, startSun: 175, waves: 8, budget: 3.2, growth: 1.25, hpPerWave: 0.45, gap: 23, flags: [4, 8], cardsAfter: [3, 6], pool: { sau: 3, kien: 2, chuot: 1, oc: 1 } }),
   T('tet-2', 'ruong', 'Đám Cưới Chuột', 'Cả họ nhà chuột kéo nhau đi rước dâu, đông và chạy nhanh.', { after: '2-5', reward: 300,
-    tet: { mai: [[0, 3], [2, 5], [4, 3]], phao: 7 }, rules: { speedMul: 1.12 }, startSun: 200, waves: 9, budget: 4, growth: 1.24, hpPerWave: 0.7, gap: 23, flags: [5, 9], cardsAfter: [3, 6], pool: { chuot: 6, sau: 1, kien: 1 } }),
+    tet: { mai: [[0, 4], [2, 7], [4, 4]], phao: 7 }, rules: { speedMul: 1.12 }, startSun: 200, waves: 9, budget: 4, growth: 1.24, hpPerWave: 0.7, gap: 23, flags: [5, 9], cardsAfter: [3, 6], pool: { chuot: 6, sau: 1, kien: 1 } }),
   T('tet-3', 'dem', 'Đêm Giao Thừa', 'Pháo hoa rực trời, Quạ Chúa đến xông đất. Đừng cho vào nhà!', { after: '3-5', reward: 450,
-    tet: { mai: [[0, 4], [2, 4], [4, 4]], phao: 6, sky: true }, rules: { bosses: { 10: 'quachua' } }, startSun: 225, waves: 10, budget: 4.4, growth: 1.24, hpPerWave: 0.85, gap: 24, flags: [4, 8], cardsAfter: [2, 5, 8], pool: { sau: 2, chuot: 2, caocao: 1, qua: 1, cua: 1, oc: 1 } }),
+    tet: { mai: [[0, 5], [2, 5], [4, 5]], phao: 6, sky: true }, rules: { bosses: { 10: 'quachua' } }, startSun: 225, waves: 10, budget: 4.4, growth: 1.24, hpPerWave: 0.85, gap: 24, flags: [4, 8], cardsAfter: [2, 5, 8], pool: { sau: 2, chuot: 2, caocao: 1, qua: 1, cua: 1, oc: 1 } }),
 ];

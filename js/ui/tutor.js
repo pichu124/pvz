@@ -1,5 +1,5 @@
 // Lời nhắc trong trận: hướng dẫn từng bước ở màn 1-1, giới thiệu quái và luật mới ở mọi màn.
-import { h, svg, clamp } from './dom.js';
+import { h, svg, clamp, rectOf, pointOf } from './dom.js';
 import { ICON } from './icons.js';
 import { enemyFig, itemFig, plantFig } from './art.js';
 import { ENEMY } from '../data/enemies.js';
@@ -33,8 +33,8 @@ export function createTutor(env) {
   // Bảng nhắc không chặn tay: chạm trúng nó thì vẫn trồng xuống ô bên dưới, còn bảng thì tắt.
   env.stage.addEventListener('pointerdown', (e) => {
     if (note.hidden) return;
-    const b = note.getBoundingClientRect();
-    if (e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom) { left = 0; nextNote(); }
+    const b = rectOf(note), p = pointOf(e);
+    if (p.x >= b.left && p.x <= b.right && p.y >= b.top && p.y <= b.bottom) { left = 0; nextNote(); }
   }, true);
 
   const g = GARDEN[st.garden], rules = st.def.rules || {};
@@ -47,7 +47,7 @@ export function createTutor(env) {
 
   /* ---- Bài học đầu tiên ---- */
   const cellOf = (row, col) => { const L = env.layout(); return { x: L.px(col + 0.5), y: L.py(row) - L.unit * 20 }; };
-  const free = (row, from) => { const s = env.state(); for (let c = from; c < 9; c++) if (!s.plants.some((p) => p.row === row && p.col === c)) return cellOf(row, c); return cellOf(row, from); };
+  const free = (row, from) => { const s = env.state(); for (let c = from; c < st.cols; c++) if (!s.plants.some((p) => p.row === row && p.col === c)) return cellOf(row, c); return cellOf(row, from); };
   const seedOr = (id, row, col) => { const s = env.state(), i = s.slots.findIndex((x) => x.id === id); return env.ui.slot === i ? free(row, col) : env.seedEl(i); };
   const has = (id) => env.state().plants.some((p) => p.id === id);
   const upg = (lv) => env.state().plants.find((p) => p.level === lv && env.info(p.uid)?.next.some((n) => n.afford));
@@ -93,10 +93,10 @@ export function createTutor(env) {
     let p = at;
     if (at instanceof Element) {
       at.classList.add('hinted');
-      const a = at.getBoundingClientRect();
+      const a = rectOf(at);
       p = { x: a.left + a.width / 2, y: a.top + a.height * 0.62 };
-    } else { const b = env.stage.getBoundingClientRect(); p = { x: at.x + b.left, y: at.y + b.top }; }
-    const o = env.root().getBoundingClientRect(); // bàn tay chỉ được cả khay hạt lẫn ô đất nên nằm ngoài khung sân
+    } else { const b = rectOf(env.stage); p = { x: at.x + b.left, y: at.y + b.top }; }
+    const o = rectOf(env.root()); // bàn tay chỉ được cả khay hạt lẫn ô đất nên nằm ngoài khung sân
     p = { x: p.x - o.left, y: p.y - o.top };
     hand.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(clamp(p.y, -200, 2000))}px)`;
   }

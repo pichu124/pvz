@@ -1,6 +1,6 @@
 # Giữ Vườn
 
-Game thủ thành theo hàng chạy trên trình duyệt: cây trái Việt Nam giữ vườn trước sâu bọ, vẽ theo phong cách tranh Đông Hồ. Chơi được trên điện thoại và máy tính, tiến trình tự lưu trên máy.
+Game thủ thành theo hàng chạy trên trình duyệt: cây trái Việt Nam giữ vườn trước sâu bọ, vẽ theo phong cách tranh Đông Hồ. Sân năm hàng, mười hai ô ngang. Chơi được trên điện thoại và máy tính, tiến trình tự lưu trên máy. Điện thoại luôn chơi ngang: cầm dọc thì game tự xoay, kể cả khi máy đang khóa xoay.
 
 - **Chiến dịch:** 25 màn qua năm khu vườn, mỗi khu có một trùm. Khu cuối là Chợ Nổi: cây đặt trên ghe và ghe trôi theo dòng nước.
 - **Vô tận:** chọn khu vườn rồi trụ càng lâu càng tốt.

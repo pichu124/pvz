@@ -35,7 +35,7 @@ function field(cls = '') {
   const ro = new ResizeObserver(() => { if (map && el.clientWidth !== w) draw(); }); ro.observe(el);
   return { el, over, draw, stop: () => ro.disconnect() };
 }
-const boats = (m) => m.rivers.flatMap((r) => [0, 1, 2, 3, 4, 5].map((c) => { const f = itemFig('ghe', { cls: 'mk-boat' }); f.style.gridArea = `${r + 1} / ${c + 1}`; return f; }));
+const boats = (m) => m.rivers.flatMap((r) => [0, 1, 2, 3, 4, 5, 6, 7].map((c) => { const f = itemFig('ghe', { cls: 'mk-boat' }); f.style.gridArea = `${r + 1} / ${c + 1}`; return f; }));
 
 export const shareMap = (app, host, m) => openShare(app, host, { title: 'Gửi màn cho bạn', note: 'Bạn bè bấm link là chơi được ngay màn này, bằng cây của họ.', link: (name) => mapLink({ ...m, by: name }), text: () => `Tớ chế màn "${m.name}" trong Giữ Vườn, mức ${levelName(m).toLowerCase()}. Qua nổi không?` });
 
